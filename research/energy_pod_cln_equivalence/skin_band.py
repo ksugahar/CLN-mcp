@@ -66,6 +66,17 @@ class Diffusion:
         mx, my = self.transforms
         return self.root[:, None]*np.column_stack([(mx @ edge @ my.T).ravel() for edge in profiles])
 
+    def tensor_surface(self, frequency):
+        """Single product of the slab envelopes, with zero trace on every edge."""
+        assert not self.slab
+        k = np.sqrt(frequency)
+        factors = []
+        for nodes, free, transform in zip(self.axes, self.free, self.transforms):
+            a = -np.expm1(-k*nodes[free])
+            b = -np.expm1(-k*(nodes[-1]-nodes[free]))
+            factors.append(transform @ (a*b/(1+np.exp(-k*nodes[-1]))))
+        return (self.root*np.outer(*factors).ravel())[:, None]
+
     def corner_field(self, frequency, state, half_size):
         x, y = self.axes
         vx, vy = self.modes
@@ -154,7 +165,7 @@ def best(records):
     return min(records, key=lambda row: row["max_admittance_error"])
 
 
-def demonstrate(shape, cells=26, count=121, budget=17):
+def demonstrate(shape, cells=26, count=121, budget=17, *, tensor_only=False):
     model = Diffusion(shape, cells)
     refined = Diffusion(shape, cells+20)
     half_size = shape[0] if model.slab else min(shape)/2
@@ -162,6 +173,18 @@ def demonstrate(shape, cells=26, count=121, budget=17):
     frequencies = 2j*(skin_ratio/half_size)**2
     full = np.asarray([model.admittance(f, model.truth(f)) for f in frequencies])
     finer = np.asarray([refined.admittance(f, refined.truth(f)) for f in frequencies])
+    if tensor_only:
+        zero = shifted(model, 0, budget-1)
+        surfaces = [model.tensor_surface(s) for s in frequencies]
+        target = model.corner_field(frequencies[-1], model.truth(frequencies[-1]), half_size)
+        rows = []
+        for rank in range(1, budget):
+            basis = zero[:, :rank]
+            metrics, _, state = report(model, frequencies, full, basis, basis, surfaces)
+            prediction = model.corner_field(frequencies[-1], state, half_size)
+            rows.append(dict(total=rank+1, **metrics, corner_max_relative=float(
+                np.max(np.abs((prediction-target)/target)))))
+        return dict(rows=rows, mesh_admittance_change=float(np.max(np.abs(full/finer-1))))
     shifts = np.r_[frequencies[0].imag/10,
                    np.geomspace(frequencies[0].imag, frequencies[-1].imag, 7),
                    frequencies[-1].imag*10]
