@@ -3,6 +3,7 @@
 For interpreting the accuracy plots and short formulation comparisons, start with the [accuracy evidence guide](ACCURACY_REVIEW.md). It maps questions to existing producers, recorded results and validators.
 
 [Matched formulation ranking](17_formulation_ranking.ipynb) identifies the order-1, zero-shift R0/L1/R2 plot and tests common meshes at orders 1–3, three coefficient windows, one-space A-T enrichment, and independent positive-shift Type1/Type2 pencils. It distinguishes a measured A-T coefficient advantage from field accuracy and terminal truncation error.
+[Energy POD from H-form secant snapshots](ENERGY_POD_KH_ESRF.md) and [energy POD–CLN equivalence](ENERGY_POD_CLN_EQUIVALENCE.md).
 
 | Order | Notebook | What it explains | Rerun requirements |
 |---|---|---|---|
