@@ -226,6 +226,8 @@ Frequencies use s = jω and sweep from L/δ = 0.03 to 300, with L the
 slab half-thickness or the rectangle's shorter half-side. Each
 fixed method uses one full-system solve per basis vector. The
 shift sweep includes seven in-band scales and two outside the band.
+Its budget applies separately at each shift. The best and worst
+rows summarize the whole sweep.
 Bulk Krylov vectors seed the greedy basis. Each new sample uses
 s = ω on the positive real axis corresponding to the largest
 energy-dual residual on the imaginary-axis grid. This keeps the
@@ -255,7 +257,8 @@ The lowest count is searched over the measured counts through seventeen.
 A dash means unavailable or unreached. Shifted CLN is shown at its
 best tested shift for the headline. The next table compares the
 fixed methods at matched solve budgets two through eight using impedance error.
-All thresholds are relative to the discrete model.
+Errors use the modulus of the complex difference divided by the
+reference modulus. All thresholds are relative to the discrete model.
 
 | Case | Method | Min count at 1% | Min count at 0.1% | 2 | 3 | 4 |
 |---|---|---:|---:|---:|---:|---:|
