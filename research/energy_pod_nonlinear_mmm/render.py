@@ -73,12 +73,24 @@ def render(data):
     beats_h6 = sum(indexed[i, "kH6"].get("total_field", float("inf")) <
                    indexed[i, "h6"].get("total_field", float("inf")) for i in data["held_out"])
     failures = sum(not item["converged"] for row in data["rows"] for item in row["ranks"])
+    held_out_ranks = {(row["level"], row["family"]): {
+        item["rank"]: item["total_field"] for item in row["ranks"]
+        if item["converged"] and "total_field" in item}
+        for row in data["rows"] if row["level"] in data["held_out"]}
+    comparisons = {}
+    for level in data["held_out"]:
+        kh, c = (held_out_ranks[level, family] for family in ("kH6", "c"))
+        for rank in sorted(kh.keys() & c.keys()):
+            comparisons.setdefault(rank, []).append(kh[rank] < c[rank])
+    rank_summary = ", ".join(f"rank {rank} {sum(wins)}/{len(wins)}"
+                             for rank, wins in sorted(comparisons.items()))
     lines += [
         "", f'kH6 used {totals["kH6"]:.2f} s for training and basis construction, '
         f'{fastest} {"than " if fastest == "lower" else ""}the {totals["c"]:.2f} s for family c.',
         f'Its full-rank total-field error was lower than family a on {better} of '
         f'{len(data["held_out"])} held-out drives and lower than h6 on '
         f'{beats_h6} held-out drives.',
+        f'At matched converged ranks, kH6 had lower total-field error than family c on the following fractions of held-out drives ({rank_summary}).',
         f'The rank sweep records {failures} failed reduced Newton solves.', "",
         "## Reproduce", "",
         f'The run used Radia {data["radia"]} and NGSolve {data["ngsolve"]}.',

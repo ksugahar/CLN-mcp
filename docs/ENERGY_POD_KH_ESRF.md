@@ -99,6 +99,7 @@ full-rank reduced solve is marked explicitly.
 
 kH6 used 60.81 s for training and basis construction, lower than the 322.66 s for family c.
 Its full-rank total-field error was lower than family a on 3 of 3 held-out drives and lower than h6 on 3 held-out drives.
+At matched converged ranks, kH6 had lower total-field error than family c on the following fractions of held-out drives (rank 1 0/3, rank 2 0/3, rank 3 0/3, rank 4 0/3, rank 5 0/3, rank 6 0/3).
 The rank sweep records 0 failed reduced Newton solves.
 
 ## Reproduce
