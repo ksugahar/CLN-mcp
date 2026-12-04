@@ -71,6 +71,7 @@ The notched-3D full responses differ by about 3.46% between meshes. Small reduct
 
 [Air cohomology and physical T–Ω CLN](docs/15_air_cohomology_cln.ipynb) adds Gmsh-free Radia air generators, a natural scalar magnetic correction, a genuinely changed-cocycle control on the small mesh and eight-element Type2 recursions. Original small matrices support an independent NumPy checker. Increasing notched mesh counts reduce full A–phi/A–T/T–Omega differences, but deep elements remain different and high-frequency continuum accuracy is not established. Independent Claude Opus 5.5 scientific review accepted revision `61a8a241f72884a1ab4d09b616a0e17aa7f8b0d5`; publication remains separate; the conducting-washer extension is a separate task.
 [Energy POD from H-form secant snapshots](docs/ENERGY_POD_KH_ESRF.md) and [energy POD–CLN equivalence](docs/ENERGY_POD_CLN_EQUIVALENCE.md).
+[Energy-based POD with bulk Krylov and surface-envelope snapshots](docs/ENERGY_POD_SURFACE_SNAPSHOTS.md).
 
 ## Python package and MCP server
 
