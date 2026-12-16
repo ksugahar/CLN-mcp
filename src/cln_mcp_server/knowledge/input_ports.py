@@ -211,6 +211,12 @@ construction (K positive definite on the generated space; for semidefinite K
 see passivity). Its coefficients cannot change sign, but orthogonality is still
 lost in floating point: near-duplicate (ghost) stages appear and accuracy
 needs reorthogonalization. Positive signs do not mean round-off immunity.
+Measured (tests, random SPD pencil, condition 1e8, n=40, omega 1e-10..1):
+without reorthogonalization the max relative error of Z(j omega) stays at
+0.84 with 30 stages and 0.47 with 60 (added stages are mostly ghosts, all
+elements still positive); with full K-reorthogonalization it reaches 2.7e-7
+with 30 stages. The extra cost is one K product per previous stage. Real
+eddy-current pencils are not yet measured.
 Positivity of Stieltjes continued-fraction coefficients is classical. A
 field-level derivation (positive energy terms extracted stage by stage and a
 remainder whose sign follows from field identities) states the same fact on

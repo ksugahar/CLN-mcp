@@ -290,3 +290,51 @@ def test_round_off_breaks_two_sided_relation_and_one_sided_keeps_signs_not_ortho
     basis = np.array(basis).T
     loss = np.abs(basis.T @ k @ basis - np.eye(steps)).max()
     assert loss > 0.5, loss
+
+
+def test_reorthogonalization_restores_ladder_accuracy():
+    """Guards: lanczos_passivity measured numbers (no reorthogonalization stalls,
+    full K-reorthogonalization converges, signs positive in both).
+    Assumes: seed 1, SPD pencil condition 1e8, n=40, 30 stages, omega 1e-10..1."""
+    import numpy as np
+    rng = np.random.default_rng(1)
+    n, steps = 40, 30
+    spectrum = np.diag(np.logspace(0, 8, n))
+    q1, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    q2, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    k = q1 @ spectrum @ q1.T
+    k = 0.5 * (k + k.T)
+    m = q2 @ spectrum @ q2.T
+    m = 0.5 * (m + m.T)
+    b = rng.standard_normal(n)
+    ss = 1j * np.logspace(-10, 0, 200)
+    full = np.array([b @ np.linalg.solve(k + s * m, b) for s in ss])
+
+    def ladder_error(reorthogonalize):
+        x = np.linalg.solve(k, b)
+        c0 = x @ k @ x
+        q, q_prev, beta = x / np.sqrt(c0), np.zeros(n), 0.0
+        basis, alphas, betas = [], [], []
+        for _ in range(steps):
+            basis.append(q)
+            w = np.linalg.solve(k, m @ q) - beta * q_prev
+            alpha = q @ k @ w
+            w = w - alpha * q
+            if reorthogonalize:
+                for p in basis:
+                    w = w - (p @ k @ w) * p
+            beta = np.sqrt(w @ k @ w)
+            alphas.append(alpha)
+            betas.append(beta)
+            q_prev, q = q, w / beta
+        t = np.diag(alphas) + np.diag(betas[:-1], 1) + np.diag(betas[:-1], -1)
+        e1 = np.eye(steps)[:, 0]
+        z = np.array([c0 * np.linalg.solve(np.eye(steps) + s * t, e1)[0] for s in ss])
+        assert min(alphas) > 0 and min(betas) > 0
+        return np.max(np.abs(z - full) / np.abs(full))
+
+    plain, reorth = ladder_error(False), ladder_error(True)
+    assert plain > 0.5, plain
+    assert reorth < 1e-5, reorth
+    text = server.cln_knowledge("input_ports", "lanczos_passivity")
+    assert "2.7e-7" in text and "0.84" in text
