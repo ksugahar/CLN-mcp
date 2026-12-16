@@ -159,76 +159,94 @@ def test_symmetry_record():
                 assert defects.keys() == actions
                 assert all(math.isfinite(value) and value >= 0 for value in defects.values())
     cylinder = result["at_cylinder_symmetry"]
+    assert [case["cells"] for case in cylinder["radial_galerkin"]] == [8, 16, 32]
     for route in ("physical", "reorthogonalized"):
         case = cylinder["tetrahedral"]["routes"][route]
         assert len(case["sampled_current_symmetry"]) == len(case["stages"]) == 9
         sample = case["sampled_current_symmetry"][6]
+        assert sample["angle_count"] == 256
         assert len(sample["midplane_axial_fourier_magnitudes"]) == len(sample["radii"])
         radial = cylinder["radial_galerkin"][-1]["routes"][route]
         assert [row["stage"] for row in radial["stages"]] == list(range(1, 10))
 
 
-def compute_square(divisions, crossed):
-    from scipy.linalg import cho_factor, cho_solve
+def test_small_square_symmetry_reduces_the_stage_jump():
+    from scipy.linalg import cholesky_banded, cho_solve_banded
+    from scipy.sparse import coo_matrix
 
     sources = Path(__file__).resolve().parents[1] / "research" / "cln_reorth_analytic"
     ladders = runpy.run_path(str(sources / "analytic.py"))["ladders"]
     square_transforms = runpy.run_path(str(sources / "symmetry.py"))["square_transforms"]
-    iy, ix = np.indices((divisions + 1, divisions + 1))
-    grid = np.column_stack((2 * ix.ravel(), 2 * iy.ravel()))
+    divisions = 64
     stride = divisions + 1
-    a = (iy[:-1, :-1] * stride + ix[:-1, :-1]).ravel()
+    nodes = np.arange(stride**2).reshape(stride, stride)
+    x, y = np.meshgrid(np.arange(stride), np.arange(stride))
+    a = nodes[:-1, :-1].ravel()
     b, d = a + 1, a + stride
     c = d + 1
-    if crossed:
-        center = len(grid) + np.arange(len(a))
-        grid = np.vstack((grid, grid[a] + 1))
-        triangles = np.vstack([np.column_stack((u, v, center)) for u, v in
-                               ((a, b), (b, c), (c, d), (d, a))])
-    else:
-        triangles = np.vstack((np.column_stack((a, b, c)), np.column_stack((a, c, d))))
-    xy = grid[triangles] / (2 * divisions)
+    triangles = np.vstack((np.column_stack((a, b, c)), np.column_stack((a, c, d))))
+    xy = np.column_stack((x.ravel(), y.ravel()))[triangles] / divisions
     edges = np.roll(xy, -1, axis=1) - np.roll(xy, 1, axis=1)
-    area = np.abs(np.linalg.det(xy[:, 1:] - xy[:, :1])) / 2
-    local_k = (edges @ edges.transpose(0, 2, 1)) / (4 * area[:, None, None])
-    local_m = area[:, None, None] * (1 + np.eye(3)) / 12
-    k = np.zeros((len(grid), len(grid)))
-    m = np.zeros_like(k)
-    slots = (triangles[:, :, None], triangles[:, None, :])
-    np.add.at(k, slots, local_k)
-    np.add.at(m, slots, local_m)
-    interior = ((grid > 0) & (grid < 2 * divisions)).all(axis=1)
-    a_factor = cho_factor(k[np.ix_(interior, interior)])
-    mass_factor = cho_factor(m)
-    coupling = m[interior, :]
-    capacity = coupling.T @ cho_solve(a_factor, coupling)
-    project = None
-    if crossed:
-        indices = np.full((2 * divisions + 1, 2 * divisions + 1), -1)
-        x, y = grid.T
-        indices[x, y] = np.arange(len(grid))
-        orbit = np.stack([indices[i, j] for i, j in square_transforms(x, y, 2 * divisions).values()])
-        def project(vector):
-            return vector[orbit].mean(axis=0)
-    r, c, *_ = ladders(
-        m, capacity, m.sum(axis=1), lambda rhs: cho_solve(mass_factor, rhs),
-        10, "reorthogonalized", project,
-    )
-    return 1 / r, c
+    area = 0.5 / divisions**2
+    rows = np.repeat(triangles, 3, axis=1).ravel()
+    cols = np.tile(triangles, (1, 3)).ravel()
+    shape = (nodes.size, nodes.size)
+    stiffness = coo_matrix(((edges @ edges.transpose(0, 2, 1) / (4 * area)).ravel(),
+                            (rows, cols)), shape=shape).tocsr()
+    local_mass = area * (1 + np.eye(3)) / 12
+    mass = coo_matrix((np.tile(local_mass.ravel(), len(triangles)),
+                       (rows, cols)), shape=shape).tocsr()
+    interior = nodes[1:-1, 1:-1].ravel()
+    coupling = mass[interior, :]
 
-def test_small_square_symmetry_reduces_the_stage_jump():
-    sources = Path(__file__).resolve().parents[1] / "research" / "cln_reorth_analytic"
+    def factor(matrix):
+        entries = matrix.tocoo()
+        lower = entries.row >= entries.col
+        offsets = entries.row[lower] - entries.col[lower]
+        band = np.zeros((offsets.max() + 1, matrix.shape[0]))
+        band[offsets, entries.col[lower]] = entries.data[lower]
+        return cholesky_banded(band, lower=True), True
+
+    mass_factor = factor(mass)
+    interior_stiffness = stiffness[interior, :][:, interior]
+    stiffness_factor = factor(interior_stiffness)
+    residuals = []
+
+    class Capacity:
+        def __matmul__(self, vector):
+            rhs = coupling @ vector
+            solution = cho_solve_banded(stiffness_factor, rhs)
+            residuals.append(np.linalg.norm(interior_stiffness @ solution - rhs)
+                             / np.linalg.norm(rhs))
+            return coupling.T @ solution
+
+    orbit = np.stack([nodes[j, i].ravel() for i, j in
+                      square_transforms(x, y, divisions).values()])
+
+    def average(vector):
+        return vector[orbit].mean(axis=0)
+
     reference = json.loads((sources / "memo-reference.json").read_bytes())["intervals"]
-    expected_r = np.array([1, *(reference[f"R{2*i}"]["midpoint"] for i in range(1, 10))])
-    expected_l = np.array([reference[f"L{2*i+1}"]["midpoint"] for i in range(9)])
+    expected_r = np.array([1, *(reference[f"R{2*i}"]["midpoint"] for i in range(1, 8))])
+    expected_l = np.array([reference[f"L{2*i+1}"]["midpoint"] for i in range(8)])
 
-    def comparison(crossed):
-        resistance, inductance = compute_square(32, crossed)
-        error = abs(resistance / expected_r - 1)
-        error[:9] = np.maximum(error[:9], abs(inductance[:9] / expected_l - 1))
-        return np.diff(error)
+    def comparison(project):
+        r, l, modes, *_ = ladders(
+            mass, Capacity(), np.asarray(mass.sum(axis=1)).ravel(),
+            lambda rhs: cho_solve_banded(mass_factor, rhs), 8, "reorthogonalized", project,
+        )
+        return np.maximum(abs(1 / r / expected_r - 1), abs(l / expected_l - 1)), modes
 
-    as_meshed = comparison(False)
-    projected = comparison(True)
-    assert np.argmax(as_meshed) == 4  # Increase from stage 5 to stage 6.
-    assert as_meshed[4] > max(projected)
+    as_meshed, modes = comparison(None)
+    averaged, averaged_modes = comparison(average)
+    jump = int(np.argmax(np.diff(as_meshed))) + 1
+    assert np.diff(as_meshed)[jump - 1] > max(np.diff(averaged))
+
+    def reflection_defect(mode):
+        difference = mode - mode[orbit[1]]
+        return np.sqrt((difference @ (mass @ difference)) / (mode @ (mass @ mode)))
+
+    assert reflection_defect(modes[jump]) > 1  # Reflected field differs by more than its mass norm.
+    assert reflection_defect(modes[jump]) > reflection_defect(modes[jump - 1])
+    assert reflection_defect(modes[jump]) > reflection_defect(averaged_modes[jump])
+    assert max(residuals) <= 1e-6

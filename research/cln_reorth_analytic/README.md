@@ -52,7 +52,7 @@ sampled D4 projector defect was 0.919. The x-y exchange defect alone
 misses reflections that the mesh breaks. Averaging the vertex
 coefficients on that same grid with full reorthogonalization reduced
 the stage-8 error to 0.0624. The interpolated field still had a sampled
-D4 defect of about 0.001 because its triangles break reflection symmetry.
+D4 defect of about 0.001 because its triangles break reflection symmetry. The one-diagonal mass matrix also breaks reflection symmetry, so vertex averaging is a diagnostic rather than a mass-orthogonal field projector. The crossed mesh supplies the symmetry-conforming control.
 
 | Order-1 case | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Stage 9 | Stage 10 R18 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -77,7 +77,9 @@ double-precision jumps. On the earlier independent fine mesh, plain
 same FE matrices. Residual errors on the symmetric meshes decreased
 with refinement even after reorthogonalization, exposing the
 discretization contribution. The symmetric mesh and rounding controls
-change different parts of the calculation.
+change different parts of the calculation. The last measured stage on
+the fine crossed mesh remains sensitive to the reorthogonalization
+procedure and is excluded from these attributions.
 
 The square diagnostics sample all seven nonidentity D4 operations
 and the average over all eight actions. The root mean square over
@@ -115,21 +117,22 @@ had about 7.46 relative error at stage 7. At that stage,
 reorthogonalization reduced the K-orthogonality defect from 3.09e-4
 to 5.02e-12. Mesh and order refinement improved the early elements.
 The stage-7 element error persisted with an orthogonal basis.
-On five rings at each of five heights, the sampled relative deviation
-from the azimuthal average increased from 0.323 to 0.441 at stages 6–7.
-The midplane reflection defect increased from 0.390 to 0.868, and the
-joint axisymmetric, midplane-even projector defect grew from 0.325 to
-0.560. The midplane Fourier spectrum showed several azimuthal modes
-near the wall. At radius 0.98 the stage-7 axial-current m=26 amplitude
-was 0.0268 and the m=0 amplitude was 0.0113. The axial samples and
-reflection defect also show axial variation.
+With 256 angles on each of five rings at five heights, the stage-7
+current showed broadband mesh-scale azimuthal content near the wall.
+At radius 0.98 the largest sampled nonzero harmonic was m=44. The
+earlier 64-angle spectrum was susceptible to aliasing. The axial
+samples and the midplane reflection defect also show axial variation.
 
-Restricting the Galerkin problem to axial currents uniform in angle and
-height and their axial vector potential reduced the stage-7 error to
-0.0101 at 16 radial cells and 0.000192 at 32. This control also changes
-the discretization. Together with the tetrahedral field samples it
-identifies a substantial contribution from modes outside the radial
-source class. The residual restricted error decreases with refinement.
+The radial Galerkin control enforces currents uniform in angle and
+height and uses a separate discretization. At comparable radial
+resolution, the eight-cell and 16-cell cubic controls give stage-7
+errors of 0.266 and 0.0101. The eight-cell stage-5 through stage-8
+errors grow from 0.00605 to 0.0612, 0.266 and 0.576. This smooth
+growth contrasts with the tetrahedral errors of 7.46 at stage 7 and
+50.9 at stage 9. The field samples and radial control implicate
+non-radial modes in the excess, with discretization error already
+visible in the radial problem. Refining that separate problem to
+32 cells gives stage-7 error 0.000192.
 
 ## Refinement comparison
 
@@ -166,6 +169,7 @@ python scalar.py crossed 500 1 12
 python scalar.py projected 500 1 12
 python scalar.py disk 32 3 12
 python at.py 7 3 9 4
+python radial.py 8 3 9 4
 python radial.py 32 3 9 4
 ```
 
