@@ -135,6 +135,12 @@ def test_truncation_sign_toy_numbers_match_recomputation():
     assert "R=[1,3,5,7,9,11], L=[0.5,0.3,0.2,0.15,0.1]" in text
 
 
+def _reduced_transfer(k, m, b, v, w, s):
+    """Petrov-Galerkin transfer: trial v, test w, rhs w^T b, output b^T v x_r."""
+    import numpy as np
+    return (v.T @ b) @ np.linalg.solve(w.T @ (k + s * m) @ v, w.T @ b)
+
+
 def test_pod_passivity_galerkin_keeps_and_petrov_galerkin_loses():
     """Guards: pod_passivity claims (Galerkin congruence passive, Petrov-Galerkin not).
     Assumes: random SPD pencil, collocated port, sampled j*omega band."""
@@ -151,19 +157,22 @@ def test_pod_passivity_galerkin_keeps_and_petrov_galerkin_loses():
     q, _ = np.linalg.qr(chol.T @ snaps)
     v = np.linalg.solve(chol.T, q)
     omegas = np.logspace(-3, 3, 400)
-
-    def z(w):
-        return np.array([(w.T @ b) @ np.linalg.solve(w.T @ (k + 1j * x * m) @ v, v.T @ b)
-                         for x in omegas])
-
     kr, mr = v.T @ k @ v, v.T @ m @ v
     assert np.allclose(kr, kr.T, rtol=0, atol=1e-10 * np.abs(kr).max())
     assert np.linalg.eigvalsh(0.5 * (kr + kr.T)).min() > 0
     assert np.linalg.eigvalsh(0.5 * (mr + mr.T)).min() > 0
-    galerkin = z(v).real.min()
+    galerkin = min(_reduced_transfer(k, m, b, v, v, 1j * x).real for x in omegas)
     assert galerkin >= 0, galerkin
-    w = v + 0.5 * np.random.default_rng(0).standard_normal(v.shape) * np.abs(v).max()
-    petrov = z(w).real.min()
-    assert petrov < 0, petrov
+
+    # Constructed Petrov-Galerkin counterexample: Z_r(s) = -1/(1+s).
+    eye = np.eye(2)
+    b2 = np.array([1.0, -1.0])
+    v2 = np.array([[1.0], [0.0]])
+    w2 = np.array([[1.0], [2.0]])
+    for x in (0.0, 0.5, 2.0, 50.0):
+        zr = _reduced_transfer(eye, eye, b2, v2, w2, 1j * x)
+        assert abs(zr - (-1.0 / (1.0 + 1j * x))) < 1e-14, (x, zr)
+        assert zr.real < 0, (x, zr)
+        assert _reduced_transfer(eye, eye, b2, v2, v2, 1j * x).real > 0
     text = server.cln_knowledge("input_ports", "pod_passivity")
-    assert "congruence" in text and "Petrov-Galerkin" in text
+    assert "Z_r(s) = -1/(1+s)" in text and "W^T b" in text

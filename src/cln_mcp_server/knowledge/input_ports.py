@@ -203,7 +203,12 @@ breakdown and floating-point limits and shifted_energy for s0>0.
 """,
     "pod_passivity": """# Passivity of energy-based POD
 Full system (K + s M) x = b u, collocated output y = b^T x, with K and M
-symmetric and nonnegative (eddy-current energy forms). Energy-based POD with
+symmetric and nonnegative (eddy-current energy forms). The pencil must be
+regular: K + s M nonsingular for Re s > 0 (no common nullspace, or b
+orthogonal to it), V of full column rank, and the same for K_r + s M_r.
+Z denotes b^T (K + s M)^-1 b; in an A-formulation with current input this is
+flux per current and the impedance is s times it. Both are positive real and
+both survive the congruence. Energy-based POD with
 a Galerkin projection uses one real basis V for trial and test:
   K_r = V^T K V,  M_r = V^T M V,  b_r = V^T b.
 This is a congruence, like PRIMA, so K_r and M_r stay symmetric nonnegative
@@ -215,7 +220,9 @@ Conditions:
   which need not be symmetric; passivity and stability can be lost.
 - Collocated scalar or multiport input/output (y = b^T x).
 - Real basis: split complex frequency-domain snapshots into real and
-  imaginary parts before orthogonalizing.
+  imaginary parts before orthogonalizing. A complex basis with a Hermitian
+  congruence still gives Re Z_r >= 0, but Z_r is then not real-rational and
+  has no real circuit or time-domain form.
 - Physical s: the projection acts on the physical K and M, so the shifted
   CLN element issue ((s-s0)L negative at physical DC) does not arise.
 - Static lift / B-input: include the lift in the basis or keep the port
@@ -223,14 +230,26 @@ Conditions:
 - Remove rank deficiency (gauge nullspace) before forming M_r, and
   symmetrize round-off asymmetry before checking definiteness.
 Nonlinear with ECSW: the property is energy dissipativity, not linear
-passivity. Nonnegative NNLS weights keep a weighted sum of nonnegative
-element dissipation nonnegative; signed weights or nonconvex element energy
-remove this guarantee.
-Same Krylov space: CLN and a congruence projection give the same transfer.
+passivity. Nonnegative NNLS weights keep the sign of dissipation only if:
+Galerkin with the same V in each element restriction; each element's
+dissipation is nonnegative and its stored energy convex (monotone B-H, a
+thermodynamically consistent element law for hysteresis); the same weights
+apply to stored energy, dissipation and tangent; the weighted reduced
+operators stay definite on the reduced space (many zero weights can make
+them singular); port and source terms are not sampled inconsistently; and
+the time integrator keeps the discrete energy inequality. This preserves the
+sign of dissipation; it is not by itself port passivity or well-posedness.
+Signed weights or nonconvex element energy remove the guarantee. See
+Farhat, Chapman and Avery, Int. J. Numer. Meth. Eng. 102 (2015), on
+structure preservation of ECSW.
+Same Krylov space: in exact arithmetic CLN and a congruence projection give
+the same transfer, since a Galerkin transfer depends only on span(V).
 POD spans a snapshot space instead; the difference is accuracy, not passivity.
 Checked in tests/test_knowledge_contracts.py on a random SPD pencil: Galerkin
-POD keeps Re Z_r(j*omega) >= 0 on the sampled band, and a perturbed test
-basis W gives Re Z_r < 0. Sampled positivity is a check, not a proof.
+POD keeps Re Z_r(j*omega) >= 0 on the sampled band, and a constructed test
+basis gives Re Z_r < 0: K = M = I_2, b = (1,-1), trial v = (1,0), test
+w = (1,2) give Z_r(s) = -1/(1+s). Petrov-Galerkin uses right-hand side W^T b
+and output b^T V x_r. Sampled positivity is a check, not a proof.
 """,
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
