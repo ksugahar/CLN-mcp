@@ -61,6 +61,9 @@ def test_no_archive_file_index(area):
     ("specialty", "hiruma_method", ["Lanczos"]),
     ("multiport", "euclid_tiles", ["16/22", "Foster"]),
     ("multiport", "multi_expansion_theory", ["s_0"]),
+    ("input_ports", "lanczos_passivity", ["congruence", "energy inner product"]),
+    ("input_ports", "truncation_sign", ["alternates in sign", "real positive s"]),
+    ("input_ports", "shifted_energy", ["flux port", "1/L_-1"]),
 ])
 def test_load_bearing_facts(area, topic, needles):
     text = server.cln_knowledge(area, topic)

@@ -161,6 +161,72 @@ be substituted blindly into analytic continuation in s. Dividing an arbitrary
 transfer by s is not a general passivity restoration theorem. The 2024
 unit-cell paper does not itself validate every shifted Type1 construction.
 Check the intended finite circuit and operating-band error separately.
+
+Type1 read as a flux port: a Type1 ladder starts with a parallel L_-1, so
+Z(0)=0 and a constant terminal voltage makes the current grow without bound.
+Drive it by flux instead, V=s*Phi (Phi-dot = s*Phi): then I/Phi = s/Z, finite
+at DC with value 1/L_-1. Expanding Z/s is the same as using a Phi-input
+circuit whose transfer has no zeroth moment of Z. This is the scalar form of
+the B-input port with its parallel excitation admittance c/s (topic ports:
+L_-1^B=L_1^H). It explains why Type1 expands Z/s; it is not by itself a
+passivity theorem for shifted Type1 elements.
+""",
+    "lanczos_passivity": """# Lanczos does not by itself give passivity
+Whether a Lanczos-type reduction preserves passivity depends on the
+projection, not on the name Lanczos.
+- Two-sided Lanczos (PVL, Feldmann and Freund, IEEE TCAD 14(5), 1995) uses
+  different left and right bases. The reduced model can have unstable poles
+  or lose passivity; the PRIMA paper states that PVL/MPVL do not guarantee
+  passivity and that discarding unstable poles does not restore it.
+- Congruence projection (PRIMA, Odabasioglu, Celik and Pileggi, IEEE TCAD
+  17(8), 1998, doi:10.1109/43.712097) builds one basis by block Arnoldi and
+  projects V^T G V, V^T C V. Congruence keeps symmetric positive
+  (semi)definiteness, so passivity is provable for the stated circuit class.
+- Symmetric Lanczos on symmetric positive forms (the SyPVL family for RC, RL
+  or LC circuits; the CLN recursion) is a one-sided, congruence-type process.
+For CLN: the eddy-current operators are symmetric and nonnegative, and the
+recursion is symmetric Lanczos in the energy inner product. The three-term
+coefficients are energies, so R_2n and L_2n+1 are positive, the ladder is a
+Stieltjes-type continued fraction and the unshifted ladder is passive.
+Passivity therefore comes from the symmetric positive structure plus the
+energy inner product, not from Lanczos as such; a two-sided variant loses it.
+Positivity of Stieltjes continued-fraction coefficients is classical; a new
+contribution can only be a field-level derivation (positive energy terms
+extracted stage by stage and a remainder whose sign follows from field
+identities), valid where the discretization keeps the operators symmetric and
+positive (gauge, constraints, solver convergence stated). See passivity for
+breakdown and floating-point limits and shifted_energy for s0>0.
+""",
+    "truncation_sign": """# Sign of the truncation error of a passive ladder
+For a passive Stieltjes-type ladder and real s>0, successive truncations
+bracket the full impedance: the error alternates in sign with the last
+retained element (truncating after an R and after an L give errors of
+opposite sign), and the bracket shrinks with each stage. A toy six-stage
+RL ladder at s=2 gives errors -0.78, +0.22, -0.030, +0.0029, -2.0e-4, ...
+A one-sided error statement is therefore tied to the parity of the
+truncation and to real positive s; on the j*omega axis the error is complex
+and has no sign. The discarded remainder being a positive impedance gives
+this bracket. It does not mean that a larger FE discretization error makes the
+ladder more passive: discretization error and truncation error are separate,
+and a remainder is positive only while the discrete operators keep their
+symmetric positive structure.
+""",
+    "moment_fields": """# Moment fields
+Expanding the field in a variable around an expansion point gives moment
+fields, the coefficient fields of the power series:
+  E(x,s) = E0(x) + (s-s0) E1(x) + (s-s0)^2 E2(x) + ...
+Each moment solves the static-type field equation at s0 with the previous
+moment as source, so the sequence spans the Krylov space of the operator
+pencil. For Type1 the expansion variable may be v = 1 - s0/s, giving
+E = e0 + v e1 + v^2 e2 + ... and H likewise. The moments of the impedance
+are energy products of moment fields.
+The CLN basis fields are an orthogonalized form of the same Krylov space: the
+ladder (continued fraction) matches the same moments as a Pade
+approximant, but its basis is orthogonal in the energy inner product, which
+avoids the ill-conditioning of raw moments. The relation between moments,
+Gauss quadrature, orthogonal polynomials, continued fractions and Lanczos is
+treated in J. Liesen and Z. Strakos, Krylov Subspace Methods: Principles and
+Analysis, Oxford University Press, 2013, ISBN 978-0-19-965541-0.
 """,
     "wire": json.dumps(_WIRE, indent=2),
     "slab": json.dumps(_SLAB, indent=2),
@@ -204,7 +270,10 @@ def get_input_port_documentation(topic: str = "all") -> str:
       boundary_lift - static excitation and homogeneous correction spaces
       homogenization - unit-cell B-input and effective magnetic material
       passivity - energy positivity, Euclid and floating-point breakdown
-      shifted_energy - Z/s, shifted branches and analytic-transfer caveats
+      shifted_energy - Z/s, shifted branches, Type1 as a flux port, analytic-transfer caveats
+      lanczos_passivity - two-sided Lanczos vs congruence; why CLN is passive
+      truncation_sign - alternating bracket of truncated passive ladders
+      moment_fields - power-series coefficient fields and their Krylov/Lanczos link
       wire - E-H/A/T correspondence and Bessel oracle, as JSON
       slab - symmetric slab analytic port, modes and coefficients, as JSON
       geometry_ports - wire/slab measures, units and boundary assumptions
