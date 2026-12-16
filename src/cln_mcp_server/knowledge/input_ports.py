@@ -201,6 +201,37 @@ the field equations; it holds where the discretization keeps the operators symme
 positive (gauge, constraints, solver convergence stated). See passivity for
 breakdown and floating-point limits and shifted_energy for s0>0.
 """,
+    "pod_passivity": """# Passivity of energy-based POD
+Full system (K + s M) x = b u, collocated output y = b^T x, with K and M
+symmetric and nonnegative (eddy-current energy forms). Energy-based POD with
+a Galerkin projection uses one real basis V for trial and test:
+  K_r = V^T K V,  M_r = V^T M V,  b_r = V^T b.
+This is a congruence, like PRIMA, so K_r and M_r stay symmetric nonnegative
+and Z_r(s) = b_r^T (K_r + s M_r)^-1 b_r is positive real: the reduced model is
+passive. How V was chosen (snapshots, energy inner product, rank) changes
+accuracy, not passivity.
+Conditions:
+- Galerkin, not Petrov-Galerkin: a different test basis W gives W^T K V,
+  which need not be symmetric; passivity and stability can be lost.
+- Collocated scalar or multiport input/output (y = b^T x).
+- Real basis: split complex frequency-domain snapshots into real and
+  imaginary parts before orthogonalizing.
+- Physical s: the projection acts on the physical K and M, so the shifted
+  CLN element issue ((s-s0)L negative at physical DC) does not arise.
+- Static lift / B-input: include the lift in the basis or keep the port
+  relation of the full system; otherwise the congruence form is broken.
+- Remove rank deficiency (gauge nullspace) before forming M_r, and
+  symmetrize round-off asymmetry before checking definiteness.
+Nonlinear with ECSW: the property is energy dissipativity, not linear
+passivity. Nonnegative NNLS weights keep a weighted sum of nonnegative
+element dissipation nonnegative; signed weights or nonconvex element energy
+remove this guarantee.
+Same Krylov space: CLN and a congruence projection give the same transfer.
+POD spans a snapshot space instead; the difference is accuracy, not passivity.
+Checked in tests/test_knowledge_contracts.py on a random SPD pencil: Galerkin
+POD keeps Re Z_r(j*omega) >= 0 on the sampled band, and a perturbed test
+basis W gives Re Z_r < 0. Sampled positivity is a check, not a proof.
+""",
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
 the continued-fraction convergent: the remainder is shorted after a series R
@@ -279,6 +310,7 @@ def get_input_port_documentation(topic: str = "all") -> str:
       passivity - energy positivity, Euclid and floating-point breakdown
       shifted_energy - Z/s, shifted branches, Type1 as a flux port, analytic-transfer caveats
       lanczos_passivity - two-sided Lanczos vs congruence; why CLN is passive
+      pod_passivity - Galerkin energy-based POD as a congruence; conditions
       truncation_sign - alternating bracket of truncated passive ladders
       moment_fields - power-series coefficient fields and their Krylov/Lanczos link
       wire - E-H/A/T correspondence and Bessel oracle, as JSON

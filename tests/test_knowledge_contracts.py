@@ -133,3 +133,37 @@ def test_truncation_sign_toy_numbers_match_recomputation():
     text = server.cln_knowledge("input_ports", "truncation_sign")
     assert "-0.78, +0.22, -0.030, +0.0029, -2.0e-4" in text
     assert "R=[1,3,5,7,9,11], L=[0.5,0.3,0.2,0.15,0.1]" in text
+
+
+def test_pod_passivity_galerkin_keeps_and_petrov_galerkin_loses():
+    """Guards: pod_passivity claims (Galerkin congruence passive, Petrov-Galerkin not).
+    Assumes: random SPD pencil, collocated port, sampled j*omega band."""
+    import numpy as np
+    rng = np.random.default_rng(0)
+    n = 20
+    a = rng.standard_normal((n, n))
+    k = a @ a.T + 0.1 * np.eye(n)
+    c = rng.standard_normal((n, n))
+    m = c @ c.T + 0.1 * np.eye(n)
+    b = rng.standard_normal(n)
+    snaps = np.column_stack([np.linalg.solve(k + s * m, b) for s in (0.0, 0.3, 1.0, 3.0, 10.0)])
+    chol = np.linalg.cholesky(m)
+    q, _ = np.linalg.qr(chol.T @ snaps)
+    v = np.linalg.solve(chol.T, q)
+    omegas = np.logspace(-3, 3, 400)
+
+    def z(w):
+        return np.array([(w.T @ b) @ np.linalg.solve(w.T @ (k + 1j * x * m) @ v, v.T @ b)
+                         for x in omegas])
+
+    kr, mr = v.T @ k @ v, v.T @ m @ v
+    assert np.allclose(kr, kr.T, rtol=0, atol=1e-10 * np.abs(kr).max())
+    assert np.linalg.eigvalsh(0.5 * (kr + kr.T)).min() > 0
+    assert np.linalg.eigvalsh(0.5 * (mr + mr.T)).min() > 0
+    galerkin = z(v).real.min()
+    assert galerkin >= 0, galerkin
+    w = v + 0.5 * np.random.default_rng(0).standard_normal(v.shape) * np.abs(v).max()
+    petrov = z(w).real.min()
+    assert petrov < 0, petrov
+    text = server.cln_knowledge("input_ports", "pod_passivity")
+    assert "congruence" in text and "Petrov-Galerkin" in text
