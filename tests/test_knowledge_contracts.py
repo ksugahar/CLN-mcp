@@ -63,7 +63,8 @@ def test_no_archive_file_index(area):
     ("multiport", "multi_expansion_theory", ["s_0"]),
     ("input_ports", "lanczos_passivity", ["congruence", "energy inner product"]),
     ("input_ports", "truncation_sign", ["alternates in sign", "real positive s"]),
-    ("input_ports", "shifted_energy", ["flux port", "1/L_-1"]),
+    ("input_ports", "shifted_energy", ["flux port", "1/L_-1", "s0=0"]),
+    ("input_ports", "moment_fields", ["Krylov", "ISBN 978-0-19-965541-0"]),
 ])
 def test_load_bearing_facts(area, topic, needles):
     text = server.cln_knowledge(area, topic)
@@ -106,3 +107,29 @@ def test_surface_topic_identifies_its_basis_without_retired_aliases():
     assert "bulk CLN Krylov modes" in text
     with pytest.raises(ValueError, match="Unknown topic"):
         server.cln_knowledge("basics", "mixed_galerkin")
+
+
+def test_truncation_sign_toy_numbers_match_recomputation():
+    """Guards: the toy bracket numbers quoted in truncation_sign are recomputed."""
+    R = [1.0, 3.0, 5.0, 7.0, 9.0, 11.0]
+    L = [0.5, 0.3, 0.2, 0.15, 0.1]
+
+    def ladder(s, n):
+        z = None
+        for i in reversed(range(n)):
+            if i % 2 == 0:
+                z = R[i // 2] if z is None else R[i // 2] + z
+            else:
+                y = 1.0 / (s * L[i // 2])
+                z = 1.0 / (y if z is None else y + 1.0 / z)
+        return z
+
+    full = ladder(2.0, 11)
+    errors = [ladder(2.0, n) - full for n in range(1, 6)]
+    expected = [-0.78, 0.22, -0.030, 0.0029, -2.0e-4]
+    for got, quoted in zip(errors, expected):
+        assert abs(got - quoted) <= 0.02 * abs(quoted), (got, quoted)
+        assert (got > 0) == (quoted > 0), (got, quoted)
+    text = server.cln_knowledge("input_ports", "truncation_sign")
+    assert "-0.78, +0.22, -0.030, +0.0029, -2.0e-4" in text
+    assert "R=[1,3,5,7,9,11], L=[0.5,0.3,0.2,0.15,0.1]" in text
