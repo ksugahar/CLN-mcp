@@ -61,7 +61,7 @@ def test_no_archive_file_index(area):
     ("specialty", "hiruma_method", ["Lanczos"]),
     ("multiport", "euclid_tiles", ["16/22", "Foster"]),
     ("multiport", "multi_expansion_theory", ["s_0"]),
-    ("input_ports", "lanczos_passivity", ["congruence", "energy inner product"]),
+    ("input_ports", "lanczos_passivity", ["congruence", "energy inner product", "Implicit versus explicit"]),
     ("input_ports", "truncation_sign", ["alternates in sign", "real positive s"]),
     ("input_ports", "shifted_energy", ["flux port", "1/L_-1", "s0=0"]),
     ("input_ports", "moment_fields", ["Krylov", "ISBN 978-0-19-965541-0"]),
@@ -176,3 +176,59 @@ def test_pod_passivity_galerkin_keeps_and_petrov_galerkin_loses():
         assert _reduced_transfer(eye, eye, b2, v2, v2, 1j * x).real > 0
     text = server.cln_knowledge("input_ports", "pod_passivity")
     assert "Z_r(s) = -1/(1+s)" in text and "W^T b" in text
+
+
+def _monic_lanczos(apply_a, apply_at, v0, w0, steps):
+    """Two-sided monic Lanczos; returns (alpha, beta) with beta_j = w_j^T v_j / w_{j-1}^T v_{j-1}."""
+    import numpy as np
+    v_prev = w_prev = None
+    v, w = v0.copy(), w0.copy()
+    alphas, betas = [], []
+    d_prev = None
+    for _ in range(steps):
+        d = w @ v
+        alphas.append((w @ apply_a(v)) / d)
+        beta = None if d_prev is None else d / d_prev
+        if beta is not None:
+            betas.append(beta)
+        vn = apply_a(v) - alphas[-1] * v - (0 if beta is None else beta * v_prev)
+        wn = apply_at(w) - alphas[-1] * w - (0 if beta is None else beta * w_prev)
+        v_prev, w_prev, v, w, d_prev = v, w, vn, wn, d
+    return np.array(alphas), np.array(betas)
+
+
+def test_two_sided_lanczos_is_energy_inner_product_only_with_k_left_start():
+    """Guards: lanczos_passivity claim that two-sided Lanczos on K^-1 M equals the
+    K-inner-product recursion iff the left start is K v0. Assumes: SPD K, M."""
+    import numpy as np
+    rng = np.random.default_rng(1)
+    n = 12
+    a = rng.standard_normal((n, n))
+    k = a @ a.T + n * np.eye(n)
+    c = rng.standard_normal((n, n))
+    m = c @ c.T + 0.5 * np.eye(n)
+    b = rng.standard_normal(n)
+    v0 = np.linalg.solve(k, b)
+    apply_a = lambda x: np.linalg.solve(k, m @ x)
+    apply_at = lambda x: m @ np.linalg.solve(k, x)
+    steps = 4
+    # One-sided recursion in the K inner product: w = K v by construction.
+    ref_a, ref_b = [], []
+    v_prev, v, d_prev = None, v0.copy(), None
+    for _ in range(steps):
+        d = v @ k @ v
+        ref_a.append((v @ m @ v) / d)
+        beta = None if d_prev is None else d / d_prev
+        if beta is not None:
+            ref_b.append(beta)
+        vn = apply_a(v) - ref_a[-1] * v - (0 if beta is None else beta * v_prev)
+        v_prev, v, d_prev = v, vn, d
+    ref_a, ref_b = np.array(ref_a), np.array(ref_b)
+    two_a, two_b = _monic_lanczos(apply_a, apply_at, v0, k @ v0, steps)
+    assert np.allclose(two_a, ref_a, rtol=1e-9), (two_a, ref_a)
+    assert np.allclose(two_b, ref_b, rtol=1e-9), (two_b, ref_b)
+    assert (ref_b > 0).all(), ref_b
+    eu_a, _ = _monic_lanczos(apply_a, apply_at, v0, v0.copy(), steps)
+    assert np.max(np.abs(eu_a - ref_a) / np.abs(ref_a)) > 1e-3, (eu_a, ref_a)
+    text = server.cln_knowledge("input_ports", "lanczos_passivity")
+    assert "w_0 = K v_0" in text and "ghost" in text
