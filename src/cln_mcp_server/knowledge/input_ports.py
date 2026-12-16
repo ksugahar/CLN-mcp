@@ -196,8 +196,10 @@ Passivity therefore comes from the symmetric positive structure plus the
 energy inner product, not from Lanczos as such; a two-sided variant need not keep it.
 Implicit versus explicit energy inner product. Two-sided Lanczos on
 A = K^-1 M uses the bilinear form w^T v, not an inner product: v grows with A,
-w with A^T = M K^-1. If the left start is w_0 = K v_0 (the collocated port
-gives this), then in exact arithmetic w_k = K v_k at every step, because
+w with A^T = M K^-1. If the left start is w_0 = K v_0 (for the unshifted pencil the collocated
+port gives this: right start K^-1 b, left start b; with an expansion point
+s0 the left start is (K + s0 M) v_0), then in exact arithmetic
+w_k = K v_k at every step (up to scaling if the recursion is normalised), because
 A^T K v = M v = K A v. Then w^T v = v^T K v, and the two-sided recursion gives
 the same coefficients as one-sided Lanczos in the K (energy) inner product.
 The two-sided form does not enforce w_k = K v_k; the two sequences are
@@ -205,7 +207,8 @@ computed separately, so round-off breaks the relation and w^T v > 0 is no
 longer guaranteed (negative elements or breakdown). With another left start
 the recursion is not the energy inner product even in exact arithmetic. CLN
 runs one sequence in the K inner product, so v^T K v >= 0 holds by
-construction. Its coefficients cannot change sign, but orthogonality is still
+construction (K positive definite on the generated space; for semidefinite K
+see passivity). Its coefficients cannot change sign, but orthogonality is still
 lost in floating point: near-duplicate (ghost) stages appear and accuracy
 needs reorthogonalization. Positive signs do not mean round-off immunity.
 Positivity of Stieltjes continued-fraction coefficients is classical. A
