@@ -232,3 +232,61 @@ def test_two_sided_lanczos_is_energy_inner_product_only_with_k_left_start():
     assert np.max(np.abs(eu_a - ref_a) / np.abs(ref_a)) > 1e-3, (eu_a, ref_a)
     text = server.cln_knowledge("input_ports", "lanczos_passivity")
     assert "w_0 = K v_0" in text and "ghost" in text
+
+
+def test_round_off_breaks_two_sided_relation_and_one_sided_keeps_signs_not_orthogonality():
+    """Guards: lanczos_passivity round-off claims. Two-sided: w_k = K v_k drifts.
+    One-sided K-inner-product recursion: coefficients stay positive while
+    K-orthogonality is lost (ghost stages). Assumes: SPD pencil, condition 1e8,
+    35 steps, no reorthogonalization; seed 1 measured drift 3.6e-7, loss 0.96."""
+    import numpy as np
+    rng = np.random.default_rng(1)
+    n, steps = 40, 35
+    spectrum = np.diag(np.logspace(0, 8, n))
+    q1, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    q2, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    k = q1 @ spectrum @ q1.T
+    k = 0.5 * (k + k.T)
+    m = q2 @ spectrum @ q2.T
+    m = 0.5 * (m + m.T)
+    b = rng.standard_normal(n)
+    apply_a = lambda x: np.linalg.solve(k, m @ x)
+    apply_at = lambda x: m @ np.linalg.solve(k, x)
+
+    # Two-sided, left start K v0, normalised each step (w stays parallel to K v in exact arithmetic).
+    v = np.linalg.solve(k, b)
+    w = k @ v
+    v_prev = w_prev = d_prev = None
+    drift = []
+    for _ in range(steps):
+        kv = k @ v
+        drift.append(1.0 - abs(w @ kv) / (np.linalg.norm(w) * np.linalg.norm(kv)))
+        d = w @ v
+        alpha = (w @ apply_a(v)) / d
+        beta = None if d_prev is None else d / d_prev
+        vn = apply_a(v) - alpha * v - (0 if beta is None else beta * v_prev)
+        wn = apply_at(w) - alpha * w - (0 if beta is None else beta * w_prev)
+        sv, sw = np.linalg.norm(vn), np.linalg.norm(wn)
+        v_prev, w_prev, v, w, d_prev = v / sv, w / sw, vn / sv, wn / sw, d / (sv * sw)
+    assert max(drift[:4]) < 1e-13, drift[:4]
+    assert max(drift) > 1e-9, max(drift)
+
+    # One-sided recursion in the K inner product.
+    u = np.linalg.solve(k, b)
+    u_prev = d_prev = None
+    basis, coeffs = [], []
+    for _ in range(steps):
+        d = u @ k @ u
+        basis.append(u / np.sqrt(d))
+        alpha = (u @ m @ u) / d
+        beta = None if d_prev is None else d / d_prev
+        coeffs.append(alpha)
+        if beta is not None:
+            coeffs.append(beta)
+        un = apply_a(u) - alpha * u - (0 if beta is None else beta * u_prev)
+        su = np.linalg.norm(un)
+        u_prev, u, d_prev = u / su, un / su, d / su ** 2
+    assert min(coeffs) > 0, min(coeffs)
+    basis = np.array(basis).T
+    loss = np.abs(basis.T @ k @ basis - np.eye(steps)).max()
+    assert loss > 0.5, loss
