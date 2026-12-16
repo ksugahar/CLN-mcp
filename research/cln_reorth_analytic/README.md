@@ -46,11 +46,44 @@ use first-order triangular elements. The Arnoldi variant orthogonalizes
 the accumulated magnetic modes and electric residuals in their
 respective energy metrics, following the memo's recurrence.
 
-At 500 divisions, the maximum pair error was 0.00559 for R12/L13
-(stage 7 here) and about 1.01 for R14/L15 (stage 8 here) in every
-measured route. The memo counts the initial pair as stage zero, so
-R14/L15 is its stage 7. The direct-solve reproduction lost accuracy
-one pair earlier and did not show an Arnoldi advantage.
+The 200-division same-diagonal mesh reproduced the independent review's
+stage-5 through stage-10 errors. The stage-8 pair error was 0.975 and the
+sampled D4 projector defect was 0.919. The x-y exchange defect alone
+misses reflections that the mesh breaks. Averaging the vertex
+coefficients on that same grid with full reorthogonalization reduced
+the stage-8 error to 0.0624. The interpolated field still had a sampled
+D4 defect of about 0.001 because its triangles break reflection symmetry.
+
+| Order-1 case | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Stage 9 | Stage 10 R18 |
+|---|---:|---:|---:|---:|---:|---:|
+| Same diagonal, 200 divisions | 0.01499 | 0.02259 | 0.25689 | 0.97488 | 0.33080 | 0.43374 |
+| Vertex average, same grid | 0.01509 | 0.02474 | 0.04149 | 0.06238 | 0.08866 | 0.10484 |
+| Crossed cells, 200 divisions | 0.00953 | 0.01640 | 0.02740 | 0.04115 | 0.05939 | 0.07036 |
+| Crossed cells, 500 divisions | 0.00154 | 0.00266 | 0.00449 | 0.00681 | 0.00996 | 0.01201 |
+
+The table uses fully reorthogonalized Lanczos. Crossed cells preserve
+D4 without projection. Explicit projection on that mesh agreed through
+the displayed precision while reducing the sampled 500-division stage-8
+symmetry defect from 5.3e-8 to 1.1e-15. The 500-division same-diagonal
+error jumped from 0.00559 to 1.010 across the same stages. On the
+same-diagonal grids, two-pass Arnoldi including the newest available
+mode reproduced the reorthogonalized jumps through the displayed
+precision.
+
+The quadratic square separates a second cause. On the same fine
+crossed mesh, reorthogonalization substantially reduced the plain
+double-precision jumps. On the earlier independent fine mesh, plain
+50-digit recursion tracked the reorthogonalized double result on the
+same FE matrices. Residual errors on the symmetric meshes decreased
+with refinement even after reorthogonalization, exposing the
+discretization contribution. The symmetric mesh and rounding controls
+change different parts of the calculation.
+
+The square diagnostics sample all seven nonidentity D4 operations
+and the average over all eight actions. The root mean square over
+600 uniform points estimates the mass norm. The crossed linear mesh
+also allows an exact coefficient permutation and mass-matrix norm
+for the projector defect.
 
 ## Scalar circular cross section
 
@@ -82,6 +115,21 @@ had about 7.46 relative error at stage 7. At that stage,
 reorthogonalization reduced the K-orthogonality defect from 3.09e-4
 to 5.02e-12. Mesh and order refinement improved the early elements.
 The stage-7 element error persisted with an orthogonal basis.
+On five rings at each of five heights, the sampled relative deviation
+from the azimuthal average increased from 0.323 to 0.441 at stages 6–7.
+The midplane reflection defect increased from 0.390 to 0.868, and the
+joint axisymmetric, midplane-even projector defect grew from 0.325 to
+0.560. The midplane Fourier spectrum showed several azimuthal modes
+near the wall. At radius 0.98 the stage-7 axial-current m=26 amplitude
+was 0.0268 and the m=0 amplitude was 0.0113. The axial samples and
+reflection defect also show axial variation.
+
+Restricting the Galerkin problem to axial currents uniform in angle and
+height and their axial vector potential reduced the stage-7 error to
+0.0101 at 16 radial cells and 0.000192 at 32. This control also changes
+the discretization. Together with the tetrahedral field samples it
+identifies a substantial contribution from modes outside the radial
+source class. The residual restricted error decreases with refinement.
 
 ## Refinement comparison
 
@@ -112,13 +160,18 @@ also uses Netgen's OCC geometry interface.
 
 ```sh
 python analytic.py
-python scalar.py memo 500 1 10
+python scalar.py memo 500 1 12
+python scalar.py memo_orbits 200 1 10
+python scalar.py crossed 500 1 12
+python scalar.py projected 500 1 12
 python scalar.py disk 32 3 12
-python at.py 7 3 12 4
+python at.py 7 3 9 4
+python radial.py 32 3 9 4
 ```
 
 For the independent square FEM route, run
 `wolframscript -file square.wls 40 16 square40.json`. The direct
 solves use sparse Cholesky with explicit residual checks. The 50-digit
 route computes each correction residual at high precision and reuses
-the machine-precision sparse factors for the corrections.
+the machine-precision sparse factors for the corrections. Add `crossed`
+after the output path to use the D4-symmetric quadratic mesh.

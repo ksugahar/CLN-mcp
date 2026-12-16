@@ -30,7 +30,7 @@ def slab_pencil(cells, order):
     return k[1:, 1:], m[1:, 1:], b
 
 
-def ladders(k, m, b, solve, stages, route):
+def ladders(k, m, b, solve, stages, route, project=None):
     """Compute the raw physical recursion or the K-metric Lanczos ladder."""
     start = perf_counter()
     residuals = []
@@ -41,10 +41,10 @@ def ladders(k, m, b, solve, stages, route):
         if not np.isfinite(residual) or residual > 1e-6:
             raise RuntimeError(f"Relative stiffness residual {residual:.3e}")
         residuals.append(float(residual))
-        return vector
+        return vector if project is None else project(vector)
 
     r, c, modes = [], [], []
-    if route in ("physical", "arnoldi"):
+    if route in ("physical", "arnoldi", "arnoldi_two_pass"):
         old_q, old_h = [], []
         q = b.copy()
         h = np.zeros_like(b)
@@ -54,21 +54,24 @@ def ladders(k, m, b, solve, stages, route):
             e = t / resistance
             h += e
             mh = m @ h
-            if route == "arnoldi":
+            if route != "physical":
                 # Reproduce the lab memo's separate orthogonalizations of
                 # inductive and dissipative modes in their energy metrics.
-                for previous_h, previous_mh, previous_c in old_h[:-1]:
-                    component = previous_h @ mh / previous_c
-                    h -= component * previous_h
-                    mh -= component * previous_mh
+                history = old_h if route == "arnoldi_two_pass" else old_h[:-1]
+                for _ in range(2 if route == "arnoldi_two_pass" else 1):
+                    for previous_h, previous_mh, previous_c in history:
+                        component = previous_h @ mh / previous_c
+                        h -= component * previous_h
+                        mh -= component * previous_mh
             capacity = h @ mh
             r.append(resistance)
             c.append(capacity)
             modes.append(e)
             q -= mh / capacity
-            if route == "arnoldi":
-                for previous_t, previous_q, previous_r in old_q:
-                    q -= (previous_t @ q / previous_r) * previous_q
+            if route != "physical":
+                for _ in range(2 if route == "arnoldi_two_pass" else 1):
+                    for previous_t, previous_q, previous_r in old_q:
+                        q -= (previous_t @ q / previous_r) * previous_q
                 old_q.append((t, k @ t, r[-1]))
                 old_h.append((h.copy(), mh, capacity))
     else:
@@ -101,6 +104,8 @@ def ladders(k, m, b, solve, stages, route):
                 for _ in range(2):
                     for p in basis:
                         w -= (p @ (k @ w)) * p
+            if project is not None:
+                w = project(w)
             beta = np.sqrt(w @ (k @ w))
             previous, q = q, w / beta
     resistance = np.asarray(r)

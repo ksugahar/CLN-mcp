@@ -11,6 +11,7 @@ from ngsolve.meshes import MakeStructured2DMesh
 from scipy.sparse import csr_matrix
 
 from analytic import ladders
+from symmetry import crossed_square, sampled_defects, square_transforms, vertex_projector
 
 
 def matrix(form):
@@ -19,8 +20,13 @@ def matrix(form):
 
 
 def scalar_case(shape, divisions, order, stages):
+    if shape in ("projected", "memo_orbits") and order != 1:
+        raise ValueError("Exact coefficient projection is implemented for order 1")
     tic = perf_counter()
-    if shape == "memo":
+    if shape in ("crossed", "projected"):
+        mesh = crossed_square(divisions)
+        area = 1
+    elif shape in ("memo", "memo_orbits"):
         mesh = MakeStructured2DMesh(quads=False, nx=divisions, ny=divisions)
         area = 1
     elif shape == "square":
@@ -35,7 +41,7 @@ def scalar_case(shape, divisions, order, stages):
         mesh.Curve(order + 1)
         area = np.pi
 
-    space = ng.H1(mesh, order=order, dirichlet=".*" if shape == "memo" else "outer")
+    space = ng.H1(mesh, order=order, dirichlet=".*" if shape in ("memo", "memo_orbits") else "outer")
     free = np.array(list(space.FreeDofs()), dtype=bool)
     u, v = space.TnT()
     a = ng.BilinearForm(space, symmetric=True)
@@ -73,17 +79,26 @@ def scalar_case(shape, divisions, order, stages):
     data = {}
     rng = np.random.default_rng(21)
     xy = rng.uniform(0.001, 0.999, size=(600, 2))
-    points = mesh(xy[:, 0], xy[:, 1]) if shape != "disk" else None
-    swapped = mesh(xy[:, 1], xy[:, 0]) if shape != "disk" else None
     field = ng.GridFunction(space)
+    exact_projector = None
+    if shape in ("crossed", "projected") and order == 1:
+        exact_projector = vertex_projector(mesh, space, divisions)
+    project = exact_projector if shape == "projected" else None
+    if shape == "memo_orbits":
+        project = vertex_projector(mesh, space, divisions)
+    symmetry_points = {
+        name: mesh(x, y) for name, (x, y) in square_transforms(xy[:, 0], xy[:, 1]).items()
+    } if shape != "disk" else {}
     routes = ("physical", "lanczos", "reorthogonalized")
     if shape == "memo":
         routes += ("arnoldi",)
+    if shape in ("memo", "crossed", "projected"):
+        routes += ("arnoldi_two_pass",)
     for route in routes:
         laplace_residuals = []
         r, c, modes, residuals, seconds, orthogonality = ladders(
             mass, Capacity(), b.vec.FV().NumPy().copy(),
-            lambda source: apply_inverse(inverse_k, source), stages, route
+            lambda source: apply_inverse(inverse_k, source), stages, route, project
         )
         rows = []
         for stage, (resistance, inductance, mode) in enumerate(zip(1 / r, c, modes), 1):
@@ -92,10 +107,17 @@ def scalar_case(shape, divisions, order, stages):
                 "K_orthogonality_defect": orthogonality[stage - 1],
                 "inductance_over_mu": inductance,
             }
-            if points is not None:
+            if symmetry_points:
                 field.vec.FV().NumPy()[:] = mode
-                samples = field(points)
-                flipped = field(swapped)
+                samples_by_action = {name: field(mapped) for name, mapped in symmetry_points.items()}
+                row["sampled_D4_mass_defects"] = sampled_defects(samples_by_action)
+                if exact_projector is not None:
+                    difference = mode - exact_projector(mode)
+                    row["exact_D4_mass_defect"] = np.sqrt(
+                        (difference @ (mass @ difference)) / (mode @ (mass @ mode))
+                    )
+                samples = samples_by_action["identity"]
+                flipped = samples_by_action["swap_xy"]
                 row["sampled_xy_symmetry_defect"] = np.max(np.abs(samples - flipped)) / max(
                     np.max(np.abs(samples)), np.max(np.abs(flipped))
                 )
@@ -115,7 +137,7 @@ def scalar_case(shape, divisions, order, stages):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("shape", choices=["square", "memo", "disk"])
+    parser.add_argument("shape", choices=["square", "memo", "memo_orbits", "disk", "crossed", "projected"])
     parser.add_argument("divisions", type=int)
     parser.add_argument("order", type=int)
     parser.add_argument("stages", type=int)

@@ -42,6 +42,47 @@ def gauge_dofs(space):
     return free
 
 
+def current_symmetry(mesh, current, aspect):
+    """Sample curl(T) in cylindrical components on rings and an axial line."""
+    angles = 2 * np.pi * np.arange(64) / 64
+    cosine, sine = np.cos(angles), np.sin(angles)
+    radii = np.array([0.2, 0.45, 0.7, 0.9, 0.98])
+    heights = aspect * np.array([0.07, 0.21, 0.5, 0.79, 0.93])
+    z, radius, angle = np.meshgrid(heights, radii, angles, indexing="ij")
+    locations = mesh((radius * np.cos(angle)).ravel(),
+                     (radius * np.sin(angle)).ravel(), z.ravel())
+    cartesian = current(locations).reshape(*z.shape, 3)
+    cylindrical = np.stack((
+        cartesian[..., 0] * cosine + cartesian[..., 1] * sine,
+        -cartesian[..., 0] * sine + cartesian[..., 1] * cosine,
+        cartesian[..., 2],
+    ), axis=-1)
+    # Weight uniform angle and height samples by the cylindrical Jacobian.
+    def norm(values):
+        return np.linalg.norm(values * np.sqrt(radii)[None, :, None, None])
+
+    scale = norm(cylindrical)
+    angular_average = cylindrical.mean(axis=2, keepdims=True)
+    reflected_angle = cylindrical[:, :, (-np.arange(64)) % 64] * [1, -1, 1]
+    reflected_height = cylindrical[::-1] * [-1, -1, 1]
+    projected = (angular_average + angular_average[::-1] * [-1, -1, 1]) / 2
+    axis_heights = np.linspace(0.03, 0.97, 33) * aspect
+    axis = current(mesh(np.zeros_like(axis_heights), np.zeros_like(axis_heights), axis_heights))
+    spectrum = np.fft.rfft(cylindrical[len(heights) // 2, :, :, 2], axis=1) / len(angles)
+    return {
+        "radii": radii.tolist(),
+        "heights": heights.tolist(),
+        "angular_average_defect": norm(cylindrical - angular_average) / scale,
+        "quarter_turn_defect": norm(cylindrical - np.roll(cylindrical, 16, axis=2)) / scale,
+        "azimuthal_reflection_defect": norm(cylindrical - reflected_angle) / scale,
+        "midplane_reflection_defect": norm(cylindrical - reflected_height) / scale,
+        "axisymmetric_midplane_projector_defect": norm(cylindrical - projected) / scale,
+        "midplane_axial_fourier_magnitudes": np.abs(spectrum).tolist(),
+        "axis_heights": axis_heights.tolist(),
+        "axis_current": axis.tolist(),
+    }
+
+
 def run(divisions, order, stages, aspect):
     tic = perf_counter()
     cylinder = Cylinder((0, 0, 0), Z, r=1, h=aspect)
@@ -115,10 +156,17 @@ def run(divisions, order, stages, aspect):
     if not np.isfinite(load_residual) or load_residual > 1e-6:
         raise RuntimeError(f"Relative ungauged T source residual {load_residual:.3e}")
     kt = tk[free_t, :][:, free_t]
+    field_t = ng.GridFunction(space_t)
     for route in ("physical", "lanczos", "reorthogonalized"):
         a_residuals = []
-        r, c, _, residuals, seconds, orthogonality = ladders(kt, Capacity(), b, solve_t, stages, route)
+        r, c, modes, residuals, seconds, orthogonality = ladders(kt, Capacity(), b, solve_t, stages, route)
+        symmetry = []
+        for mode in modes:
+            field_t.vec.FV().NumPy()[:] = 0
+            field_t.vec.FV().NumPy()[free_t] = mode
+            symmetry.append(current_symmetry(mesh, ng.curl(field_t), aspect))
         results[route] = {
+            "sampled_current_symmetry": symmetry,
             "seconds": seconds, "a_solve_relative_residuals": a_residuals,
             "t_solve_relative_residuals": residuals,
             "stages": [{

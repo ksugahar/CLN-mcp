@@ -1,10 +1,27 @@
 (* Square cross section, normalized permeability, conductivity and width. *)
 Needs["NDSolve`FEM`"];
 
+crossedMesh[n_] := Module[{corners, centers, nodes, triangles, pairs, edges, edgeIndex, a, b, c, d, mid},
+  corners = Flatten[Table[{i, j}/n, {j, 0, n}, {i, 0, n}], 1];
+  centers = Flatten[Table[({i, j} + 1/2)/n, {j, 0, n - 1}, {i, 0, n - 1}], 1];
+  triangles = Flatten[Table[
+    a = 1 + j (n + 1) + i; b = a + 1; c = b + n + 1; d = c - 1;
+    mid = Length[corners] + j n + i + 1;
+    {{a, b, mid}, {b, c, mid}, {c, d, mid}, {d, a, mid}},
+    {j, 0, n - 1}, {i, 0, n - 1}], 2];
+  nodes = Join[corners, centers];
+  pairs = (Sort /@ Partition[Append[#, First[#]], 2, 1] &) /@ triangles;
+  edges = DeleteDuplicates[Flatten[pairs, 1]];
+  edgeIndex = AssociationThread[UndirectedEdge @@@ edges, Length[nodes] + Range[Length[edges]]];
+  ToElementMesh["Coordinates" -> N[Join[nodes, Mean[nodes[[#]]] & /@ edges]],
+    "MeshElements" -> {TriangleElement[MapThread[
+      Join[#1, edgeIndex /@ (UndirectedEdge @@@ #2)] &, {triangles, pairs}]]}]
+];
+
 squarePencil[divisions_] := Module[
   {vd, sd, coefficients, method, discrete, mesh, coords, free, a, k, b},
   vd = NDSolve`VariableData[{"DependentVariables", "Space"} -> {{u}, {x, y}}];
-  sd = NDSolve`SolutionData["Space" -> ToNumericalRegion[Rectangle[]]];
+  sd = NDSolve`SolutionData["Space" -> If[MemberQ[$ScriptCommandLine, "crossed"], crossedMesh[divisions], ToNumericalRegion[Rectangle[]]]];
   coefficients = InitializePDECoefficients[vd, sd,
     "DiffusionCoefficients" -> {{-IdentityMatrix[2]}},
     "ReactionCoefficients" -> {{1}}, "LoadCoefficients" -> {{1}}];
@@ -47,7 +64,7 @@ factorWithRefinement[matrix_, high_] := Module[{factor},
 
 squareRoute[mesh_, a_, k_, b_, free_, stages_, route_] := Module[
   {n = Length[b], invA, invK, apply, z, q, h, e, x0, c0, w, old, beta = 0,
-   alpha, pivot, r, c, basis = {}, rows, field, samples, reflected, high},
+   alpha, pivot, r, c, basis = {}, rows, field, samples, reflected, transformed, defects, high},
   high = $MinPrecision == 50;
   invA = factorWithRefinement[a, high];
   invK = factorWithRefinement[k, high];
@@ -74,17 +91,29 @@ squareRoute[mesh_, a_, k_, b_, free_, stages_, route_] := Module[
     If[!TrueQ[r > 0 && c > 0], Print["Non-positive element at ", i]; Exit[1]];
     field = ElementMeshInterpolation[{mesh}, N[e, MachinePrecision]];
     samples = field @@@ samplePoints;
-    reflected = field @@@ (Reverse /@ samplePoints);
+    transformed = Map[Function[action, field @@@ (action @@@ samplePoints)],
+      squareActions];
+    reflected = transformed["swap_xy"];
+    defects = Map[Norm[samples - #]/Norm[samples] &, transformed];
+    AssociateTo[defects, "projector" -> Norm[samples -
+      Mean[Prepend[Values[transformed], samples]]]/Norm[samples]];
     <|"stage" -> i, "resistance_over_r0" -> N[1/r, MachinePrecision],
       "inductance_over_mu" -> N[c, MachinePrecision],
+      "sampled_D4_mass_defects" -> defects,
       "sampled_xy_symmetry_defect" -> Max[Abs[samples - reflected]]/
         Max[Abs[Join[samples, reflected]]]|>,
     {i, stages}];
   rows
 ];
 
-If[Length[$ScriptCommandLine] != 4, Print["Usage: square.wls DIVISIONS STAGES OUTPUT"]; Exit[1]];
+If[!MemberQ[{4, 5}, Length[$ScriptCommandLine]], Print["Usage: square.wls DIVISIONS STAGES OUTPUT [crossed]"]; Exit[1]];
 {divisions, stages} = ToExpression /@ $ScriptCommandLine[[2 ;; 3]];
+squareActions = <|
+  "reflect_x" -> ({1 - #1, #2} &), "reflect_y" -> ({#1, 1 - #2} &),
+  "swap_xy" -> ({#2, #1} &), "reflect_antidiagonal" -> ({1 - #2, 1 - #1} &),
+  "rotate_90" -> ({1 - #2, #1} &), "rotate_180" -> ({1 - #1, 1 - #2} &),
+  "rotate_270" -> ({#2, 1 - #1} &)
+|>;
 SeedRandom[21];
 samplePoints = RandomReal[{0.001, 0.999}, {600, 2}];
 {assemblyTime, assembly} = AbsoluteTiming[TimeConstrained[squarePencil[divisions], 300, $Aborted]];
