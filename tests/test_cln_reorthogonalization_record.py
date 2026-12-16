@@ -30,7 +30,7 @@ def check_number(value, minimum=0):
 def check_measurement(row, requested, tolerance):
     n = row["stages"]
     assert type(n) is int and 1 <= n <= requested
-    for key in ("ghost_count", "local_ghost_count"):
+    for key in ("close_ritz_pairs_global", "local_ghost_count"):
         assert type(row[key]) is int and 0 <= row[key] < n
     if "failed_stage" in row:
         assert type(row["failed_stage"]) is int and 1 <= row["failed_stage"] <= n
@@ -166,3 +166,51 @@ def test_seed1_reorthogonalized_30_stage_error():
     measured = next(row for row in records if row["requested_stages"] == 30)
     assert measured["stages"] == 30
     np.testing.assert_allclose(error, measured["max_relative_error"], rtol=1e-3, atol=0)
+
+
+def slab_pencil(cells):
+    size = 2 * cells + 1
+    k = np.zeros((size, size))
+    m = np.zeros_like(k)
+    # Integrate the quadratic nodal basis on the unit reference interval.
+    points, weights = np.polynomial.legendre.leggauss(3)
+    x, weights = (points + 1) / 2, weights / 2
+    basis = np.array([(1 - x) * (1 - 2 * x), 4 * x * (1 - x), x * (2 * x - 1)])
+    gradient = np.array([4 * x - 3, 4 - 8 * x, 4 * x - 1])
+    local_k = (gradient * weights) @ gradient.T * cells
+    local_m = (basis * weights) @ basis.T / cells
+    for cell in range(cells):
+        dofs = slice(2 * cell, 2 * cell + 3)
+        k[dofs, dofs] += local_k
+        m[dofs, dofs] += local_m
+    b = np.zeros(size - 1)
+    b[-1] = 1
+    return k[1:, 1:], m[1:, 1:], b
+
+
+def test_slab_fe_impedance_and_recorded_ordering():
+    slab = read_record("results.json")["slab"]
+    k, m, b = slab_pencil(slab["cells"])
+    s = 1j * np.logspace(*slab["omega_log10_range"], slab["frequency_count"])
+    analytic = np.sqrt(s) / np.tanh(np.sqrt(s))
+    rhs = np.broadcast_to(b, (s.size, b.size))[..., None]
+    fe = 1 / (np.linalg.solve(k + s[:, None, None] * m, rhs)[..., 0] @ b)
+    error = np.max(np.abs(fe / analytic - 1))
+    np.testing.assert_allclose(error, 1.6765e-3, rtol=1e-3, atol=0)
+    np.testing.assert_allclose(error, slab["fe_max_relative_error"], rtol=1e-3, atol=0)
+
+    routes = slab["routes"]
+    assert all(row["certificate_passed"] for row in routes["reorthogonalized"])
+    assert [row["certificate_passed"] for row in routes["lanczos"]] == [True] + [False] * 7
+
+
+def test_physical_cln_retained_stages():
+    from cln import physical_cln
+
+    seed = read_record("pencil_seed1.json")
+    pencils = (tuple(np.asarray(seed[key]) for key in ("K", "M", "b")), slab_pencil(80))
+    results = read_record("results.json")
+    for pencil, case, expected in zip(pencils, ("seed1", "slab"), (5, 4)):
+        model = physical_cln(*pencil, nstages=40)
+        assert model.R.size == expected
+        assert results[case]["routes"]["physical"][-1]["retained"]["stages"] == expected

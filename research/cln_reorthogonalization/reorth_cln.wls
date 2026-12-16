@@ -90,7 +90,7 @@ lanczos[k_, m_, b_, n_, reorth_] := Module[{u, uinv, a, x, c0, q, previous, w,
 ghosts[t_] := Module[{v = Sort[Eigenvalues[t]], gaps, local},
   gaps = Differences[v];
   local = MapThread[Max[Abs[#1], Abs[#2]] &, {Most[v], Rest[v]}];
-  <|"ghost_count" -> Count[gaps, x_ /; x < 10^-6 Max[Abs[v]]],
+  <|"close_ritz_pairs_global" -> Count[gaps, x_ /; x < 10^-6 Max[Abs[v]]],
     "local_ghost_count" -> Count[gaps - 10^-6 local, x_ /; x < 0]|>
 ];
 relative[z_, ref_] := Max[Abs[(z - ref)/ref]];

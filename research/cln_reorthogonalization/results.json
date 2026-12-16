@@ -53,7 +53,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					},
 					"retained":{
@@ -68,7 +68,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -86,7 +86,7 @@
 							"field_circuit_storage":0.9219159212726928,
 							"collocated_port":7.398642768709689e-2
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					},
 					"retained":{
@@ -101,7 +101,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -119,7 +119,7 @@
 							"field_circuit_storage":0.9526905309317034,
 							"collocated_port":0.7446925685407062
 						},
-						"ghost_count":3,
+						"close_ritz_pairs_global":3,
 						"local_ghost_count":3
 					},
 					"retained":{
@@ -134,7 +134,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -152,7 +152,7 @@
 							"field_circuit_storage":0.9986508749957889,
 							"collocated_port":1.1963293722889867
 						},
-						"ghost_count":5,
+						"close_ritz_pairs_global":5,
 						"local_ghost_count":5
 					},
 					"retained":{
@@ -167,7 +167,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -185,7 +185,7 @@
 							"field_circuit_storage":0.9986508749957889,
 							"collocated_port":2.91438938568359
 						},
-						"ghost_count":10,
+						"close_ritz_pairs_global":10,
 						"local_ghost_count":10
 					},
 					"retained":{
@@ -200,7 +200,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -218,7 +218,7 @@
 							"field_circuit_storage":0.99947089328994,
 							"collocated_port":2.91438938568359
 						},
-						"ghost_count":14,
+						"close_ritz_pairs_global":14,
 						"local_ghost_count":12
 					},
 					"retained":{
@@ -233,7 +233,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -251,7 +251,7 @@
 							"field_circuit_storage":0.9996222720066289,
 							"collocated_port":2.91438938568359
 						},
-						"ghost_count":18,
+						"close_ritz_pairs_global":18,
 						"local_ghost_count":18
 					},
 					"retained":{
@@ -266,7 +266,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -284,7 +284,7 @@
 							"field_circuit_storage":0.9996677278149309,
 							"collocated_port":2.91438938568359
 						},
-						"ghost_count":21,
+						"close_ritz_pairs_global":21,
 						"local_ghost_count":21
 					},
 					"retained":{
@@ -299,7 +299,7 @@
 							"field_circuit_storage":2.167745523989137e-9,
 							"collocated_port":3.657987940330898e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				}
@@ -318,7 +318,7 @@
 						"field_circuit_storage":8.189029735495533e-16,
 						"collocated_port":4.440892098500626e-16
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -334,7 +334,7 @@
 						"field_circuit_storage":2.5812411413852285e-7,
 						"collocated_port":6.377003564095318e-9
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -350,7 +350,7 @@
 						"field_circuit_storage":0.9314009664467827,
 						"collocated_port":1.3930090189785995
 					},
-					"ghost_count":1,
+					"close_ritz_pairs_global":1,
 					"local_ghost_count":1
 				},
 				{
@@ -366,7 +366,7 @@
 						"field_circuit_storage":0.9657438923376618,
 						"collocated_port":2.3271133572952962
 					},
-					"ghost_count":4,
+					"close_ritz_pairs_global":4,
 					"local_ghost_count":4
 				},
 				{
@@ -382,7 +382,7 @@
 						"field_circuit_storage":0.9999036587784068,
 						"collocated_port":2.3271133572952962
 					},
-					"ghost_count":8,
+					"close_ritz_pairs_global":8,
 					"local_ghost_count":7
 				},
 				{
@@ -398,7 +398,7 @@
 						"field_circuit_storage":0.9999036587784068,
 						"collocated_port":2.3271133572952962
 					},
-					"ghost_count":11,
+					"close_ritz_pairs_global":11,
 					"local_ghost_count":10
 				},
 				{
@@ -414,7 +414,7 @@
 						"field_circuit_storage":0.9999817254824546,
 						"collocated_port":2.3271133572952962
 					},
-					"ghost_count":15,
+					"close_ritz_pairs_global":15,
 					"local_ghost_count":15
 				},
 				{
@@ -430,7 +430,7 @@
 						"field_circuit_storage":0.9999923242988051,
 						"collocated_port":2.3271133572952962
 					},
-					"ghost_count":19,
+					"close_ritz_pairs_global":19,
 					"local_ghost_count":19
 				}
 			],
@@ -448,7 +448,7 @@
 						"field_circuit_storage":1.8462486635152712e-121,
 						"collocated_port":5.577801605344449e-122
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -464,7 +464,7 @@
 						"field_circuit_storage":9.084136300315963e-121,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -480,7 +480,7 @@
 						"field_circuit_storage":2.1021762039241693e-119,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -496,7 +496,7 @@
 						"field_circuit_storage":2.295273082453446e-118,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":1,
+					"close_ritz_pairs_global":1,
 					"local_ghost_count":0
 				},
 				{
@@ -512,7 +512,7 @@
 						"field_circuit_storage":5.5047255600519465e-117,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":6,
+					"close_ritz_pairs_global":6,
 					"local_ghost_count":0
 				},
 				{
@@ -528,7 +528,7 @@
 						"field_circuit_storage":1.5174103288313101e-115,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":11,
+					"close_ritz_pairs_global":11,
 					"local_ghost_count":0
 				},
 				{
@@ -544,7 +544,7 @@
 						"field_circuit_storage":7.283796314213001e-115,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":16,
+					"close_ritz_pairs_global":16,
 					"local_ghost_count":0
 				},
 				{
@@ -560,7 +560,7 @@
 						"field_circuit_storage":3.1273887749427775e-113,
 						"collocated_port":2.8619305942587003e-121
 					},
-					"ghost_count":21,
+					"close_ritz_pairs_global":21,
 					"local_ghost_count":0
 				}
 			]
@@ -579,7 +579,7 @@
 					"field_circuit_storage":6.551223788396422e-16,
 					"collocated_port":4.440892098500626e-16
 				},
-				"ghost_count":0,
+				"close_ritz_pairs_global":0,
 				"local_ghost_count":0
 			},
 			{
@@ -595,7 +595,7 @@
 					"field_circuit_storage":3.1686769825881696e-15,
 					"collocated_port":4.440892098500626e-16
 				},
-				"ghost_count":0,
+				"close_ritz_pairs_global":0,
 				"local_ghost_count":0
 			},
 			{
@@ -611,7 +611,7 @@
 					"field_circuit_storage":1.3211296425361305e-13,
 					"collocated_port":4.440892098500626e-16
 				},
-				"ghost_count":0,
+				"close_ritz_pairs_global":0,
 				"local_ghost_count":0
 			},
 			{
@@ -627,7 +627,7 @@
 					"field_circuit_storage":8.814842562808417e-13,
 					"collocated_port":4.440892098500626e-16
 				},
-				"ghost_count":1,
+				"close_ritz_pairs_global":1,
 				"local_ghost_count":0
 			},
 			{
@@ -643,7 +643,7 @@
 					"field_circuit_storage":1.3162190159417229e-11,
 					"collocated_port":3.0531133177191805e-15
 				},
-				"ghost_count":6,
+				"close_ritz_pairs_global":6,
 				"local_ghost_count":0
 			},
 			{
@@ -659,7 +659,7 @@
 					"field_circuit_storage":2.7091475352667897e-10,
 					"collocated_port":3.0531133177191805e-15
 				},
-				"ghost_count":11,
+				"close_ritz_pairs_global":11,
 				"local_ghost_count":0
 			},
 			{
@@ -675,7 +675,7 @@
 					"field_circuit_storage":3.90140638325662e-9,
 					"collocated_port":3.0531133177191805e-15
 				},
-				"ghost_count":16,
+				"close_ritz_pairs_global":16,
 				"local_ghost_count":0
 			},
 			{
@@ -691,7 +691,7 @@
 					"field_circuit_storage":7.006461230206268e-8,
 					"collocated_port":8.43769498715119e-15
 				},
-				"ghost_count":21,
+				"close_ritz_pairs_global":21,
 				"local_ghost_count":0
 			}
 		],
@@ -729,7 +729,7 @@
 							"field_circuit_storage":2.9460177502446042e-8,
 							"collocated_port":1.4492160112563824e-8
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					},
 					"retained":{
@@ -744,7 +744,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -762,7 +762,7 @@
 							"field_circuit_storage":0.9927311622534823,
 							"collocated_port":0.5523985003328526
 						},
-						"ghost_count":1,
+						"close_ritz_pairs_global":1,
 						"local_ghost_count":1
 					},
 					"retained":{
@@ -777,7 +777,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -795,7 +795,7 @@
 							"field_circuit_storage":0.9999033115337566,
 							"collocated_port":1.76902227889386
 						},
-						"ghost_count":1,
+						"close_ritz_pairs_global":1,
 						"local_ghost_count":1
 					},
 					"retained":{
@@ -810,7 +810,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -828,7 +828,7 @@
 							"field_circuit_storage":0.9999033115337566,
 							"collocated_port":1.76902227889386
 						},
-						"ghost_count":3,
+						"close_ritz_pairs_global":3,
 						"local_ghost_count":3
 					},
 					"retained":{
@@ -843,7 +843,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -861,7 +861,7 @@
 							"field_circuit_storage":0.9999851873002333,
 							"collocated_port":1.76902227889386
 						},
-						"ghost_count":5,
+						"close_ritz_pairs_global":5,
 						"local_ghost_count":5
 					},
 					"retained":{
@@ -876,7 +876,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -894,7 +894,7 @@
 							"field_circuit_storage":0.9999945205448715,
 							"collocated_port":1.76902227889386
 						},
-						"ghost_count":8,
+						"close_ritz_pairs_global":8,
 						"local_ghost_count":8
 					},
 					"retained":{
@@ -909,7 +909,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -927,7 +927,7 @@
 							"field_circuit_storage":0.9999945205448715,
 							"collocated_port":2.714786381756045
 						},
-						"ghost_count":10,
+						"close_ritz_pairs_global":10,
 						"local_ghost_count":10
 					},
 					"retained":{
@@ -942,7 +942,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				},
@@ -960,7 +960,7 @@
 							"field_circuit_storage":0.9999986120282478,
 							"collocated_port":2.714786381756045
 						},
-						"ghost_count":14,
+						"close_ritz_pairs_global":14,
 						"local_ghost_count":14
 					},
 					"retained":{
@@ -975,7 +975,7 @@
 							"field_circuit_storage":2.55709471126562e-10,
 							"collocated_port":1.4425112547209802e-10
 						},
-						"ghost_count":0,
+						"close_ritz_pairs_global":0,
 						"local_ghost_count":0
 					}
 				}
@@ -994,7 +994,7 @@
 						"field_circuit_storage":2.6652701164752647e-11,
 						"collocated_port":1.3116918325231376e-11
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1010,7 +1010,7 @@
 						"field_circuit_storage":0.9926937682035001,
 						"collocated_port":0.960059158814065
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1026,7 +1026,7 @@
 						"field_circuit_storage":0.9926937682035001,
 						"collocated_port":0.960059158814065
 					},
-					"ghost_count":1,
+					"close_ritz_pairs_global":1,
 					"local_ghost_count":1
 				},
 				{
@@ -1042,7 +1042,7 @@
 						"field_circuit_storage":0.9999363052677046,
 						"collocated_port":1.139943035896773
 					},
-					"ghost_count":3,
+					"close_ritz_pairs_global":3,
 					"local_ghost_count":3
 				},
 				{
@@ -1058,7 +1058,7 @@
 						"field_circuit_storage":0.9999363052677046,
 						"collocated_port":5.193424940168286
 					},
-					"ghost_count":5,
+					"close_ritz_pairs_global":5,
 					"local_ghost_count":5
 				},
 				{
@@ -1074,7 +1074,7 @@
 						"field_circuit_storage":0.9999363052677046,
 						"collocated_port":5.193424940168286
 					},
-					"ghost_count":7,
+					"close_ritz_pairs_global":7,
 					"local_ghost_count":7
 				},
 				{
@@ -1090,7 +1090,7 @@
 						"field_circuit_storage":0.9999363052677046,
 						"collocated_port":5.193424940168286
 					},
-					"ghost_count":9,
+					"close_ritz_pairs_global":9,
 					"local_ghost_count":9
 				},
 				{
@@ -1106,7 +1106,7 @@
 						"field_circuit_storage":0.9999363052677046,
 						"collocated_port":5.193424940168286
 					},
-					"ghost_count":13,
+					"close_ritz_pairs_global":13,
 					"local_ghost_count":13
 				}
 			],
@@ -1124,7 +1124,7 @@
 						"field_circuit_storage":8.142800204492651e-16,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1140,7 +1140,7 @@
 						"field_circuit_storage":8.142800204492651e-16,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1156,7 +1156,7 @@
 						"field_circuit_storage":1.0459519303950953e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1172,7 +1172,7 @@
 						"field_circuit_storage":1.6677003437164576e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1188,7 +1188,7 @@
 						"field_circuit_storage":2.0930374166819002e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1204,7 +1204,7 @@
 						"field_circuit_storage":3.276689216927358e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1220,7 +1220,7 @@
 						"field_circuit_storage":5.576572252062194e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				},
 				{
@@ -1236,7 +1236,7 @@
 						"field_circuit_storage":5.576572252062194e-15,
 						"collocated_port":0.0
 					},
-					"ghost_count":0,
+					"close_ritz_pairs_global":0,
 					"local_ghost_count":0
 				}
 			]

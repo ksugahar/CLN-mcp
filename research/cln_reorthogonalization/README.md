@@ -50,11 +50,12 @@ this analytic result, and each ladder's errors against both references.
 
 The JSON includes every requested dimension for the physical recursion,
 plain Lanczos, and fully reorthogonalized Lanczos. Physical recursion includes
-both the requested candidate and the largest certified prefix. The four audit
+both the requested candidate and the largest certified prefix. The Wolfram
+Language physical route records a non-positive element without raising. The four audit
 residuals use the entrywise scalings of `cln.energy` and its $10^{-8}$ tolerance.
-The global ghost count uses adjacent Ritz gaps below $10^{-6}$ times the largest
+The `close_ritz_pairs_global` count uses adjacent Ritz gaps below $10^{-6}$ times the largest
 absolute Ritz value. This threshold also counts distinct small eigenvalues.
-The local count uses $10^{-6}$ times the larger absolute value of each pair.
+The `local_ghost_count` uses $10^{-6}$ times the larger absolute value of each pair.
 
 ## Results
 
@@ -63,10 +64,12 @@ maximum relative impedance error about 1. At 30 stages, plain Lanczos measured
 about 0.62 and failed the audit. Machine-precision reorthogonalization measured
 about 8.32e-10 and passed the audit, with dissipation and capacity residuals of
 4.24e-10 and 1.08e-9. All elements stayed positive through 40 stages. At 35
-and 40 stages the machine capacity residual rose to 1.44e-8 and 7.12e-8.
+and 40 stages the machine capacity residual exceeded the 1e-8 certificate
+tolerance, reaching 1.44e-8 and 7.12e-8.
 
-At 30 stages the error is below the double-precision accuracy of the dense
-full-order reference. The seed record retains the full machine scan and also
+The float64 dense reference and float64 ladder share an accuracy floor of
+about 8e-10, consistent with the scale of cond(K) times machine epsilon.
+The seed record retains the full machine scan and also
 reports a 110-digit rerun of the reorthogonalized route on the same input
 values. The latter measured a 30-stage error of about 2.66e-42, independently
 checked with NumPy object arrays using Decimal arithmetic. The high-precision
