@@ -137,13 +137,16 @@ jsonNumbers[value_Real] := SetPrecision[value, MachinePrecision];
 jsonNumbers[value_] := value;
 
 If[Length[$ScriptCommandLine] >= 2,
-  result = <|"schema_version" -> 1, "wolfram_version" -> $VersionNumber,
-    "slab" -> equivalence[MachinePrecision],
-    "slab_50" -> Block[{$MinPrecision = 50, $MaxPrecision = 50}, equivalence[50]],
-    "cylinder" -> surface[]|>;
-  If[Length[$ScriptCommandLine] >= 3,
-    Get[FileNameJoin[{directory, "passivity.wl"}]];
-    Get[FileNameJoin[{directory, "bayesian.wl"}]];
-    AssociateTo[result, "bayesian" -> bayesianStudy[]]];
+  If[Length[$ScriptCommandLine] >= 3 && $ScriptCommandLine[[3]] == "shifted",
+    Get[FileNameJoin[{directory, "shifted_equivalence.wl"}]];
+    result = shiftedEquivalence[],
+    result = <|"schema_version" -> 1, "wolfram_version" -> $VersionNumber,
+      "slab" -> equivalence[MachinePrecision],
+      "slab_50" -> Block[{$MinPrecision = 50, $MaxPrecision = 50}, equivalence[50]],
+      "cylinder" -> surface[]|>;
+    If[Length[$ScriptCommandLine] >= 3,
+      Get[FileNameJoin[{directory, "passivity.wl"}]];
+      Get[FileNameJoin[{directory, "bayesian.wl"}]];
+      AssociateTo[result, "bayesian" -> bayesianStudy[]]]];
   If[Export[$ScriptCommandLine[[2]], jsonNumbers[result], "RawJSON"] === $Failed, Exit[1]]
 ];

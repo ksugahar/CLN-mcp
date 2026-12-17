@@ -222,3 +222,72 @@ def test_live_wolfram(tmp_path):
     assert_interior_acquisition(live)
     assert_passivity_records(live)
     assert_all_acquisition_rankings(live)
+
+
+def assert_shifted_equivalence(record):
+    assert record["working_digits"] == 50
+    for case in ("slab", "cylinder"):
+        rows = record[case]["rows"]
+        assert [r["shift"] for r in rows] == [[0, 0], [1, 0], [-0.5, 0], [0, 1]]
+        assert [r["rank"] for r in rows] == [3, 3, 3, 6]
+        for row in rows:
+            assert len(row["principal_angles_rad"]) == row["rank"]
+            assert max(row["principal_angles_rad"]) < 1e-30
+            assert row["transfer_error"] < 1e-30
+            assert row["ladder_transfer_error"] < 1e-30
+            if row["shift"][1] == 0:
+                assert max(map(max, row["field_ladder_element_errors"])) < 1e-30
+            assert max(max(pair) for pair in row["ladder_element_errors"]) < 1e-30
+            for key in ("pod_moment_defects", "cln_moment_defects"):
+                assert len(row[key]) == 6 and max(row[key]) < 1e-30
+            mutations = row["mutations"]
+            assert mutations["euclidean_full"] < 1e-30
+            for key in ("drop_snapshot", "drop_last_mode", "euclidean_truncated"):
+                assert mutations[key] > 1e-8
+            gaps = [item["max_angle_rad"] for item in row["confluent"]]
+            assert 0 < gaps[2] < gaps[1] < gaps[0]
+        assert rows[0]["physical_s_substitution_error"] < 1e-30
+        assert min(r["physical_s_substitution_error"] for r in rows[1:]) > 1e-4
+
+
+def test_shifted_equivalence_python():
+    np = pytest.importorskip("numpy")
+    scipy = pytest.importorskip("scipy.linalg")
+    record = load("shifted")
+    assert_shifted_equivalence(record)
+    fixture = load("pencils")["cylinder"]
+    mass = 1 / np.asarray(fixture["stiffness"])
+    scale = mass.max()
+    mass /= scale
+    b = np.asarray(fixture["port"])
+    d = 1 + mass
+    snapshots = np.column_stack([b/d * (mass/d)**j for j in range(3)])
+    q, _ = scipy.qr(snapshots, mode="economic")
+    m = q.T @ (mass[:, None] * q)
+    port = q.T @ b
+    k0 = np.eye(3) + m
+    magnetic = scipy.solve(k0, port)
+    electric = np.zeros(3)
+    ladder = []
+    for _ in range(3):
+        l = magnetic @ k0 @ magnetic
+        electric += magnetic/l
+        r = 1/(electric @ m @ electric)
+        ladder.append((l, r))
+        magnetic -= r*scipy.solve(k0, m @ electric)
+    row = record["cylinder"]["rows"][1]
+    np.testing.assert_allclose(ladder, np.asarray(row["ladder_pod"])[:, :, 0], rtol=1e-10)
+    point = 17j
+    tail = ladder[-1][1]
+    for j in (1, 0):
+        tail = ladder[j][1] + 1/(1/((point-1)*ladder[j+1][0]) + 1/tail)
+    reduced = port @ scipy.solve(np.eye(3) + point*m, port)
+    assert 1/(1/ladder[0][0] + (point-1)/tail) == pytest.approx(reduced, rel=1e-10)
+
+
+@pytest.mark.skipif(shutil.which("wolframscript") is None, reason="WolframScript unavailable")
+def test_live_shifted_equivalence(tmp_path):
+    output = tmp_path / "shifted.json"
+    subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output), "shifted"],
+                   check=True, timeout=180)
+    assert_shifted_equivalence(json.loads(output.read_text(encoding="utf-8")))

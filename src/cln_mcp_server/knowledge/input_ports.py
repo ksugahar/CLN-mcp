@@ -174,6 +174,14 @@ be substituted blindly into analytic continuation in s. Dividing an arbitrary
 transfer by s is not a general passivity restoration theorem. The 2024
 unit-cell paper does not itself validate every shifted Type1 construction.
 Check the intended finite circuit and operating-band error separately.
+The project's slab and cylinder study identifies shifted CLN with the
+snapshot-selected energy POD model when the POD retains the full shifted
+Taylor space. The ladder is that reduced transfer rewritten as a continued
+fraction in s-s0 and forced into circuit form. It adds a realization and
+retains the same accuracy. Evaluating the shifted ladder directly in s
+changed the measured response at each nonzero shift. The indefinite cases
+produced a negative first inductance while the real projected port retained
+its positive-real certificate. See research/energy_pod_wls/data/shifted.json.
 
 Type1 read as a flux port (unshifted s0=0 ladder, or the B-input port with
 Y_B = c/s + Y_response): the ladder starts with a parallel L_-1, so Z(0)=0 and a constant terminal voltage makes the current grow without bound.

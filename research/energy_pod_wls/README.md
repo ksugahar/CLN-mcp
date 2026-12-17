@@ -91,3 +91,26 @@ The separate Cauer audit uses the shifted compliance pencil at q = s - s0. It re
 | Smallest sampled real part divided by peak modulus | 7.71e-4 | 5.78e-3 |
 
 The zero, positive and milder negative shifts produced all-positive L/R pairs on both pencils, as did the zero-shift ladders of all 72 BayPOD bases combined. With the indefinite shift the first L was negative and the remaining L/R signs were positive on both pencils. Their physical poles stayed negative. Both complex plain-transpose controls had nonreal physical poles, including a cylinder pole near -112.99 - 9.17 i. The sampled real-part ratios stayed positive for these controls (8.37e-4 for the slab and 6.22e-2 for the cylinder). The nonreal poles demonstrate loss of the real transfer structure even though this imaginary-axis scan did not find a negative real part.
+
+## Expansion-point CLN = snapshot-selected energy POD
+
+Run `wolframscript -file research/energy_pod_wls/study.wls shifted.json shifted` from the repository root. The study uses 50-digit working arithmetic on the same exported FE pencils. The four shifts are 0, 1, -1/2 and i in units of the magnitude of the first full-pencil pole. The dense comparison uses 401 log-spaced imaginary-axis frequencies in the same units, from 0.001 through 10000.
+
+Set B = K + s0 M and A = B^-1 M. The first three Taylor snapshot directions are B^-1 b, A B^-1 b and A^2 B^-1 b, up to alternating signs. In the shifted CLN field recurrence each new magnetic direction adds the next power of A with nonzero coefficient. This gives the same nested subspaces as the snapshots. POD retaining all nonzero modes changes the basis within that space. Congruence makes the transfer invariant under an invertible change of basis, and port-started Lanczos on the shifted reduced pencil gives the same continued fraction before breakdown. Inclusion of the first n Taylor directions in the trial space gives n matched Taylor coefficients on each side of the symmetric bilinear transfer, for 2n matching compliance moments. The slab impedance follows by reciprocation and the cylinder admittance by its affine port formula.
+
+For the complex shift, split the real and imaginary parts on both routes and keep all six independent real directions. The POD metric for this split is the Hermitian part of B on real vectors. The six-element ladder is extracted from the resulting real projection in the complex shifted coordinate. Its formal coefficients can be complex. The comparison matches the first six compliance moments at the complex shift, using the three source directions and symmetry. Physical Euclidean POD with every mode kept gives the same transfer for each shift.
+
+| Pencil | Shift | Maximum principal angle (rad) | Transfer difference | Largest L/R difference | Error if ladder uses s in place of s-s0 |
+|---|---:|---:|---:|---:|---:|
+| Slab | 0 | <1e-30 | <1e-30 | <1e-30 | <1e-30 |
+| Slab | 1 | <1e-30 | <1e-30 | <1e-30 | 0.713 |
+| Slab | -1/2 | <1e-30 | <1e-30 | <1e-30 | 0.450 |
+| Slab | i | <1e-30 | <1e-30 | <1e-30 | 0.803 |
+| Cylinder | 0 | <1e-30 | <1e-30 | <1e-30 | <1e-30 |
+| Cylinder | 1 | <1e-30 | <1e-30 | <1e-30 | 0.419 |
+| Cylinder | -1/2 | <1e-30 | <1e-30 | <1e-30 | 0.294 |
+| Cylinder | i | <1e-30 | <1e-30 | <1e-30 | 0.366 |
+
+Across both routes the first six compliance moments matched the full pencil within 1e-30 relative. Dropping a snapshot or truncating the last POD mode changed the transfer in every row, including truncation in the physical Euclidean metric. The largest confluent angle across the cases fell from 1.80e-3 to 1.81e-5 to 1.81e-7 rad as the offset step fell from 1e-2 to 1e-4 to 1e-6. The full angle vectors, elementwise ladder errors, moment defects and mutations are in [the shifted record](data/shifted.json).
+
+Our interpretation is that shifted CLN takes the snapshot-selected energy POD reduced model, rewrites it as a continued fraction in s-s0, and forces that fraction into ladder-circuit form. This realizes the same reduced transfer and adds no accuracy. Substituting physical s into the shifted ladder changes the response at each nonzero shift measured here. The indefinite shifts in the preceding audit also yielded a negative first inductance while the physical projection retained its positive-real certificate. Physical passivity follows from the projected pencil and port; the shifted ladder's element signs concern its realization.
