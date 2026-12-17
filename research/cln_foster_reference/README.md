@@ -98,3 +98,16 @@ In the eight-pole fixture, QD reaches about 1.03e-6 relative error
 at 16 digits (about ten digits lost) and 1.47e-62 at 70 digits.
 RKPW and plain Lanczos both stay below 1e-16 at 16 digits and
 below 1e-69 at 70 digits on this fixture.
+
+All 18 square values lie inside the lab memo intervals. For L1 through
+L15 in ladder order, the relative excess above the lower endpoint
+ranges from 4.23e-13 to 1.19e-8. R16, L17 and R18 lie progressively
+farther inside the intervals. The supplemental result field
+`square_memo_endpoints` gives the relative excess and the position in
+units of the half-width from the midpoint, where -1 is the lower endpoint.
+
+For the two latest successive-cutoff ratios, the nonzero changes
+through stage 10 give ratios of about 30.9–32.0. At stages 30–40
+the ratios span about 26–42, and approach 26–28 for the final ratio.
+The wider spread and departure from 32 make the stage 30 and 40
+tail estimates rougher.

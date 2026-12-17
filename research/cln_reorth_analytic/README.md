@@ -39,6 +39,10 @@ case still had 0.182 relative error.
 
 The lab memo, Eq. (17), pp. 10-11, gives intervals for L1 through
 R18. The experiment uses their midpoints and retains the half-widths.
+The continuum Foster reconstruction lies near the lower endpoints.
+Using the midpoints shifted the reference upward by about one
+half-width, up to about 2e-4 relative at R18. This shift was small
+relative to the FE errors reported here.
 The memo used a width of 1 mm, relative permeability 100 and
 conductivity 1e4 S/m. Length is normalized by the side, resistance
 by 1/(sigma a^2) and inductance by permeability. The structured runs
