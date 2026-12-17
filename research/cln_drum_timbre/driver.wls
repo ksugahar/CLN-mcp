@@ -25,9 +25,7 @@ crossed[vertices_, n_, order_] := Module[{lo, hi, triangles, points, ids, cells,
     "MeshElements" -> {TriangleElement[cells]}], order]
 ];
 
-run[mesh_, count_] := Module[
-  {nr, vd, sd, coeff, data, free, k, m, b, solver, rhs, sol, direct, residuals,
-   vals, vecs, ord, g, total, coords, eigResidual},
+assemble[mesh_] := Module[{nr, vd, sd, coeff, data, coords, free},
   nr = ToNumericalRegion[mesh];
   vd = NDSolve`VariableData[{"DependentVariables", "Space"} -> {{u}, {x,y}}];
   sd = NDSolve`SolutionData["Space" -> nr];
@@ -36,6 +34,11 @@ run[mesh_, count_] := Module[
   data = DiscretizePDE[coeff, InitializePDEMethodData[vd, sd], sd];
   coords = mesh["Coordinates"];
   free = Complement[Range[Length[coords]], Union[Flatten[ElementIncidents[mesh["BoundaryElements"]]]]];
+  {data, free}
+];
+
+run[mesh_, count_] := Module[{data, free, k, m, b, solver, rhs, sol, direct, residuals, total},
+  {data, free} = assemble[mesh];
   k = data["StiffnessMatrix"][[free,free]];
   m = data["MassMatrix"][[free,free]];
   b = Normal[Flatten[data["LoadVector"]]][[free]];
@@ -55,6 +58,7 @@ run[mesh_, count_] := Module[
     "moments" -> direct, "linear_residuals" -> residuals|>
 ];
 
+If[!TrueQ[drumDefinitionsOnly],
 args = Rest[$ScriptCommandLine];
 out = ExpandFileName[First[args]];
 py = FileNameJoin[{Directory[], "spectrum.py"}];
@@ -83,3 +87,4 @@ Do[
     FileNameJoin[{out, StringRiffle[{name, ToString[n], ToString[p]}, "-"] <> ".json"}],
     OverwriteTarget -> True],
   {name, Rest[args]}, {level, {{4,1},{4,2},{8,2},{12,2}}}];
+];

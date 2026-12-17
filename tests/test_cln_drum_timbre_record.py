@@ -56,3 +56,55 @@ def test_swapped_gww_weights_fail_record_consistency():
     first["g"] = record["cases"]["gww2"]["12-2"]["g"]
     with pytest.raises(AssertionError):
         check_spectrum(first, record["times"])
+
+def check_transplant_weights(record, tile_index=0):
+    first, second = record["gww"]
+    np.testing.assert_allclose(first["lambda"], second["lambda"], rtol=0, atol=1e-10)
+    assert len(first["lambda"]) == 60
+    np.testing.assert_array_equal(first["tile_mode"], second["tile_mode"])
+    tile = np.array(first["tile_mode"])
+    assert tile.any() and (~tile).any()
+    for source, target in ((first, second), (second, first)):
+        integrals = np.asarray(source["integrals"])
+        weights = np.asarray(target["weights"])
+        np.testing.assert_allclose(np.sum(integrals, axis=0)**2, source["weights"],
+                                   rtol=0, atol=2e-12)
+        np.testing.assert_allclose(8*integrals[tile_index, ~tile]**2, weights[~tile],
+                                   rtol=0, atol=2e-12)
+        np.testing.assert_allclose(np.array(source["weights"])[tile], weights[tile],
+                                   rtol=0, atol=2e-12)
+
+
+def test_gww_transplantation():
+    record = json.loads(RECORD.with_name("transplantation.json").read_text(encoding="utf-8"))
+    check_transplant_weights(record)
+    assert record["torsion_modulo_65521"] == [3578, 14255]
+    original = json.loads(RECORD.read_text(encoding="utf-8"))["cases"]
+    for i, drum in enumerate(record["gww"], 1):
+        np.testing.assert_allclose(drum["weights"], original[f"gww{i}"]["4-1"]["g"][:60],
+                                   rtol=0, atol=2e-12)
+    with pytest.raises(AssertionError):
+        check_transplant_weights(record, tile_index=1)
+
+    a, b = (np.array(drum["orientation"]) for drum in record["gww"])
+    incidence = np.array(record["incidence"])
+    np.testing.assert_array_equal(incidence.T @ incidence, 2*np.eye(7)+1)
+    np.testing.assert_array_equal(b @ incidence, [3, -1, -1, -1, -1, -1, -1])
+    np.testing.assert_array_equal(incidence @ a, [3, -1, -1, -1, -1, -1, -1])
+    alpha = 1/np.sqrt(2)
+    transform = b[:, None]*(alpha*incidence+(1-3*alpha)/7)*a
+    np.testing.assert_allclose(transform.T @ transform, np.eye(7), rtol=0, atol=1e-14)
+    np.testing.assert_allclose(transform.sum(axis=0), record["column_sums"], atol=1e-14)
+    np.testing.assert_allclose(transform.sum(axis=1), record["row_sums"], atol=1e-14)
+
+
+def test_bcds_homophonic_points():
+    record = json.loads(RECORD.with_name("transplantation.json").read_text(encoding="utf-8"))
+    a, b = record["homophonic"]
+    lam = np.array(a["lambda"])
+    assert len(lam) == 60
+    np.testing.assert_allclose(lam, b["lambda"], rtol=0, atol=1e-8)
+    cuts = np.r_[0, np.flatnonzero(np.diff(lam)>1e-8)+1]
+    assert max(a["weights"]) > 0.01
+    np.testing.assert_allclose(np.add.reduceat(a["weights"], cuts),
+                               np.add.reduceat(b["weights"], cuts), rtol=0, atol=1e-8)

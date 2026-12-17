@@ -31,7 +31,30 @@ The largest GWW heat-content gap on the recorded log grid is 0.018884 at \(t\app
 
 At \(t\approx0.03162\), the two GWW heat sums are 10.16784 and 10.16787, with tail bounds below 0.0064 per drum. The shared area 14, perimeter 20.48528 and corner coefficient 8.84341 predict 10.16913. The same small-time comparison gives 0.358443 versus 0.358424 on the square, 1.983971 versus 1.980171 on the disk, and 1.235553 and 1.235556 versus 1.235531 on the Chapman pair. The disk comparison includes its smooth curvature coefficient; its remaining higher-order terms are visible at this time. The shortest grid times have substantially larger truncation uncertainty.
 
-The results provide numerical evidence that this connected GWW pair has different Foster measures. Existence of two noncongruent connected cross-sections with the same measure is a separate question. The recorded finite-element convergence does not certify the continuum values.
+The results provide numerical evidence that this connected GWW pair has different Foster measures. The study addresses this pair. The finite-element convergence describes the numerical uncertainty of the continuum estimates.
+
+## Transplantation and excitation weights
+
+Label the two sets of seven tiles by their reflection graphs, and let $S_1,S_2$ be diagonal matrices of alternating tile signs. The Fano incidence matrix $N$ intertwines the unsigned reflections, with $N^TN=2I+J$ and row and column sums three, where $J$ is the all-ones matrix. With $\alpha=1/\sqrt{2}$ and $\beta=(1-3\alpha)/7$, the Dirichlet transplantation $T=S_2(\alpha N+\beta J)S_1$ intertwines the signed reflections and preserves the tilewise $L^2$ norm. Reflections preserve the crossed P1 spaces and their element forms. [Buser, Conway, Doyle and Semmler, §2](https://arxiv.org/abs/1005.1839).
+
+For a mode on drum 1, write $I_j$ for its integral on tile $j$ and $s_1=S_1\mathbf{1}$. The alternating sum of the pulled-back tile restrictions has zero trace on all three tile edges. It solves the isolated tile eigenproblem, so it vanishes away from isolated tile eigenvalues and $s_1^T I=0$. The signed incidence sums $\mathbf{1}^TS_2N$ are $(3,-1,-1,-1,-1,-1,-1)$ in the recorded ordering. Hence
+$\mathbf{1}^TTI$ reduces to $4\alpha I_0$ up to orientation sign, giving $g_2=8I_0^2$. The reverse calculation uses $T^T$. Tile 0 has vertices $(1,-1),(3,-1),(1,1)$ in drum 1 and $(-1,-1),(1,-1),(1,1)$ in drum 2. The common signed tile lifts have equal weights. Their continuum eigenvalues start at $5\pi^2/4$ and $10\pi^2/4$ at this scale.
+
+The coarse crossed P1 regression identifies six tile modes among the first 60 by an independent isolated-tile eigenproblem. The largest one-tile weight residual across the other 54 modes and both directions is $3.7\times10^{-14}$. The largest difference for the six tile modes is $1.3\times10^{-14}$. Selecting another tile breaks the identity. The record includes the normalized row and column sums, whose nonconstant entries explain how uniform-excitation weights can differ.
+
+The two discrete Foster measures differ exactly. The rational P1 torsions reduce to 3578 and 14255 modulo 65521. The calculation assembles integer stiffness and load data from the mesh and performs elimination in the finite field. The nonzero pivots establish that the rational inverses have denominators invertible modulo the prime. Unequal residues imply unequal discrete first moments. The continuum estimates above are based on refinement.
+
+For the BCDS 21-tile pair 211, a separate P1 calculation uses Table 2's reflection permutations and evaluates the modes at the respective six-tile interior vertices. The first 60 eigenvalues differ by at most $3.0\times10^{-9}$, and the point weights $|\phi_m(x_0)|^2$ differ by at most $7.3\times10^{-10}$. The test compares eigenspace sums at repeated eigenvalues. This control uses a point excitation. [Buser, Conway, Doyle and Semmler, §2 and Table 2](https://arxiv.org/abs/1005.1839).
+
+Gilkey's finite-cover theorem requires a finite Riemannian covering map that pulls back the Dirichlet problem and the constant excitation. The reflection transplantation between these planar polygons supplies a signed linear map on tile functions. The regular manifold-cover equality does not apply to this construction. [Gilkey, Theorem 2.2](https://arxiv.org/abs/0802.2948).
+
+To regenerate the structural record from this directory, create a scratch output directory and pass its path as `raw`.
+
+```text
+python transplant.py raw
+wolframscript -file transplant.wls raw
+python transplant.py raw --output transplantation.json
+```
 
 ## Reproduce
 
