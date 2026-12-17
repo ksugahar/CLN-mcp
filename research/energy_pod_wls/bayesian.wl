@@ -54,10 +54,12 @@ bayesianCase[a_, b_, root_, grid_, volume_] := Module[
   ];
   initial = {1, Length[grid]};
   run[method_] := Module[{indices = initial, samples, basis, prediction, values,
-      orthogonalBasis, acquisition, next, rows, first = Null, available, metric, kind, peak, tied},
+      orthogonalBasis, acquisition, next, rows, first = Null, available, metric, kind, peak, tied, ties, adaptive},
     metric = If[StringStartsQ[method, "euclidean"], "euclidean", "energy"];
     kind = If[StringEndsQ[method, "matern"], "matern", "rbf"];
+    adaptive = MemberQ[{"energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"}, method];
     rows = Table[
+      ties = Null;
       If[method == "log_uniform", indices = Round[Subdivide[1, Length[grid], n - 1]]];
       If[method == "uniform", indices = Fold[Function[{used, target}, Module[{free = Complement[Range[Length[grid]], used]},
           Append[used, free[[First[Ordering[Abs[grid[[free]] - target], 1]]]]]]],
@@ -69,20 +71,23 @@ bayesianCase[a_, b_, root_, grid_, volume_] := Module[
       orthogonalBasis = Orthogonalize[basis];
       prediction = (project[orthogonalBasis, DiagonalMatrix[a], b, #] &) /@ s;
       values = MapThread[observable, {prediction, s}];
-      If[MemberQ[{"greedy", "energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"}, method] && n < count,
+      If[(method == "greedy" || adaptive) && n < count,
         acquisition = If[method == "greedy",
           MapThread[Norm[b - (1 + #2 a) #1]/Norm[b] &, {prediction, s}],
           score[basis, samples, indices, kind]];
         available = Complement[Range[Length[grid]], indices];
         peak = Max[acquisition[[available]]];
         tied = Select[available, acquisition[[#]] >= peak (1 - 10^-12) &];
+        ties = <|"available" -> Length[available], "within_1e-12" -> Length[tied],
+          "within_1e-6" -> Count[acquisition[[available]], score_ /; score >= peak (1 - 10^-6)]|>;
         next = First[MaximalBy[tied, Min[Abs[# - indices]] &]];
         If[n == 2 && method == "energy_rbf",
           first = <|"indices" -> indices, "selected" -> next, "scores" -> acquisition|>],
         next = Null];
       With[{row = <|"budget" -> n, "rank" -> Length[basis], "indices" ->
             If[method == "krylov", {}, indices], "error" -> impedance[values],
-            "krylov_at_same_rank" -> krylovError[Length[basis]]|>},
+            "krylov_at_same_rank" -> krylovError[Length[basis]], "acquisition_ties" -> ties,
+            "passivity" -> If[adaptive, passivityPencil[orthogonalBasis, a, b, volume, 0], Null]|>},
         If[next =!= Null, AppendTo[indices, next]]; row], {n, 2, count}];
     <|"rows" -> rows, "first_acquisition" -> first,
       "targets" -> Table[SelectFirst[rows, #["error"] <= tolerance &,
@@ -90,7 +95,8 @@ bayesianCase[a_, b_, root_, grid_, volume_] := Module[
   ];
   methods = {"energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern",
     "uniform", "log_uniform", "krylov", "greedy"};
-  <|"omega" -> grid, "methods" -> AssociationMap[run, methods]|>
+  <|"omega" -> grid, "methods" -> AssociationMap[run, methods],
+    "passivity_cases" -> passivityCases[a, b, volume]|>
 ];
 
 bayesianStudy[] := Module[{a, b, scale, root, values, vectors, cylinder},

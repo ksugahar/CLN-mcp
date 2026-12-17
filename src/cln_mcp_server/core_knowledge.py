@@ -92,7 +92,9 @@ PITFALLS = """\
 8. Magnetic orthogonality uses m(H_i,H_j), not s0*m(H_i,H_j). The latter is
    identically zero at s0=0 and cannot verify orthogonality.
 9. Positive shifted R/L elements do not alone certify global passivity in s.
-   Check the exported poles and the actual j*omega band against the full model.
+   Real Galerkin congruence preserves passivity for a regular passive pencil
+   independently of snapshot shift. Shifted element signs describe the
+   realization in s-s0. Check poles and the j*omega response in physical s.
 10. Energy positivity needs nonzero norms in the admissible spaces. A zero
     norm is exhaustion/nullspace handling, not a finite resistance; never
     clip negative norms or infer positivity from a Euclidean remainder sign.

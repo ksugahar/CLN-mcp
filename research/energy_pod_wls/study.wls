@@ -142,6 +142,7 @@ If[Length[$ScriptCommandLine] >= 2,
     "slab_50" -> Block[{$MinPrecision = 50, $MaxPrecision = 50}, equivalence[50]],
     "cylinder" -> surface[]|>;
   If[Length[$ScriptCommandLine] >= 3,
+    Get[FileNameJoin[{directory, "passivity.wl"}]];
     Get[FileNameJoin[{directory, "bayesian.wl"}]];
     AssociateTo[result, "bayesian" -> bayesianStudy[]]];
   If[Export[$ScriptCommandLine[[2]], jsonNumbers[result], "RawJSON"] === $Failed, Exit[1]]

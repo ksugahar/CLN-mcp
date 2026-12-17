@@ -65,6 +65,73 @@ def test_first_acquisition_covers_interior():
     assert_interior_acquisition(load("wolfram"))
 
 
+def assert_acquisition_ranking(rows):
+    counts = [row["acquisition_ties"] for row in rows[:-1]]
+    assert all(1 <= c["within_1e-12"] <= c["within_1e-6"] <= c["available"]
+               for c in counts)
+    assert any(c["within_1e-6"] < c["available"] for c in counts[1:])
+
+
+def test_acquisition_ranking_rejects_constant_score():
+    for case in load("wolfram")["bayesian"].values():
+        for name in ("energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"):
+            assert_acquisition_ranking(case["methods"][name]["rows"])
+    rows = case["methods"]["energy_rbf"]["rows"]
+    for row in rows[:-1]:
+        counts = row["acquisition_ties"]
+        counts["within_1e-12"] = counts["within_1e-6"] = counts["available"]
+    with pytest.raises(AssertionError):
+        assert_acquisition_ranking(rows)
+
+
+def assert_passivity_records(record):
+    for case in record["bayesian"].values():
+        variants = case["passivity_cases"]
+        assert variants["negative_definite"]["shifted_compliance_positive_ladder"]
+        assert not variants["negative_indefinite"]["shifted_compliance_positive_ladder"]
+        assert not variants["complex_split"]["shifted_compliance_positive_ladder"]
+        mutation = variants["complex_transpose"]
+        assert not mutation["real_basis"]
+        assert any(abs(pole[1]) > 1e-4 for pole in mutation["poles"])
+        assert mutation["min_eigenvalue_over_norm"] is None
+        real = [v for name, v in variants.items() if name != "complex_transpose"]
+        real += [row["passivity"] for method in case["methods"].values()
+                 for row in method["rows"] if row["passivity"] is not None]
+        assert len(real) == 41
+        for row in real:
+            assert row["real_basis"] and row["poles_real_nonpositive"]
+            assert min(row["min_eigenvalue_over_norm"]) > 0
+            assert max(row["symmetry"]) < 1e-12
+            assert row["min_real_over_max_abs"] >= 0
+
+
+def test_passivity_records():
+    assert_passivity_records(load("wolfram"))
+
+
+def check_cylinder_passivity(np, scipy, record):
+    data = load("pencils")["cylinder"]
+    a = 1 / np.asarray(data["stiffness"])
+    b = np.asarray(data["port"])
+    rate = 1 / a.max()
+    shift = -1.5 * rate
+    d = 1 + shift * a
+    snapshots = np.column_stack([b / d * (a / d)**j for j in range(3)])
+    q, _ = scipy.qr(snapshots, mode="economic")
+    k = q.T @ q
+    m = (q.T * a) @ q
+    port = q.T @ b
+    poles = -scipy.eigvalsh(k, m)
+    omega = np.r_[0., rate * np.geomspace(1e-3, 1e4, 1001)]
+    z = np.array([1 - 1j*w*(port @ scipy.solve(k + 1j*w*m, port))/data["volume"]
+                  for w in omega])
+    row = record["bayesian"]["cylinder"]["passivity_cases"]["negative_indefinite"]
+    np.testing.assert_allclose(np.sort(poles), np.sort(np.asarray(row["poles"])[:, 0]),
+                               rtol=1e-9)
+    assert min(z.real)/max(abs(z)) == pytest.approx(row["min_real_over_max_abs"], abs=1e-11)
+    assert scipy.eigvalsh(k + shift*m)[0] < 0
+
+
 def test_python_recomputation(monkeypatch):
     np = pytest.importorskip("numpy")
     scipy = pytest.importorskip("scipy.linalg")
@@ -78,6 +145,7 @@ def test_python_recomputation(monkeypatch):
     reference = load("python")
     reference["slab"] = compare("slab", pencil, 3)
     assert_match(record, reference)
+    check_cylinder_passivity(np, scipy, record)
 
     operator, port, _ = energy_pencil(pencil)
     values, vectors = scipy.eigh(operator)
@@ -124,7 +192,8 @@ def test_python_recomputation(monkeypatch):
 def test_live_wolfram(tmp_path):
     output = tmp_path / "wolfram.json"
     subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output), "bayesian"],
-                   check=True, timeout=120)
+                   check=True, timeout=240)
     live = json.loads(output.read_text(encoding="utf-8"))
     assert_match(live, load("python"))
     assert_interior_acquisition(live)
+    assert_passivity_records(live)

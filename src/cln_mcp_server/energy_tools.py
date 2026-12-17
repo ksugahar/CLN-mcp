@@ -49,7 +49,11 @@ For other physics, attach physical units/constitutive meaning to each metric;
 for magnetic vector-potential diffusion the rate-tested identity can represent
 magnetic energy and Joule loss. The code does not assign Joules universally.
 
-PRIMA can preserve passivity and quadratic storage by congruence projection.
+PRIMA-type real Galerkin congruence preserves passivity for a regular passive
+diffusion pencil regardless of where the snapshots were taken. This guarantee
+uses real trial vectors and does not extend to complex plain-transpose
+projection. Positive shifted ladder elements are a separate realization test.
+See input_ports/passivity and the measured research/energy_pod_wls record.
 For the same Krylov subspace, the full CLN and a PRIMA-type congruence have the
 same transfer function; there is no accuracy advantage by changing coordinates.
 The additional deliverable here is the material-normalized alternating field
