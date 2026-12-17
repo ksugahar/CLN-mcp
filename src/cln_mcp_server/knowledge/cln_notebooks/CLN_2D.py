@@ -16,7 +16,7 @@ Formulation
       (1/mu) grad A . grad v = v J,
     A_pot accumulates R A, B accumulates R grad A, L = int R J A_pot,
     J <- J - sigma A_pot / L,  R = 1 / int J^2/sigma, starting from E = 1.
-    Linear systems use NGSolve sparse Cholesky with a checked residual.
+    Linear systems use NGSolve CG with compact AMG and a checked residual.
 
 How to run
     python CLN_2D.py                      # original settings (maxh 1e-3, 2 stages)
@@ -31,12 +31,13 @@ Original notebook by N. Tanimoto; ported to NGSolve.
 """
 
 import argparse
+
 import math
 
 try:
-    from ._direct import solve_direct, print_solve, rel_err, write_json
+    from ._direct import solve_field, print_solve, rel_err, write_json
 except ImportError:  # run as a script
-    from _direct import solve_direct, print_solve, rel_err, write_json
+    from _direct import solve_field, print_solve, rel_err, write_json
 
 R_WIRE = 0.01
 SIGMA = 1e6
@@ -54,7 +55,7 @@ def make_mesh(maxh, curve):
     return Mesh(geo.GenerateMesh(maxh=maxh)).Curve(curve)
 
 
-def run(maxh=1e-3, order=1, stages=2, curve=3):
+def run(maxh=1e-3, order=1, stages=2, curve=3, solver="ams"):
     from ngsolve import (BilinearForm, CoefficientFunction, H1,
                          InnerProduct, Integrate, LinearForm,
                          dx, grad)
@@ -88,7 +89,7 @@ def run(maxh=1e-3, order=1, stages=2, curve=3):
         f += v * J * dx(bonus_intorder=4)
         a.Assemble()
         f.Assemble()
-        gfA, info = solve_direct(a, f, fes, tol=DIRECT_TOL, label=f"A stage {nStage + 1}")
+        gfA, info = solve_field(a, f, fes, tol=DIRECT_TOL, solver=solver, label=f"A stage {nStage + 1}")
         print_solve(info)
         solves.append(info)
 
@@ -151,12 +152,13 @@ def main(argv=None):
     p.add_argument("--order", type=int, default=1, help="FE order (default 1)")
     p.add_argument("--stages", type=int, default=2, help="number of CLN stages (default 2)")
     p.add_argument("--curve", type=int, default=3, help="geometry curving order (default 3)")
+    p.add_argument("--solver", choices=("ams", "direct"), default="ams")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 3e-3)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
     if args.quick:
         args.maxh = 3e-3
-    data = run(args.maxh, args.order, args.stages, args.curve)
+    data = run(args.maxh, args.order, args.stages, args.curve, args.solver)
     write_json(args.output or f"2D_order{args.order}.json", data)
 
 

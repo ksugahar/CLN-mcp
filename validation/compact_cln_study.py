@@ -49,7 +49,7 @@ def hashes():
 def scalar_execute(mesh,order,fast=False):
     # These guards stay active throughout setup and every recursion stage.
     # The reference routes are executed separately, outside these guards.
-    with patch.object(baseline.CLN_AT,'solve_direct',side_effect=AssertionError('Global A-T solve called by scalar route')), \
+    with patch.object(baseline.CLN_AT,'solve_field',side_effect=AssertionError('Global A-T solve called by scalar route')), \
          patch.object(Condensed,'__init__',side_effect=AssertionError('Vector trace fallback called by scalar route')), \
          contextlib.redirect_stdout(io.StringIO()), \
          patch.object(CLN_VPhi,'CompatibleSweep',BatchedSweep if fast else CLN_VPhi.CompatibleSweep):
@@ -57,7 +57,7 @@ def scalar_execute(mesh,order,fast=False):
 
 
 def bulk_execute(mesh,order,recovery_class=None,cached=False,compact=False):
-    with patch.object(baseline.CLN_AT,'solve_direct',side_effect=AssertionError('Global A-T fallback forbidden')), \
+    with patch.object(baseline.CLN_AT,'solve_field',side_effect=AssertionError('Global A-T fallback forbidden')), \
          patch.object(Condensed,'__init__',side_effect=AssertionError('Global vector trace fallback forbidden')), \
          contextlib.redirect_stdout(io.StringIO()):
         kwargs={} if recovery_class is None else {'recovery_class':recovery_class}

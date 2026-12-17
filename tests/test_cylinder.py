@@ -19,7 +19,7 @@ def test_s0_zero_matches_exact_elements(mesh, bc, record_property):
     _record_solver(record_property, solver, R, L)
     assert all(d["converged"] and d["relative_residual"] <= solver.tol for d in solver.solve_diagnostics)
     for d in solver.solve_diagnostics:
-        assert d["requested_solver"] == "direct" and d["backend"] == "direct", d
+        assert d["requested_solver"] == "ams" and d["backend"] == "ams", d
     for n in range(5):
         v = R[n] if n % 2 == 0 else L[n]
         assert v == pytest.approx(wire_cln_s0_zero(n, A, SIG, MU), rel=5e-3), (bc, n)
@@ -29,10 +29,10 @@ def test_s0_zero_matches_exact_elements(mesh, bc, record_property):
 @pytest.mark.fe
 def test_expansion_point_impedance(mesh, bc, record_property):
     s0 = 2*math.pi*1e5
-    solver = TOmegaCLN(mesh, SIG, MU, A, H, s0=s0, bc=bc, order=2, solver="direct")
+    solver = TOmegaCLN(mesh, SIG, MU, A, H, s0=s0, bc=bc, order=2)
     R, L, _ = solver.run(nmax=4)
     _record_solver(record_property, solver, R, L)
-    assert all(d["requested_solver"] == "direct" and d["backend"] == "sparsecholesky"
+    assert all(d["requested_solver"] == "ams" and d["backend"] == "ams"
                for d in solver.solve_diagnostics), solver.solve_diagnostics
     for f, tol in ((1e5, 2e-3),(5e4, 1e-2), (2e5, 1e-2)):
         s = 2*math.pi*f
@@ -50,6 +50,7 @@ def _record_solver(record_property, solver, resistance=None, inductance=None):
         "s0": solver.s0, "bc": solver.bc, "solver": solver.solver,
         "outer_tolerance": solver.tol,
         "diagnostics": solver.solve_diagnostics, "iterations": solver.iterations,
+        "gauge": getattr(solver, "gauge_diagnostics", []),
         "residual_over_tol": [d["relative_residual"] / solver.tol for d in solver.solve_diagnostics],
         "R": resistance, "L": inductance}, allow_nan=False))
 
@@ -79,19 +80,27 @@ def test_direct_unattainable_tolerance_raises(mesh, record_property):
 
 
 @pytest.mark.fe
-def test_bad_direct_iterate_cannot_switch_backend(mesh, monkeypatch, record_property):
+def test_bad_ams_iterate_cannot_switch_backend(mesh, monkeypatch, record_property):
     """Guards: true-residual failure and no fallback. Assumes: FE fault injection."""
-    solver = TOmegaCLN(mesh, SIG, MU, A, H, solver="direct", maxiter=1, order=2)
-    class ZeroStep:
-        def __mul__(self, rhs):
-            value = rhs.CreateVector()
-            value[:] = 0
-            return value
+    from cln import _ams
+
+    solver = TOmegaCLN(mesh, SIG, MU, A, H, order=2)
+
+    class ZeroIterate:
+        def __init__(self, *args, **kwargs):
+            self.iterations = 1
+            self.residuals = [1.0, 0.0]
+
+        def Solve(self, rhs, solution):
+            solution[:] = 0.0
+
+    monkeypatch.setattr(_ams, "CGSolver", ZeroIterate)
+
     def forbidden_direct():
-        raise AssertionError("Direct failure attempted a replacement factorization")
-    solver._inv = ZeroStep()
+        raise AssertionError("AMS failure attempted a direct factorization")
+
     monkeypatch.setattr(solver, "_regularized_inverse", forbidden_direct)
     with pytest.raises(RuntimeError, match="did not converge"):
         solver.run(nmax=0)
     _record_solver(record_property, solver)
-    assert solver.solve_diagnostics[-1]["backend"] == "direct", solver.solve_diagnostics
+    assert solver.solve_diagnostics[-1]["backend"] == "ams", solver.solve_diagnostics

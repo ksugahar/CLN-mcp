@@ -31,7 +31,7 @@ def hashes():
 def execute(mesh, maxh, order, stages, route):
     captures = []
     engines, sweeps = {}, {}
-    original_solver = CLN_AT.solve_direct
+    original_solver = CLN_AT.solve_field
     timings = []
     setup = 0.
     active_label = None
@@ -73,7 +73,7 @@ def execute(mesh, maxh, order, stages, route):
         captures.append((role, gf))
         return gf, info
     begin = time.perf_counter()
-    with patch.object(CLN_AT, 'make_mesh', return_value=mesh), patch.object(CLN_AT, 'solve_direct', solver), patch.object(CLN_AT, 'print_solve', lambda info: None), contextlib.redirect_stdout(io.StringIO()):
+    with patch.object(CLN_AT, 'make_mesh', return_value=mesh), patch.object(CLN_AT, 'solve_field', solver), patch.object(CLN_AT, 'print_solve', lambda info: None), contextlib.redirect_stdout(io.StringIO()):
         try:
             data = CLN_AT.run(maxh=maxh, order=order, stages=stages, curve=3, tol=1e-10, bonus_intorder=8)
         except RuntimeError as exc:
@@ -119,35 +119,34 @@ def run(output, quick=False):
         cohort = dict(maxh=h,order=p,stages=1 if quick else 3,mesh_sha256=mesh_identity(mesh),
                       ne=mesh.ne,repeats=[],comparisons=[])
         result['cohorts'].append(cohort)
-        with ng.TaskManager():
-            for repeat in range(1 if quick else 4):
-                paths = ('original','full-cholesky','condensed','condensed+sweep')
-                if repeat%2: paths=paths[::-1]
-                records,fields = {},{}
-                for route in paths:
-                    record,field = execute(mesh,h,p,cohort['stages'],route)
-                    record['repeat'] = repeat
-                    cohort['repeats'].append(record)
-                    records[route],fields[route] = record,field
-                    print(json.dumps({k:record[k] for k in ['route','status','seconds']}|dict(order=p,maxh=h,repeat=repeat,reason=record.get('reason'))),flush=True)
-                    save()
-                if records['original']['status']!='pass':
-                    raise RuntimeError('Original A-T reference failed; no accepted comparison')
-                for route in paths:
-                    if route=='original' or records[route]['status']!='pass':continue
-                    c0=np.array(records['original']['coefficients'])
-                    c1=np.array(records[route]['coefficients'])
-                    volume=[]
-                    for f,g in zip(fields['original'],fields[route]):
-                        delta=f-g
-                        volume.append(float(ng.Integrate(delta*delta*ng.dx(bonus_intorder=8),mesh)/
-                                            ng.Integrate(f*f*ng.dx(bonus_intorder=8),mesh))**.5)
-                    row=dict(route=route,repeat=repeat,relative_coefficients=(c1/c0-1).tolist(),
-                             volume_relative_field_errors=volume)
-                    cohort['comparisons'].append(row)
-                    if max(abs(c1/c0-1))>1e-5 or max(volume)>1e-5:
-                        raise RuntimeError(f'CLN parity failed: {row}')
+        for repeat in range(1 if quick else 4):
+            paths = ('original','full-cholesky','condensed','condensed+sweep')
+            if repeat%2: paths=paths[::-1]
+            records,fields = {},{}
+            for route in paths:
+                record,field = execute(mesh,h,p,cohort['stages'],route)
+                record['repeat'] = repeat
+                cohort['repeats'].append(record)
+                records[route],fields[route] = record,field
+                print(json.dumps({k:record[k] for k in ['route','status','seconds']}|dict(order=p,maxh=h,repeat=repeat,reason=record.get('reason'))),flush=True)
                 save()
+            if records['original']['status']!='pass':
+                raise RuntimeError('Original A-T reference failed; no accepted comparison')
+            for route in paths:
+                if route=='original' or records[route]['status']!='pass':continue
+                c0=np.array(records['original']['coefficients'])
+                c1=np.array(records[route]['coefficients'])
+                volume=[]
+                for f,g in zip(fields['original'],fields[route]):
+                    delta=f-g
+                    volume.append(float(ng.Integrate(delta*delta*ng.dx(bonus_intorder=8),mesh)/
+                                        ng.Integrate(f*f*ng.dx(bonus_intorder=8),mesh))**.5)
+                row=dict(route=route,repeat=repeat,relative_coefficients=(c1/c0-1).tolist(),
+                         volume_relative_field_errors=volume)
+                cohort['comparisons'].append(row)
+                if max(abs(c1/c0-1))>1e-5 or max(volume)>1e-5:
+                    raise RuntimeError(f'CLN parity failed: {row}')
+            save()
     assert identity==hashes(), 'Source changed during run'
     result['complete']=True
     save()

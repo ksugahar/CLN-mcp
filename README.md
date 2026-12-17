@@ -109,7 +109,7 @@ analytic correspondence. These do not certify general 3D equivalence or
 all-frequency passivity. Symbolic derivation accepts 1 through 8 stages;
 this operational cap has not been timed.
 
-T-Omega uses NGSolve sparse Cholesky for zero and positive real shifts.
+T-Omega defaults to conjugate gradient with compact AMS for T and compact AMG for the zero-shift Omega correction. Use `solver="direct"` to select sparse Cholesky for a small problem.
 Each solve checks the residual against the original operator. A numerical example is:
 
 ```python
@@ -118,7 +118,7 @@ from cln import TOmegaCLN, cylinder_mesh
 
 a, h, sigma, mu = 0.01, 0.01, 1e6, 4e-7 * math.pi
 model = TOmegaCLN(cylinder_mesh(a, h), sigma, mu, a, h,
-                  s0=2 * math.pi * 1e5, order=3, solver="direct")
+                  s0=2 * math.pi * 1e5, order=3)
 R, L, fields = model.run(nmax=4)
 ```
 
@@ -129,7 +129,7 @@ See [solver selection](docs/positive_shift_backend_proposal.md),
 
 ## Reproduce
 
-Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. The 3D circular-wire scripts use NGSolve sparse Cholesky.
+Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. The 3D circular-wire scripts use the Radia compact AMS and AMG preconditioners.
 
 ```text
 wolframscript -file mathematica/derive_type1_same_circuit.wls type1_results.json

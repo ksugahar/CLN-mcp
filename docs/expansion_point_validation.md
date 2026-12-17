@@ -58,8 +58,9 @@ models require their own nullspace and boundary analysis.
 
 Every primal solve checks `||P(b-A*x)||/||P*b||` on free DOFs after the final
 update. `solve_diagnostics` records this value and the actual backend.
-At zero shift, regularized direct refinement targets the original
-unregularized operator. A residual above the requested tolerance raises.
+At zero shift, the default compact AMS preconditioner acts on the curl-curl
+block, followed by a compact AMG solve for the scalar Omega block. A residual
+above the requested tolerance raises.
 
 The previous implementation could return a resistance about 25 times the DC
 benchmark under deliberately inadequate refinement (`eps_rel=1e3`, `maxiter=1`).
@@ -115,7 +116,8 @@ protection also covers future scratch-buffer reuse and interactive callers.
 
 ## Positive-shift factorization
 
-For `s0 > 0`, sparse Cholesky factors the positive-shift operator itself.
+For `s0 > 0`, full compact AMS preconditions CG on the positive-shift
+operator. With `solver="direct"`, sparse Cholesky factors that operator.
 Diagnostics record `requested_solver` separately from the actual `backend`
 (`sparsecholesky` for positive shift). The residual criterion applies to both
 positive and zero shifts.

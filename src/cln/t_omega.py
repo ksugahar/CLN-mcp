@@ -25,6 +25,7 @@ import math
 from numbers import Integral
 from ngsolve import (HCurl, H1, BilinearForm, LinearForm, GridFunction, Integrate,
                      CF, Cross, curl, grad, BND, specialcf, Projector, TaskManager, BitArray)
+from ._ams import checked_cg, compact_amg, compact_ams
 from ._integration import electromagnetic_measures
 
 
@@ -41,7 +42,7 @@ class TOmegaCLN:
          'Dirichlet' (current drive, n x T = I/(2 pi a), I = 1 A)
     lateral : name of the lateral boundary
     order : FE order
-    solver : 'direct' (NGSolve sparse Cholesky).
+    solver : 'ams' (default) or 'direct' (explicit sparse Cholesky).
              At zero shift, factor a + eps m and refine against a itself.
              At positive shift, factor the original operator.
              Each solve checks the original-system residual.
@@ -49,7 +50,7 @@ class TOmegaCLN:
     """
 
     def __init__(self, mesh, sigma, mu, radius, length, s0=0.0, bc="Neumann",
-                 lateral="conductorBND", order=3, solver="direct",
+                 lateral="conductorBND", order=3, solver="ams",
                  tol=1e-10, maxiter=20, eps_rel=1e-3, verbose=False, integration_order=None):
         if bc not in ("Neumann", "Dirichlet"):
             raise ValueError("bc must be 'Neumann' or 'Dirichlet'")
@@ -59,8 +60,8 @@ class TOmegaCLN:
                 raise ValueError(f"{label} must be finite and positive")
         if not math.isfinite(s0) or s0 < 0:
             raise ValueError("s0 must be real, finite and nonnegative")
-        if solver != "direct":
-            raise ValueError("solver must be 'direct'")
+        if solver not in ("ams", "direct"):
+            raise ValueError("solver must be 'ams' or 'direct'")
         for label, value in (("maxiter", maxiter), ("order", order)):
             if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
                 raise ValueError(f"{label} must be a positive integer")
@@ -82,7 +83,9 @@ class TOmegaCLN:
             self.a.Assemble()
 
         self.solver = solver
-        if self.s0 > 0:
+        if solver == "ams":
+            self._ams = compact_ams(self.a.mat, self.fes, self.fes.FreeDofs(), beta_zero=self.s0 == 0)
+        elif self.s0 > 0:
             self._inv = self.a.mat.Inverse(self.fes.FreeDofs(), "sparsecholesky")
         else:
             # a is singular on the (lowest-order) gradients. Factorize a + eps*m and use
@@ -105,7 +108,13 @@ class TOmegaCLN:
                 gauge_free[0] = False
             with TaskManager():
                 g.Assemble()
-            self._ginv = g.mat.Inverse(gauge_free, "sparsecholesky")
+            if solver == "ams":
+                self._gmat = g.mat
+                self._gfree = gauge_free
+                self._gamg = compact_amg(g.mat, gauge_free)
+            else:
+                self._ginv = g.mat.Inverse(gauge_free, "sparsecholesky")
+            self.gauge_diagnostics = []
 
     # ------------------------------------------------------------------ helpers
     def _regularized_inverse(self):
@@ -121,6 +130,26 @@ class TOmegaCLN:
         r = f.vec.CreateVector()
         r.data = f.vec - self.a.mat*gf.vec
         r.data = Projector(self.fes.FreeDofs(), True)*r
+        if self.solver == "ams":
+            try:
+                x, iterations, rel, history = checked_cg(
+                    self.a.mat, self._ams, r, self.fes.FreeDofs(), self.tol, 3000, "CLN T solve"
+                )
+            except RuntimeError as error:
+                self.solve_diagnostics.append({
+                    "backend": "ams", "converged": False,
+                    "relative_residual": error.relative_residual,
+                    "residual_history": error.residual_history,
+                })
+                raise
+            self.solve_diagnostics.append({
+                "relative_residual": rel, "tolerance": self.tol, "s0": self.s0,
+                "requested_solver": self.solver, "backend": "ams", "converged": True,
+                "residual_history": history,
+            })
+            self.iterations.append(iterations)
+            gf.vec.data += x
+            return gf
         x = gf.vec.CreateVector()
         x.data = self._inv*r
         P = Projector(self.fes.FreeDofs(), True)
@@ -163,7 +192,16 @@ class TOmegaCLN:
         with TaskManager():
             f.Assemble()
         om = GridFunction(self.fesG)
-        om.vec.data = self._ginv*f.vec
+        if self.solver == "ams":
+            x, iterations, residual, history = checked_cg(
+                self._gmat, self._gamg, f.vec, self._gfree, self.tol, 3000, "CLN Omega solve"
+            )
+            self.gauge_diagnostics.append({
+                "iterations": iterations, "relative_residual": residual, "residual_history": history,
+            })
+            om.vec.data = x
+        else:
+            om.vec.data = self._ginv*f.vec
         # Preserve the gradient exactly as a coefficient expression; interpolating
         # into a different HCurl space can reintroduce a gradient residual.
         return T + grad(om)

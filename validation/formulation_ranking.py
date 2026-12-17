@@ -81,8 +81,7 @@ def execute(module, mesh, order, h, stages, bonus, control, oracle, frequencies,
     with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
         try:
             with patch.object(module, 'make_mesh', return_value=mesh), patch.object(ng,'HCurl',hcurl):
-                with ng.TaskManager():
-                    d=module.run(maxh=h, order=order, stages=stages, curve=3,
+                d=module.run(maxh=h, order=order, stages=stages, curve=3,
                                  tol=1e-10, bonus_intorder=bonus)
             values=interleave(d['Rn'],d['Ln'])
             signed=np.asarray(values)/np.asarray(oracle[:len(values)])-1

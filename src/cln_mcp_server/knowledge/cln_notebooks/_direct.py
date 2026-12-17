@@ -1,11 +1,10 @@
-"""Checked sparse Cholesky solves with optional gradient-kernel projection."""
+"""Checked field solves with optional gradient-kernel projection."""
 
 import math
 
 import numpy as np
 
 RESIDUAL_BOUND_FACTOR = 1e3
-CG_RESIDUAL_FLOOR = 1e-6
 KERNEL_FRACTION_BOUND = 1e-4
 
 
@@ -82,16 +81,21 @@ def _project_out(b, G):
     return b
 
 
-def solve_direct(a, f, fes, tol=1e-10, gf=None, kernel=None,
+def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
                  residual_bound=None, kernel_fraction_bound=KERNEL_FRACTION_BOUND,
-                 label="", gauge_weight=1.0):
+                 label="", gauge_weight=1.0, solver="ams", rotate_coordinates=False):
     """Solve on free dofs, preserving any boundary lifting in gf.
 
     For a supplied gradient kernel, bound the removed load component and check
     the residual against the original matrix and projected load.
     """
     from ngsolve import GridFunction
+    from cln._ams import checked_cg, compact_ams, solve_h1
 
+    if solver not in ("ams", "direct"):
+        raise ValueError("solver must be 'ams' or 'direct'")
+    if kernel is None and solver == "ams":
+        return solve_h1(a, f, fes, tol=tol, gf=gf, label=label)
     rhs = f.vec if hasattr(f, "vec") else f
     if residual_bound is None:
         residual_bound = min(RESIDUAL_BOUND_FACTOR * tol, 1e-6)
@@ -128,10 +132,11 @@ def solve_direct(a, f, fes, tol=1e-10, gf=None, kernel=None,
         gauge_null_defect = float(sp.linalg.norm(Af @ Qf) / (sp.linalg.norm(Af) * sp.linalg.norm(Qf)))
         if not math.isfinite(gauge_null_defect) or gauge_null_defect > 1e-10:
             raise RuntimeError(f"Invalid gradient kernel [{label}]: {gauge_null_defect}")
-        GG = (Gf @ Gf.T).tocsr()
-        gauge_scale = gauge_weight * float(abs(Af.diagonal()).max() / GG.diagonal().max())
-        gauged = (As + gauge_scale * GG + sp.diags((~free).astype(float))).tocoo()
-        solve_mat = SparseMatrixdouble.CreateFromCOO(gauged.row.tolist(), gauged.col.tolist(), gauged.data.tolist(), fes.ndof, fes.ndof)
+        if solver == "direct":
+            GG = (Gf @ Gf.T).tocsr()
+            gauge_scale = gauge_weight * float(abs(Af.diagonal()).max() / GG.diagonal().max())
+            gauged = (As + gauge_scale * GG + sp.diags((~free).astype(float))).tocoo()
+            solve_mat = SparseMatrixdouble.CreateFromCOO(gauged.row.tolist(), gauged.col.tolist(), gauged.data.tolist(), fes.ndof, fes.ndof)
 
     if kernel_fraction is not None and kernel_fraction > kernel_fraction_bound:
         raise RuntimeError(f"Incompatible load [{label}]: kernel fraction {kernel_fraction:.3e} exceeds {kernel_fraction_bound:.3e}")
@@ -139,8 +144,16 @@ def solve_direct(a, f, fes, tol=1e-10, gf=None, kernel=None,
     rs = rhs.CreateVector()
     rs[:] = 0.0
     rs.FV().NumPy()[free] = b
+    iterations = 0
+    history = []
     u = rhs.CreateVector()
-    if bnorm == 0.0:
+    if bnorm and solver == "ams":
+        pre = compact_ams(solve_mat, fes, freedofs, beta_zero=True, kernel=G[:, kfree],
+                          rotate_coordinates=rotate_coordinates)
+        u, iterations, _, history = checked_cg(
+            a.mat, pre, rs, freedofs, min(tol, residual_bound), 10000, label
+        )
+    elif bnorm == 0.0:
         u[:] = 0.0
     else:
         u.data = solve_mat.Inverse(freedofs, "sparsecholesky") * rs
@@ -150,7 +163,7 @@ def solve_direct(a, f, fes, tol=1e-10, gf=None, kernel=None,
     true_res = explicit_residual(a.mat, u, rs, free)
     info = {
         "label": label,
-        "solver": "sparsecholesky",
+        "solver": "CG + compact AMS" if solver == "ams" else "sparsecholesky",
         "gauge_null_defect": gauge_null_defect,
         "gauge_scale": gauge_scale,
         "ndof_free": int(free.sum()),
@@ -160,64 +173,29 @@ def solve_direct(a, f, fes, tol=1e-10, gf=None, kernel=None,
         "original_rhs_residual": float(explicit_residual(a.mat, u, rhs, free)),
         "gauge_weight": float(gauge_weight) if kernel is not None else None,
         "converged": math.isfinite(true_res) and true_res <= residual_bound,
-        "iterations": 0,
+        "iterations": iterations,
+        "residual_history": history,
         "solver_residual": float(true_res),
         "explicit_residual": float(true_res),
         "residual_bound": float(residual_bound),
     }
     if not math.isfinite(true_res) or true_res > residual_bound:
         raise RuntimeError(
-            f"Sparse Cholesky explicit residual check failed [{label}]: "
+            f"Field solve explicit residual check failed [{label}]: "
             f"||f - A u||/||f|| = {true_res:.3e} > bound {residual_bound:.1e}")
+
+    original_residual = info["original_rhs_residual"]
+    if not math.isfinite(original_residual) or original_residual > 1e-6:
+        error = RuntimeError(
+            f"Original load residual check failed [{label}]: {original_residual:.3e} > 1e-6"
+        )
+        error.relative_residual = original_residual
+        error.residual_history = history
+        raise error
 
     gv = gf.vec.FV().NumPy()
     gv[free] = uv[free]
     return gf, info
-
-
-def solve_cg(mat, pre, rhs, sol, freedofs, tol=1e-12, maxiter=10000,
-             residual_bound=None, label=""):
-    """NGSolve preconditioned CG (``CGSolver``) with loud failure.
-
-    ``sol`` is overwritten (zero initial guess, as in ``ngsolve.solvers.CG``).
-    Returns the ``info`` dict; raises RuntimeError on non-convergence.
-    """
-    from ngsolve.krylovspace import CGSolver
-
-    if residual_bound is None:
-        residual_bound = max(RESIDUAL_BOUND_FACTOR * tol, CG_RESIDUAL_FLOOR)
-    solver = CGSolver(mat=mat, pre=pre, tol=tol, maxiter=int(maxiter))
-    solver.Solve(rhs=rhs, sol=sol, initialize=True)
-    hist = list(solver.residuals)
-    if not hist or hist[0] == 0.0:
-        converged = True
-        rel = 0.0
-    else:
-        rel = hist[-1] / hist[0]
-        converged = rel <= tol
-    free = _free_mask(freedofs, len(sol))
-    true_res = explicit_residual(mat, sol, rhs, free)
-    info = {
-        "label": label,
-        "solver": "ngsolve CGSolver",
-        "ndof_free": int(free.sum()),
-        "tol": float(tol),
-        "maxiter": int(maxiter),
-        "converged": bool(converged),
-        "iterations": int(solver.iterations),
-        "solver_residual": float(rel),
-        "explicit_residual": float(true_res),
-        "residual_bound": float(residual_bound),
-    }
-    if not converged:
-        raise RuntimeError(
-            f"CG did not converge [{label}]: {solver.iterations} iterations, "
-            f"preconditioned residual ratio {rel:.3e} > tol {tol:.1e}")
-    if not math.isfinite(true_res) or true_res > residual_bound:
-        raise RuntimeError(
-            f"CG explicit residual check failed [{label}]: "
-            f"||f - A u||/||f|| = {true_res:.3e} > bound {residual_bound:.1e}")
-    return info
 
 
 def print_solve(info):

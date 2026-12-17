@@ -1,7 +1,7 @@
 """Three-dimensional round-conductor CLN: A-phi.
 
 Based on the student notebook by N. Tanimoto. Public reproduction uses
-NGSolve sparse Cholesky, with explicit gradient gauge
+NGSolve CG with compact AMS/AMG and an explicit gradient gauge
 handling and checked residuals. Boundary conditions are retained from the
 student formulation; scalar potentials use order+1 for gauge reconstruction.
 
@@ -20,9 +20,9 @@ import argparse
 import math
 
 try:
-    from ._direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
+    from ._direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
 except ImportError:  # run as a script
-    from _direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
+    from _direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
 
 # geometry and material (original values)
 R_WIRE = 0.01      # radius r
@@ -45,7 +45,7 @@ def make_mesh(maxh, curve):
     return Mesh(geo.GenerateMesh(maxh=maxh)).Curve(curve)
 
 
-def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
+def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4, solver="ams"):
     from ngsolve import (BilinearForm, GridFunction, H1, HCurl, Integrate,
                          LinearForm, curl, dx, grad)
 
@@ -67,7 +67,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     phi, psi = fesPhi.TnT()
 
     Rn, Ln, R_th, L_th, R_all, solves = [], [], [], [], [], []
-    kw = dict(tol=tol)
+    kw = dict(tol=tol, solver=solver)
 
     # stage 0: phi = h on "in", 0 on "out" (Dirichlet lifting)
     a = BilinearForm(fesPhi)
@@ -79,7 +79,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     f.Assemble()
     fr = f.vec.CreateVector()
     fr.data = f.vec - a.mat * gfPhi.vec
-    gfPhi, info = solve_direct(a, fr, fesPhi, gf=gfPhi, label="phi stage 0", **kw)
+    gfPhi, info = solve_field(a, fr, fesPhi, gf=gfPhi, label="phi stage 0", **kw)
     print_solve(info)
     solves.append(info)
 
@@ -103,7 +103,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
         f += N * (R * J) * dx
         a.Assemble()
         f.Assemble()
-        gfA, info = solve_direct(a, f, fesA, kernel=gradient_kernel(fesA, a.mat), label=f"A stage {nStage + 1}", **kw)
+        gfA, info = solve_field(a, f, fesA, kernel=gradient_kernel(fesA, a.mat), label=f"A stage {nStage + 1}", **kw)
         print_solve(info)
         solves.append(info)
 
@@ -127,7 +127,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
         f += sigma * grad(psi) * (-Apot / L) * dx
         a.Assemble()
         f.Assemble()
-        gfPhi, info = solve_direct(a, f, fesPhi, label=f"phi stage {nStage + 1}", **kw)
+        gfPhi, info = solve_field(a, f, fesPhi, label=f"phi stage {nStage + 1}", **kw)
         print_solve(info)
         solves.append(info)
 
@@ -166,14 +166,13 @@ def main(argv=None):
     p.add_argument("--curve", type=int, default=3, help="geometry curving order (default 3)")
     p.add_argument("--bonus-intorder", type=int, default=4, help="extra volume/boundary quadrature order")
     p.add_argument("--tol", type=float, default=1e-10, help="relative tolerance used to bound the true residual")
+    p.add_argument("--solver", choices=("ams", "direct"), default="ams")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 3e-3)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
     if args.quick:
         args.maxh = 3e-3
-    from ngsolve import TaskManager
-    with TaskManager():
-        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder)
+    data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder, args.solver)
     write_json(args.output or f"Aphi_order{args.order}.json", data)
 
 

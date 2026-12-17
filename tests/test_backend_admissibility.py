@@ -30,7 +30,7 @@ def test_unsupported_backend_rejected_before_mesh(s0):
 
 
 @pytest.mark.parametrize('s0', [0., 1.])
-def test_default_direct_reaches_fe_boundary(s0):
+def test_default_ams_reaches_fe_boundary(s0):
     """Guards: admissible methods remain reachable. Assumes: FE boundary sentinel."""
     with pytest.raises(AssertionError, match='FE helper reached'):
         constructor()(type('State', (), {})(), None, 1., 1., 1., 1., s0=s0)

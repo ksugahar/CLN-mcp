@@ -2,13 +2,13 @@
 
 Standalone, runnable Python scripts that compute the Cauer ladder network
 parameters R_0, L_1, R_2, ... of a round conductor with NGSolve and compare
-them with the analytic round-wire values.  Linear systems use NGSolve sparse Cholesky (helper module ``_direct.py``) or built-in CG; every solve is checked and non-convergence raises.  Each script
+them with the analytic round-wire values.  Linear systems use CG with compact AMS for H(curl) or compact AMG for H1; every solve is checked and non-convergence raises.  Each script
 takes command-line options (mesh size, order, stages, output path, --quick)
 and writes its results as JSON.
 
 Available scripts:
   - CLN_2D.py            : 2D cross-section reference, scalar A_z formulation
-  - A_direct_production.py : 3D, A formulation with H1 gauge correction, sparse Cholesky
+  - A_direct_production.py : 3D, A formulation with H1 gauge correction
 
 Pointers (superseded here; maintained in the public CLN-mcp repository as
 validation/cln3d/*.py with docs/06_3d_round_wire.ipynb):

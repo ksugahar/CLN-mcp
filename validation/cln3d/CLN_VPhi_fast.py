@@ -12,7 +12,7 @@ from .element_recovery import Condensed
 
 def run(mesh,order,stages=3,bonus=8):
     with patch.object(CLN_VPhi,'CompatibleSweep',BatchedSweep), \
-         patch.object(CLN_AT,'solve_direct',side_effect=AssertionError('Global A-T fallback forbidden')), \
+         patch.object(CLN_AT,'solve_field',side_effect=AssertionError('Global A-T fallback forbidden')), \
          patch.object(Condensed,'__init__',side_effect=AssertionError('Global vector trace fallback forbidden')):
         record,fields=CLN_VPhi.run(mesh,order,stages,bonus)
     record['route']='scalar-batched'

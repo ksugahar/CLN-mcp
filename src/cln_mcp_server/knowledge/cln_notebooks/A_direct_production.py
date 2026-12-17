@@ -1,19 +1,18 @@
-"""Round-conductor A formulation with sparse Cholesky and H1 gauge correction."""
+"""Round-conductor A formulation with compact AMS and a compact AMG gauge correction."""
 import argparse
 import math
 
 try:
-    from ._direct import gradient_kernel, solve_cg, solve_direct, print_solve, rel_err, write_json
+    from ._direct import gradient_kernel, solve_field, print_solve, rel_err, write_json
 except ImportError:  # run as a script
-    from _direct import gradient_kernel, solve_cg, solve_direct, print_solve, rel_err, write_json
+    from _direct import gradient_kernel, solve_field, print_solve, rel_err, write_json
 
 R_DISC = 1.0
 H_DISC = 0.2
 SIGMA = 3.4e7
 MU = 4 * math.pi * 1e-7
-DIRECT_TOL = 1e-12
+FIELD_TOL = 1e-12
 GAUGE_TOL = 1e-12
-GAUGE_MAXITER = 10000
 
 
 def make_mesh(maxh, curve):
@@ -31,9 +30,9 @@ def make_mesh(maxh, curve):
     return mesh
 
 
-def run(maxh=0.1, order=1, stages=10, curve=5):
-    from ngsolve import (BilinearForm, CoefficientFunction, GridFunction, H1,
-                         HCurl, Integrate, LinearForm, Preconditioner, curl,
+def run(maxh=0.1, order=1, stages=10, curve=5, solver="ams"):
+    from ngsolve import (BilinearForm, CoefficientFunction, H1,
+                         HCurl, Integrate, LinearForm, curl,
                          dx, grad)
 
     r, h, sigma, mu = R_DISC, H_DISC, SIGMA, MU
@@ -63,7 +62,7 @@ def run(maxh=0.1, order=1, stages=10, curve=5):
         print(f"R[{2 * nStage}] = {R:.10e}  theory {R_theory:.10e}  "
               f"rel.err {rel_err(R, R_theory):.3e}")
 
-        # magnetostatic stage (sparse Cholesky)
+        # magnetostatic stage
         a = BilinearForm(fes)
         a += 1 / mu * curl(u) * curl(v) * dx(bonus_intorder=4)
         f = LinearForm(fes)
@@ -72,24 +71,22 @@ def run(maxh=0.1, order=1, stages=10, curve=5):
         f.Assemble()
         if ker is None:
             ker = gradient_kernel(fes, a.mat)
-        gfA, info = solve_direct(a, f, fes, kernel=ker, tol=DIRECT_TOL,
+        gfA, info = solve_field(a, f, fes, kernel=ker, tol=FIELD_TOL, solver=solver,
+                               rotate_coordinates=True,
                                   label=f"A stage {nStage + 1}")
         print_solve(info)
         solves.append(info)
 
-        # gauge correction (NGSolve CG, local preconditioner)
+        # gauge correction
         aa = BilinearForm(gauge)
         aa += grad(uu) * grad(vv) * dx(bonus_intorder=4)
-        cc = Preconditioner(aa, "local")
         ff = LinearForm(gauge)
         ff += grad(vv) * gfA * dx(bonus_intorder=4)
         aa.Assemble()
         ff.Assemble()
-        gfu = GridFunction(gauge)
         rhs = ff.vec.CreateVector()
         rhs.data = -ff.vec
-        info = solve_cg(aa.mat, cc.mat, rhs, gfu.vec, gauge.FreeDofs(), tol=GAUGE_TOL,
-                        maxiter=GAUGE_MAXITER, label=f"gauge stage {nStage + 1}")
+        gfu, info = solve_field(aa, rhs, gauge, tol=GAUGE_TOL, solver=solver, label=f"gauge stage {nStage + 1}")
         print_solve(info)
         solves.append(info)
 
@@ -113,8 +110,8 @@ def run(maxh=0.1, order=1, stages=10, curve=5):
         "script": "A_direct_production",
         "formulation": "A with H1 gauge correction",
         "params": {"maxh": maxh, "order": order, "stages": stages, "curve": curve,
-                   "direct_tol": DIRECT_TOL,
-                   "gauge_tol": GAUGE_TOL, "gauge_maxiter": GAUGE_MAXITER,
+                   "field_tol": FIELD_TOL,
+                   "gauge_tol": GAUGE_TOL,
                    "zrefine": [0.25, 0.5, 0.75],
                    "r": r, "h": h, "sigma": sigma, "mu": mu},
         "mesh": {"nv": mesh.nv, "ne": mesh.ne, "ndof_HCurl": fes.ndof, "ndof_H1": gauge.ndof},
@@ -131,6 +128,7 @@ def main(argv=None):
     p.add_argument("--order", type=int, default=1, help="FE order (default 1)")
     p.add_argument("--stages", type=int, default=None, help="number of CLN stages (default 10; 3 with --quick)")
     p.add_argument("--curve", type=int, default=5, help="geometry curving order (default 5)")
+    p.add_argument("--solver", choices=("ams", "direct"), default="ams")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 0.2, 3 stages)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
@@ -138,9 +136,7 @@ def main(argv=None):
         args.stages = 3 if args.quick else 10
     if args.quick:
         args.maxh = 0.2
-    from ngsolve import TaskManager
-    with TaskManager():
-        data = run(args.maxh, args.order, args.stages, args.curve)
+    data = run(args.maxh, args.order, args.stages, args.curve, args.solver)
     write_json(args.output or f"A_direct_order{args.order}.json", data)
 
 

@@ -106,7 +106,7 @@ WIRE_BENCHMARK = {
     "exact_s0_zero": "R_{2k} = (2k+1)/(pi a^2 sigma),  L_{2k+1} = mu/(8 pi (k+1))   (per unit length)",
     "exact_impedance": "Z(s) = k/(2 pi a sigma) J0(ka)/J1(ka),  k^2 = -s mu sigma",
     "reference_results": {
-        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10; s0=0: regularized sparse Cholesky with refinement; s0>0: sparse Cholesky",
+        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10; default: compact AMS for T, compact AMG for the zero-shift Omega correction",
         "s0=0 Neumann": {"R2/R0": 3.0000, "L3*8pi/mu": 0.5000, "R4/R0": 5.0000,
                          "L5*8pi/mu": 0.3333, "R6/R0": 7.0011, "L7*8pi/mu": 0.2501, "R8/R0": 9.0226},
         "s0=2pi*1e5 Neumann, n=8, |Z_ladder/Z_exact-1|": {"1e3 Hz": 5.9e-3, "1e5 Hz": 6e-6, "1e6 Hz": 2.8e-3},

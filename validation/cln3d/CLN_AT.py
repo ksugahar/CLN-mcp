@@ -1,7 +1,7 @@
 """Three-dimensional round-conductor CLN: A-T.
 
 Based on the student notebook by N. Tanimoto. Public reproduction uses
-NGSolve sparse Cholesky, with explicit gradient gauge
+NGSolve CG with compact AMS/AMG and an explicit gradient gauge
 handling and checked residuals. Boundary conditions are retained from the
 student formulation; scalar potentials use order+1 for gauge reconstruction.
 
@@ -20,9 +20,9 @@ import argparse
 import math
 
 try:
-    from ._direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
+    from ._direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
 except ImportError:  # run as a script
-    from _direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
+    from _direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
 
 # geometry and material (original values)
 R_WIRE = 0.01      # radius r
@@ -45,7 +45,7 @@ def make_mesh(maxh, curve):
     return Mesh(geo.GenerateMesh(maxh=maxh)).Curve(curve)
 
 
-def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
+def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4, solver="ams"):
     from ngsolve import (BilinearForm, Cross, HCurl, Integrate, LinearForm,
                          curl, ds, dx, specialcf)
 
@@ -69,7 +69,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     kerT = gradient_kernel(fesT)
 
     Rn, Ln, R_th, L_th, R_all, solves = [], [], [], [], [], []
-    solve_kw = dict(tol=tol)
+    solve_kw = dict(tol=tol, solver=solver)
 
     # stage 0: T from the surface source E_s = e_z
     Es = (0, 0, 1)
@@ -80,7 +80,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     f += -Cross(Es, W.Trace()) * n * ds("conductorBND", bonus_intorder=bonus_intorder)
     a.Assemble()
     f.Assemble()
-    gfT, info = solve_direct(a, f, fesT, kernel=kerT, label="T stage 0", **solve_kw)
+    gfT, info = solve_field(a, f, fesT, kernel=kerT, label="T stage 0", **solve_kw)
     print_solve(info)
     solves.append(info)
 
@@ -104,7 +104,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
         f += N * (R * J) * dx
         a.Assemble()
         f.Assemble()
-        gfA, info = solve_direct(a, f, fesA, kernel=kerA, label=f"A stage {nStage + 1}", **solve_kw)
+        gfA, info = solve_field(a, f, fesA, kernel=kerA, label=f"A stage {nStage + 1}", **solve_kw)
         print_solve(info)
         solves.append(info)
 
@@ -126,7 +126,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
         f += W * (-B / L) * dx
         a.Assemble()
         f.Assemble()
-        gfT, info = solve_direct(a, f, fesT, kernel=kerT, label=f"T stage {nStage + 1}", **solve_kw)
+        gfT, info = solve_field(a, f, fesT, kernel=kerT, label=f"T stage {nStage + 1}", **solve_kw)
         print_solve(info)
         solves.append(info)
 
@@ -165,14 +165,13 @@ def main(argv=None):
     p.add_argument("--curve", type=int, default=3, help="geometry curving order (default 3)")
     p.add_argument("--bonus-intorder", type=int, default=4, help="extra volume/boundary quadrature order")
     p.add_argument("--tol", type=float, default=1e-10, help="relative tolerance used to bound the true residual")
+    p.add_argument("--solver", choices=("ams", "direct"), default="ams")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 3e-3; accuracy depends on FE order and quadrature; see higher_stages.json)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
     if args.quick:
         args.maxh = 3e-3
-    from ngsolve import TaskManager
-    with TaskManager():
-        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder)
+    data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder, args.solver)
     write_json(args.output or f"AT_order{args.order}.json", data)
 
 

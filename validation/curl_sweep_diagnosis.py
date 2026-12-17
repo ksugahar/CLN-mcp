@@ -64,12 +64,12 @@ def run(output):
         topology=hashlib.sha256(json.dumps(connectivity).encode()).hexdigest()
         for p in (1,2,3):
             targets=[]
-            original=CLN_AT.solve_direct
+            original=CLN_AT.solve_field
             def collect(a,f,fes,**kw):
                 gf,info=original(a,f,fes,**kw)
                 if not targets:targets.append(gf)
                 return gf,info
-            with ng.TaskManager(),patch.object(CLN_AT,'make_mesh',return_value=mesh),patch.object(CLN_AT,'solve_direct',collect),contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(CLN_AT,'make_mesh',return_value=mesh),patch.object(CLN_AT,'solve_field',collect),contextlib.redirect_stdout(io.StringIO()):
                 CLN_AT.run(.003,p,1,curve,bonus_intorder=8)
                 field=ng.curl(targets[0])
                 engine=CompatibleSweep(mesh,p,8,'')

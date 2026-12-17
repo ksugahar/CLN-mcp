@@ -34,8 +34,7 @@ def validate():
     for m in modules:
         pair=[]
         for maxh in [.003, .001]:
-            with ngsolve.TaskManager():
-                d=m.run(maxh=maxh,order=1,stages=1)
+            d=m.run(maxh=maxh,order=1,stages=1)
             vals=coefficients(d)
             theory=[d['R_all'][0]['R_theory'],d['L_theory'][0],d['R_all'][1]['R_theory']]
             errs=[abs(v/t-1) for v,t in zip(vals,theory)]

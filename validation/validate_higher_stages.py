@@ -39,7 +39,7 @@ def run(output):
             log=io.StringIO()
             with contextlib.redirect_stdout(log),contextlib.redirect_stderr(log):
                 try:
-                    with ngsolve.TaskManager():d=module.run(maxh=h,order=order,stages=3,bonus_intorder=bonus)
+                    d=module.run(maxh=h,order=order,stages=3,bonus_intorder=bonus)
                     base=1/(np.pi*d['params']['r']**2*d['params']['sigma']*d['params']['h'])
                     tau=d['params']['mu']*d['params']['sigma']*d['params']['r']**2
                     er=abs(np.asarray(d['Rn'])/(base*np.asarray(rs,dtype=float))-1)

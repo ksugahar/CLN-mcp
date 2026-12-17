@@ -109,7 +109,7 @@ Maintains ∇·A = 0 to machine precision but adds H1 solve per stage.
 | Direct sparse | Reference baseline |
 | NGSolve CG + local preconditioner | Standard Krylov |
 
-Recommendation: A + sparse Cholesky with an inline gauge correction.
+Recommendation: A with compact AMS and compact AMG with an inline gauge correction.
 
 ## Common Boilerplate
 
@@ -155,7 +155,7 @@ CLN_3D_NOTEBOOK_INDEX = """
 - T_Omega     : T-Ω with H1 confined to conductor
 - APhi        : A-Φ with HCurl + H1(conductor)
 - 2D          : 2D scalar reference for validation
-- production  : A + sparse Cholesky with inline gauge correction
+- production  : A with compact AMS and compact AMG with inline gauge correction
 
 Variants worth reproducing when testing a new implementation:
 penalty stabilization (single stage), explicit Coulomb gauge (4 stages),
@@ -497,7 +497,7 @@ def get_cln_3d_notebook(name: str = "list") -> str:
             "T_Omega"    - CLN_T_Omega.py (T-Ω formulation)
             "APhi"       - CLN_APhi.py (A-Φ formulation)
             "2D"         - CLN_2D.py (2D scalar reference)
-            "production" - A_direct_production.py (A + sparse Cholesky)
+            "production" - A_direct_production.py (A with compact AMS and compact AMG)
 
     Returns:
         Python script content (or list of available scripts).
@@ -513,7 +513,7 @@ def get_cln_3d_documentation(topic: str = "all") -> str:
 
     Covers Tanimoto-Kameari iterative methods for eddy current analysis:
     A-T, T-Ω, A-Φ formulations with constraint variants (penalty, gauge)
-    and solver variants (A + sparse Cholesky).
+    and solver variants (A with compact AMS and compact AMG).
 
     Returns:
         Multi-section markdown string suitable for LLM agent consumption.
