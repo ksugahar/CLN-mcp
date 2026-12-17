@@ -53,6 +53,18 @@ def test_recorded_wolfram_results():
             ]
 
 
+def assert_interior_acquisition(record):
+    for case in record["bayesian"].values():
+        for name in ("energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"):
+            rows = case["methods"][name]["rows"]
+            selected = rows[1]["indices"][-1]
+            assert min(abs(selected - i) for i in rows[0]["indices"]) > 1, name
+
+
+def test_first_acquisition_covers_interior():
+    assert_interior_acquisition(load("wolfram"))
+
+
 def test_python_recomputation(monkeypatch):
     np = pytest.importorskip("numpy")
     scipy = pytest.importorskip("scipy.linalg")
@@ -79,7 +91,7 @@ def test_python_recomputation(monkeypatch):
     snapshots = port[:, None] / (1 + 1j * values[:, None] * grid[indices])
     modes, _, _ = scipy.svd(np.column_stack((snapshots.real, snapshots.imag)),
                             full_matrices=False)
-    coefficients = modes.T @ snapshots
+    coefficients = (modes.T @ snapshots) / np.maximum(1e-15, abs(port @ snapshots))
 
     def gp(y):
         centered = y - y.mean()
@@ -95,21 +107,24 @@ def test_python_recomputation(monkeypatch):
         _, length, root, alpha, variance = min(candidates, key=lambda row: row[0])
         cross = np.exp(-0.5 * ((x[indices, None] - x) / length)**2)
         solved = scipy.solve_triangular(root, cross, lower=True)
-        return y.mean() + alpha @ cross, variance * np.maximum(0, 1 - (solved**2).sum(axis=0))
+        return variance * np.maximum(0, 1 - (solved**2).sum(axis=0))
 
-    real_mean, real_var = np.asarray([gp(y) for y in coefficients.real]).transpose(1, 0, 2)
-    imag_mean, imag_var = np.asarray([gp(y) for y in coefficients.imag]).transpose(1, 0, 2)
+    real_var = np.asarray([gp(y) for y in coefficients.real])
+    imag_var = np.asarray([gp(y) for y in coefficients.imag])
     weights = modes.T @ port
     score = np.sqrt(weights**2 @ (real_var + imag_var))
-    score /= np.maximum(1e-15, abs(weights @ (real_mean + 1j * imag_mean)))
     np.testing.assert_allclose(score, first["scores"], rtol=1e-8, atol=1e-10)
     score[indices] = -np.inf
-    assert score.argmax() + 1 == first["selected"]
+    tied = np.flatnonzero(score >= score.max() * (1 - 1e-12))
+    distance = abs(tied[:, None] - indices).min(axis=1)
+    assert tied[distance.argmax()] + 1 == first["selected"]
 
 
 @pytest.mark.skipif(shutil.which("wolframscript") is None, reason="WolframScript unavailable")
 def test_live_wolfram(tmp_path):
     output = tmp_path / "wolfram.json"
-    subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output)],
+    subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output), "bayesian"],
                    check=True, timeout=120)
-    assert_match(json.loads(output.read_text(encoding="utf-8")), load("python"))
+    live = json.loads(output.read_text(encoding="utf-8"))
+    assert_match(live, load("python"))
+    assert_interior_acquisition(live)

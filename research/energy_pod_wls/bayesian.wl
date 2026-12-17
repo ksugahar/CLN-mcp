@@ -3,23 +3,23 @@ kernel[d_, length_, kind_] := Module[{r = Abs[d]/length},
   If[kind == "rbf", Exp[-Map[Min[#, 700.] &, r^2/2, {-1}]],
     r *= Sqrt[5.]; (1 + r + r^2/3) Exp[-r]]
 ];
-gp[x_, y_, grid_, kind_] := Module[
+gpVariance[x_, y_, grid_, kind_] := Module[
   {center = Mean[y], centered, covariance, root, alpha, variance, candidates,
    best, cross, solved, length, score},
   centered = y - center;
-  If[Norm[centered] == 0, Return[{ConstantArray[center, Length[grid]], 0 grid}]];
+  If[Norm[centered] == 0, Return[0 grid]];
   candidates = Table[
     covariance = kernel[Outer[Subtract, x, x], ell, kind] + 10^-7 IdentityMatrix[Length[x]];
     root = CholeskyDecomposition[covariance];
     alpha = checkedSolve[covariance, centered];
     variance = centered.alpha/Length[x];
     score = Length[x] Log[variance] + 2 Total[Log[Diagonal[root]]];
-    {score, ell, root, alpha, variance}, {ell, 2.0^Range[-6, 1]}];
+    {score, ell, root, variance}, {ell, 2.0^Range[-6, 1]}];
   best = First[MinimalBy[candidates, First]];
-  {score, length, root, alpha, variance} = best;
+  {score, length, root, variance} = best;
   cross = kernel[Outer[Subtract, x, grid], length, kind];
   solved = checkedSolve[Transpose[root], cross];
-  {center + alpha.cross, variance (Max[0., 1 - #.#] & /@ Transpose[solved])}
+  variance (Max[0., 1 - #.#] & /@ Transpose[solved])
 ];
 
 bayesianCase[a_, b_, root_, grid_, volume_] := Module[
@@ -39,24 +39,22 @@ bayesianCase[a_, b_, root_, grid_, volume_] := Module[
     Transpose[If[metric == "euclidean", root, IdentityMatrix[Length[b]]].u[[All, ;; rank]]]
   ];
   score[basis_, samples_, indices_, kind_] := Module[
-    {coefficients, real, imag, mean, variance, port, predicted, numerator},
-    coefficients = LeastSquares[Transpose[basis], Transpose[samples]];
-    real = (gp[x[[indices]], #, x, kind] &) /@ Re[coefficients];
-    imag = (gp[x[[indices]], #, x, kind] &) /@ Im[coefficients];
-    mean = real[[All, 1]] + I imag[[All, 1]];
-    variance = real[[All, 2]] + imag[[All, 2]];
+    {coefficients, real, imag, samplePoints, gain, scale, port},
+    samplePoints = s[[indices]];
+    gain = If[volume == 0, 1, Abs[samplePoints]/volume];
+    scale = gain/(Max[10^-15, #] & /@ Abs[MapThread[observable, {samples, samplePoints}]]);
+    coefficients = LeastSquares[Transpose[basis], Transpose[samples]].DiagonalMatrix[scale];
+    real = (gpVariance[x[[indices]], #, x, kind] &) /@ Re[coefficients];
+    imag = (gpVariance[x[[indices]], #, x, kind] &) /@ Im[coefficients];
     port = basis.b;
-    predicted = port.mean;
-    numerator = Sqrt[(port^2).variance];
-    If[volume != 0, predicted = 1 - s predicted/volume; numerator = grid numerator/volume];
-    numerator/(Max[10^-15, #] & /@ Abs[predicted])
+    Sqrt[(port^2).(real + imag)]
   ];
   krylovError[rank_] := krylovError[rank] = Module[{q = krylov[DiagonalMatrix[a], b, rank]},
     impedance[(observable[project[q, DiagonalMatrix[a], b, #], #] &) /@ s]
   ];
   initial = {1, Length[grid]};
   run[method_] := Module[{indices = initial, samples, basis, prediction, values,
-      orthogonalBasis, acquisition, next, rows, first = Null, available, metric, kind},
+      orthogonalBasis, acquisition, next, rows, first = Null, available, metric, kind, peak, tied},
     metric = If[StringStartsQ[method, "euclidean"], "euclidean", "energy"];
     kind = If[StringEndsQ[method, "matern"], "matern", "rbf"];
     rows = Table[
@@ -76,7 +74,9 @@ bayesianCase[a_, b_, root_, grid_, volume_] := Module[
           MapThread[Norm[b - (1 + #2 a) #1]/Norm[b] &, {prediction, s}],
           score[basis, samples, indices, kind]];
         available = Complement[Range[Length[grid]], indices];
-        next = available[[First[Ordering[acquisition[[available]], -1]]]];
+        peak = Max[acquisition[[available]]];
+        tied = Select[available, acquisition[[#]] >= peak (1 - 10^-12) &];
+        next = First[MaximalBy[tied, Min[Abs[# - indices]] &]];
         If[n == 2 && method == "energy_rbf",
           first = <|"indices" -> indices, "selected" -> next, "scores" -> acquisition|>],
         next = Null];
