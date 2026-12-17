@@ -42,3 +42,34 @@ The sampled HDiv field from the same coefficient vector matched exactly, and
 the mass-matrix action agreed to `2.228e-16` relative. This locates the measured
 difference in the discrete HDiv charge operator across the two runtimes.
 Attribution within the underlying assembly and compression code remains open.
+
+## Charge-Gram differences by host pair
+
+On the same saved mesh, we sampled ten constant volume-charge columns of
+the raw nonlinear H-matrix Gram. Four source tetrahedra cross former
+pole/root seams and six extend coverage across the iron. The zero-based
+source host indices are 62, 268, 656, 1502, 35, 1387, 539, 97, 231 and 1177.
+Both runs had identical charge-host ordering, geometry and monomial exponents.
+
+Rows include volume and boundary-face charges. Self means the source volume
+host. Face sharing means three common vertices, and edge or vertex sharing
+means two or one. Far denotes pairs with no shared vertices. Relative
+differences use the baseline class norm, and shares use the squared
+difference norm summed over all ten columns.
+
+| Host-pair class | Entries | Relative L2 difference | Largest absolute entry difference | Share of squared difference |
+| --- | ---: | ---: | ---: | ---: |
+| Self | 10 | 6.345e-4 | 6.285e-14 | 0.00191% |
+| Face sharing | 64 | 7.605e-4 | 1.098e-11 | 78.926% |
+| Edge or vertex only | 879 | 3.213e-4 | 5.347e-12 | 21.072% |
+| Far | 55,977 | 7.578e-12 | 1.300e-19 | 1.196e-14% |
+
+The largest far entry changed by 2.789e-10 relative. All sampled far entries
+were below the 1e-4 flag threshold. The concentration on touching hosts is
+consistent with the P1 touching-pair quadrature rework.
+
+For the saved baseline kH6 state, the charge vectors agreed to 1.535e-17
+relative. The quadratic form `q.T @ G @ q`, with `q = B @ m`, decreased
+from 3,196,659.288975 to 3,196,011.019297, a relative change of -2.028e-4.
+The configured HDiv quadratic form agreed with the raw charge form to roundoff
+in each runtime.
