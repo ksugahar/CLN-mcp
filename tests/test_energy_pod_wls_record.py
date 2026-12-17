@@ -72,11 +72,16 @@ def assert_acquisition_ranking(rows):
     assert any(c["within_1e-6"] < c["available"] for c in counts[1:])
 
 
-def test_acquisition_ranking_rejects_constant_score():
-    for case in load("wolfram")["bayesian"].values():
+def assert_all_acquisition_rankings(record):
+    for case in record["bayesian"].values():
         for name in ("energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"):
             assert_acquisition_ranking(case["methods"][name]["rows"])
-    rows = case["methods"]["energy_rbf"]["rows"]
+
+
+def test_acquisition_ranking_rejects_constant_score():
+    record = load("wolfram")
+    assert_all_acquisition_rankings(record)
+    rows = record["bayesian"]["slab"]["methods"]["energy_rbf"]["rows"]
     for row in rows[:-1]:
         counts = row["acquisition_ties"]
         counts["within_1e-12"] = counts["within_1e-6"] = counts["available"]
@@ -92,6 +97,7 @@ def assert_passivity_records(record):
         assert not variants["complex_split"]["shifted_compliance_positive_ladder"]
         mutation = variants["complex_transpose"]
         assert not mutation["real_basis"]
+        assert mutation["positive_real_certificate"] is None
         assert any(abs(pole[1]) > 1e-4 for pole in mutation["poles"])
         assert mutation["min_eigenvalue_over_norm"] is None
         real = [v for name, v in variants.items() if name != "complex_transpose"]
@@ -103,6 +109,17 @@ def assert_passivity_records(record):
             assert min(row["min_eigenvalue_over_norm"]) > 0
             assert max(row["symmetry"]) < 1e-12
             assert row["min_real_over_max_abs"] >= 0
+            certificate = row["positive_real_certificate"]
+            assert certificate["positive_real"]
+            assert certificate["constant"] >= 0 and certificate["slope"] >= 0
+            assert all(p < 0 for p in certificate["poles"])
+            assert sorted(certificate["poles"]) == pytest.approx(
+                sorted(p[0] for p in row["poles"]), rel=1e-8)
+            signs = certificate["residue_signs"]
+            if certificate["form"] == "impedance_foster":
+                assert all(sign <= 0 for sign in signs)
+            else:
+                assert all(sign >= 0 for sign in signs)
 
 
 def test_passivity_records():
@@ -129,6 +146,13 @@ def check_cylinder_passivity(np, scipy, record):
     np.testing.assert_allclose(np.sort(poles), np.sort(np.asarray(row["poles"])[:, 0]),
                                rtol=1e-9)
     assert min(z.real)/max(abs(z)) == pytest.approx(row["min_real_over_max_abs"], abs=1e-11)
+    certificate = row["positive_real_certificate"]
+    feedthrough = 1 - port @ scipy.solve(m, port) / data["volume"]
+    assert certificate["constant"] == pytest.approx(feedthrough, abs=1e-12)
+    reconstructed = feedthrough + np.sum(
+        np.asarray(certificate["residues"]) /
+        (1j*omega[:, None] - np.asarray(certificate["poles"])), axis=1)
+    np.testing.assert_allclose(reconstructed, z, rtol=1e-10, atol=1e-12)
     assert scipy.eigvalsh(k + shift*m)[0] < 0
 
 
@@ -197,3 +221,4 @@ def test_live_wolfram(tmp_path):
     assert_match(live, load("python"))
     assert_interior_acquisition(live)
     assert_passivity_records(live)
+    assert_all_acquisition_rankings(live)

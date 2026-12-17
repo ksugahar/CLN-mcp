@@ -49,8 +49,10 @@ For other physics, attach physical units/constitutive meaning to each metric;
 for magnetic vector-potential diffusion the rate-tested identity can represent
 magnetic energy and Joule loss. The code does not assign Joules universally.
 
-PRIMA-type real Galerkin congruence preserves passivity for a regular passive
-diffusion pencil regardless of where the snapshots were taken. This guarantee
+PRIMA-type real Galerkin congruence preserves positive-realness of the
+collocated transfer b^T(K+sM)^-1 b regardless of snapshot shift. Derived ports
+need their own argument, such as nonnegative feedthrough and residues for
+the cylinder admittance. The congruence guarantee
 uses real trial vectors and does not extend to complex plain-transpose
 projection. Positive shifted ladder elements are a separate realization test.
 See input_ports/passivity and the measured research/energy_pod_wls record.

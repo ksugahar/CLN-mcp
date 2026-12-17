@@ -144,9 +144,13 @@ The Euclidean algorithm alone does not ensure positivity: dividing s-1 by
 s+1 leaves remainder -2 and its ratio has negative DC value. A chosen
 remainder sign is not a physical passivity proof.
 For a regular passive symmetric diffusion pencil, a full-rank real Galerkin
-basis preserves passivity in the physical variable s by congruence, regardless
-of the snapshot frequencies or expansion point. This is the PRIMA congruence
-argument (Odabasioglu, Celik and Pileggi, 1998, doi:10.1109/43.712097).
+basis preserves positive-realness of the collocated transfer b^T(K+sM)^-1 b
+in physical s, regardless of the snapshot frequencies or expansion point.
+This is the PRIMA congruence argument (Odabasioglu, Celik and Pileggi, 1998,
+doi:10.1109/43.712097). Derived port quantities need their own argument.
+For the cylinder admittance 1 - s g(s)/volume, the mass-inverse Galerkin
+bound gives nonnegative feedthrough and the modal expansion gives
+nonnegative residues at negative real poles.
 Real and imaginary parts of complex snapshots can be used as real directions.
 Projecting the complex basis with plain transpose has no such guarantee.
 A positive-element Cauer realization in s-s0 is a separate question.

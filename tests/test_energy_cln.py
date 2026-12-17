@@ -181,7 +181,7 @@ def test_mcp_returns_real_energy_model_and_units():
     assert "even_basis" in result and "odd_basis" in result
     assert abs(result["state"]["balance_residual"]) < 1e-10
     text = cln_diffusion_energy_formulation()
-    assert "PRIMA-type real Galerkin congruence preserves passivity" in text
+    assert "PRIMA-type real Galerkin congruence preserves positive-realness" in text
     assert "complex plain-transpose" in text
     assert "Positive shifted ladder elements are a separate realization test" in text
     short = json.loads(cln_diffusion_physical_model([[2.]], [[3.]], [1.], 4))

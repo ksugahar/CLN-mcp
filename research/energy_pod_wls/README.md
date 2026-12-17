@@ -67,17 +67,24 @@ A dash means the target was unreached by budget ten. The Krylov row counts zero-
 
 ## Passivity in the physical Laplace variable
 
-The audit uses real Galerkin congruence on the unshifted pencil. In energy coordinates the full stiffness is the identity, the mass operator is diagonal, and a reduced model uses Q Q^T, Q A Q^T and Q b for row basis Q. A full-rank real basis preserves the symmetric positive energies for any snapshot shift. This is the congruence argument used in PRIMA. [Odabasioglu, Celik and Pileggi, IEEE TCAD](https://doi.org/10.1109/43.712097).
+The audit uses real Galerkin congruence on the unshifted pencil. In energy coordinates the full stiffness is the identity, the mass operator is diagonal, and a reduced model uses Q Q^T, Q A Q^T and Q b for row basis Q. For these full-rank real bases the two energies remain positive for any snapshot shift. The collocated compliance g(s) = b_r^T (K_r + s M_r)^-1 b_r is positive real. Derived port quantities require their own argument. This is the congruence argument used in PRIMA. [Odabasioglu, Celik and Pileggi, IEEE TCAD](https://doi.org/10.1109/43.712097).
 
 The fixed bases use three Krylov directions at zero, a positive shift, and two negative shifts respectively halfway to and halfway beyond the first full-pencil pole. The complex case uses a purely imaginary shift of magnitude equal to that pole, then splits the real and imaginary snapshot parts. The audit also checks every Bayesian POD basis from budget two through ten at shift zero. The control projects the same three complex Krylov directions by plain transpose, so symmetry can survive while reality and positivity guarantees are lost.
 
 The physical port is reciprocal compliance for the slab and normalized admittance for the cylinder. The slab pole calculation uses the pencil compressed to the nullspace of the projected port, since zeros of compliance are poles of its reciprocal. The cylinder admittance has the projected pencil poles. Its nonnegative feedthrough follows from the full FE floor and the Galerkin bound on the mass-inverse port quadratic form. Each record includes the relative symmetry defects, minimum eigenvalues divided by matrix norm for real bases, the physical poles, and the minimum real part divided by the maximum modulus over DC and 1001 log-spaced imaginary-axis points. The frequency range is 0.001 to 10000 times the magnitude of the first full-pencil pole.
 
+The sign certificates apply throughout the right half-plane. They use the following real rational representations, with coefficients evaluated numerically from the reduced matrices.
+
+- Cylinder: Y(s) = d + sum w_i/(s + r_i), where d = 1 - b_r^T M_r^-1 b_r/volume, r_i > 0 and w_i >= 0. The constant is the feedthrough and the weights are ordinary residues.
+- Slab: Z(s) = Z(0) + slope s + sum w_i s/(s + r_i), where Z(0) > 0, slope > 0, r_i > 0 and w_i >= 0. The weights come from squared port couplings in the Schur complement. The ordinary residues are -r_i w_i. Each Foster term has nonnegative real part in the right half-plane.
+
+The record includes all poles, coefficients and ordinary residue signs, and the certificate applies to the real-basis models. The imaginary-axis margins are sampled diagnostics.
+
 The separate Cauer audit uses the shifted compliance pencil at q = s - s0. It records its poles and the signs of each L/R pair from the field recursion for real shifts. A positive pole in q rules out an all-positive Stieltjes ladder in q. For the complex shifts the shifted compliance poles are nonreal and real element signs are inapplicable. This audit concerns the underlying compliance, which determines the slab impedance and enters the affine cylinder admittance.
 
 | Physical-variable audit across real bases | Slab | Cylinder |
 |---|---:|---:|
-| Models with only real, negative port poles | 41 / 41 | 41 / 41 |
+| Models with a positive-real sign certificate | 41 / 41 | 41 / 41 |
 | Largest relative matrix symmetry defect | 5.99e-17 | 4.29e-17 |
 | Smallest normalized stiffness eigenvalue | 1.00 | 1.00 |
 | Smallest normalized mass eigenvalue | 3.67e-4 | 1.71e-5 |
