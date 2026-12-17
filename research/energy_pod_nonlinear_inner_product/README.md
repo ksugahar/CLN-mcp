@@ -55,11 +55,10 @@ W(a) − W(a_old) + sigma/dt Δa^T M Δa <= h p^T Δa.
 ```
 
 This argument requires both states to lie in the same trial space. It
-applies to every metric and every rank in this experiment. The
-nonconvex control subtracts a quadratic from the rank-three stored
-energy and evaluates the shifted Hessian at the recorded state. Its
-negative eigenvalue and negative supporting-plane gap break the
-convexity hypothesis behind the inequality.
+applies to every metric and every rank in this experiment. The nonconvex control replaces the rank-three stored energy with
+a concave quadratic and advances six backward Euler steps from zero.
+The mass term keeps the step Hessian positive definite for this choice
+of curvature.
 
 ## Snapshot metrics
 
@@ -83,10 +82,10 @@ well-scaled Newton coordinates with the same nested trial spaces.
 
 The holdout repeats the static sweep at unseen drives and solves two
 transients at amplitudes 0.3 and 20. Reported transient errors are relative
-discrete L2 errors over all steps, with separate odd-step errors at
+discrete relative errors over all steps, with separate odd-step errors at
 times omitted from the training snapshots. Cycle loss sums the
-backward Euler Joule term over the second cycle. The balance violation
-is the positive part of the largest excess over supplied work.
+backward Euler Joule term over the second cycle. The signed balance residual is the stored-energy change plus Joule loss
+minus supplied work. The record retains the largest signed value over each run.
 
 The fixed reference is a transient snapshot near the first positive
 crest, where diffusion makes the curvature vary through the slab. In
@@ -121,35 +120,60 @@ The [full record](results.json) covers every rank from 1 through 15.
 All reduced solves converged in at most 6 Newton updates.
 The smallest reduced Hessian eigenvalue over all monitored iterates was 0.0244.
 The largest relative linear residual was 4.92e-15.
-The largest positive stepwise energy-balance violation was 0.
+The largest signed stepwise balance residual was -9.03e-09.
 With all snapshot modes retained, the largest relative state difference
 from the common snapshot-span solve was 8.57e-16 in the static
 sweep and 4.25e-15 in the transients.
-The nonconvex control gave a minimum step Hessian eigenvalue of
--8.6 and a storage supporting-plane
-gap of -4.59e-06.
+Across the six steps the concave-storage control gave a maximum positive
+balance residual of 4.73e+03.
 
 ## Interpretation
 
-Use K0 as the first energy-based metric for this slab. At rank three it
-reduces the low-amplitude field error from 2.69% with Euclidean POD to
-2.22%, and lowers the high-amplitude flux and cycle-loss errors. The two
-tangent metrics make only small additional changes. At rank six the
-Euclidean and conductivity-mass bases give slightly smaller high-amplitude
-field and flux errors, while K0 gives smaller cycle-loss and static
-errors. Choose the metric and rank against the holdout observable that
-matters for the application.
+Each row compares all 15 ranks. A win means strictly smaller error.
+The ratio divides the K0 error by the Euclidean error.
 
-At full snapshot rank, every basis describes the same trial space and
-therefore the same minimizers. At reduced rank the metric changes the
-trial space and its approximation errors. The convexity and dissipation
-argument follows from restricting the nonlinear energy and applying the
-same time step and port work, for every trial space measured here.
+| Holdout observable | K0 wins / 15 | K0 / Euclidean error range |
+| --- | ---: | ---: |
+| Static field | 10 | 0.273–2.27 |
+| Static flux | 10 | 0.0743–5.15 |
+| Amplitude 0.3 field | 10 | 0.437–1.12 |
+| Amplitude 0.3 flux | 11 | 0.116–1.4 |
+| Amplitude 0.3 cycle loss | 10 | 0.118–2.44 |
+| Amplitude 0.3 odd-step field | 10 | 0.438–1.12 |
+| Amplitude 0.3 odd-step flux | 11 | 0.114–1.39 |
+| Amplitude 20 field | 9 | 0.88–1.12 |
+| Amplitude 20 flux | 9 | 0.658–1.32 |
+| Amplitude 20 cycle loss | 11 | 0.345–1.65 |
+| Amplitude 20 odd-step field | 10 | 0.787–1.05 |
+| Amplitude 20 odd-step flux | 9 | 0.809–1.23 |
+
+The field norm is the K0 norm expressed in field coordinates because
+the unsaturated reluctivity is one and the element widths are uniform.
+That norm favors the objective targeted by K0 POD. The surface-flux
+and cycle-loss errors use scalar outputs independent of the POD metric.
+
+The fixed and mean tangent metrics generally track K0. Across the
+observables and ranks above, their error ratios against K0 range from
+0.975 to 1.04 and
+0.524 to 1.89, respectively.
+Using a 0.1% relative difference as a three-digit agreement check,
+136 of 180 fixed-tangent errors
+and 65 of 180 mean-tangent errors meet that check.
+The metrics give broadly similar errors at most ranks, with some
+observable-specific differences. K0 is a reasonable state-independent
+default for this slab.
+
+At full snapshot rank each basis describes the same trial space and
+gives the same minimizers. At reduced rank the metric determines which
+directions the basis retains. For an exact backward Euler minimizer
+of the restricted convex energy, the discrete balance inequality holds
+by construction. Its signed residual checks the numerical solve and
+cannot rank the POD metrics.
 
 ## Reproduce
 
-From the repository root, run Wolfram Language and then compare one
-reduced step with the independent NumPy/SciPy assembly and solve.
+From the repository root, run Wolfram Language and then compare a six-step
+rank-three transient with the independent NumPy/SciPy assembly and solve.
 
 ```sh
 wolframscript -file research/energy_pod_nonlinear_inner_product/study.wls research/energy_pod_nonlinear_inner_product/results.json

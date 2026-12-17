@@ -41,7 +41,7 @@ solve[v_, old_, drive_, shift_] := Module[
 ];
 
 zero = ConstantArray[0.,n]; full = N[IdentityMatrix[n]];
-trajectory[v_, amplitude_] := Module[{old = zero, out, loss, violation,
+trajectory[v_, amplitude_, count_:Automatic] := Module[{old = zero, out, loss, violation,
   drive, delta, rows, states},
   rows = Table[
     drive = amplitude Sin[2 Pi j/steps];
@@ -51,10 +51,10 @@ trajectory[v_, amplitude_] := Module[{old = zero, out, loss, violation,
     violation = energy[g.out[[1]]] - energy[g.old] + loss - drive port.delta;
     old = out[[1]];
     Append[out, {loss, violation}],
-    {j,2 steps}];
+    {j,If[count === Automatic, 2 steps, count]}];
   states = rows[[All,1]];
-  {states, rows[[All,2;;4]], Total[rows[[-steps;;,5,1]]],
-   Max[0., Max[rows[[All,5,2]]]]}
+  {states, rows[[All,2;;4]], Total[Take[rows[[All,5,1]], -Min[Length[rows],steps]]],
+   Max[rows[[All,5,2]]], rows[[All,5,2]]}
 ];
 static[v_, drives_] := solve[v,zero,#,0.] & /@ drives;
 
@@ -98,7 +98,7 @@ measure[run_, ref_] := <|
   "odd_step_port_relative"->relative[run[[1,1;; ;;2]].port,ref[[1,1;; ;;2]].port],
   "cycle_loss"->run[[3]], "reference_cycle_loss"->ref[[3]],
   "loss_relative"->Abs[run[[3]]/ref[[3]]-1],
-  "max_balance_violation"->run[[4]],
+  "max_balance_residual"->run[[4]],
   "max_newton_updates"->Max[run[[2,All,1]]],
   "mean_newton_updates"->Mean[N[run[[2,All,1]]]],
   "min_hessian_eigenvalue"->Min[run[[2,All,2]]],
@@ -129,29 +129,38 @@ results = Association[KeyValueMap[Function[{name,metric}, Module[
     "all_modes_static_state_relative"->relative[static[v,staticTest][[All,1]],baselineStatic]|>
 ]],metrics]];
 
-(* One deliberately nonconvex surrogate: subtract gamma ||q||^2/2 from stored energy. *)
+(* Both controls start at zero and take the same six load steps. *)
 checkBasis = basis[k0][[All,1;;3]];
-check = solve[checkBasis,zero,holdout[[2]] Sin[2 Pi/steps],sigma/dt];
-checkD = g.checkBasis;
-checkHessian = symmetric[materialHessian[checkD,g.check[[1]]] +
-  sigma/dt Transpose[checkBasis].mass.checkBasis];
-gamma = 2 Max[Eigenvalues[checkHessian]];
-checkQ = Transpose[checkBasis].check[[1]];
-mutationShift = N[{0.001,0,0}];
-mutatedStorage[q_] := energy[checkD.q] - gamma q.q/2;
-mutatedGradient = dx h[checkD.checkQ].checkD - gamma checkQ;
-supportGap = mutatedStorage[checkQ+mutationShift] - mutatedStorage[checkQ] -
-  mutatedGradient.mutationShift;
-record = <|"schema"->1,"elements"->n,"sigma"->sigma,"dt"->dt,
+drives = Table[Last[holdout] Sin[2 Pi j/steps], {j,6}];
+check = trajectory[checkBasis, Last[holdout], Length[drives]];
+checkMass = sigma/dt Transpose[checkBasis].mass.checkBasis;
+checkPort = port.checkBasis;
+(* Replace magnetic storage by a concave quadratic. Keep the step Hessian SPD. *)
+gamma = Min[Eigenvalues[symmetric[checkMass]]]/2;
+mutationMatrix = checkMass - gamma IdentityMatrix[3];
+qOld = ConstantArray[0.,3];
+mutation = Table[
+  rhs = checkMass.qOld + drive checkPort;
+  qNew = LinearSolve[mutationMatrix,rhs];
+  If[Norm[mutationMatrix.qNew-rhs]/Norm[rhs] > 10^-6, Exit[1]];
+  dq = qNew-qOld;
+  residual = -gamma (qNew.qNew-qOld.qOld)/2 + dq.checkMass.dq - drive checkPort.dq;
+  qOld = qNew;
+  {checkBasis.qNew,residual},
+  {drive,drives}];
+If[Max[mutation[[All,2]]] <= 0, Exit[1]];
+record = <|"schema"->2,"elements"->n,"sigma"->sigma,"dt"->dt,
   "steps_per_cycle"->steps,"training_amplitudes"->training,"holdout_amplitudes"->holdout,
   "holdout_reference_peak_b"->referencePeaks,
   "fixed_tangent_amplitude"->Last[training],"fixed_tangent_step"->fixedStep,
   "training_static_drives"->staticTrain,"holdout_static_drives"->staticTest,
   "snapshot_count"->Length[samples],"snapshot_rank"->rank,"singular_values"->singular,
   "metrics"->results,
-  "cross_check"-><|"basis"->checkBasis,"old"->zero,"state"->check[[1]],
-    "drive"->holdout[[2]] Sin[2 Pi/steps],"min_hessian_eigenvalue"->Min[Eigenvalues[checkHessian]],
-    "mutation_gamma"->gamma,
-    "mutation_shift"->mutationShift,"mutated_storage_support_gap"->supportGap,
-    "mutated_min_hessian_eigenvalue"->Min[Eigenvalues[checkHessian]]-gamma|>|>;
-If[Export[Last[$ScriptCommandLine],record,"RawJSON"] === $Failed, Exit[1]];
+  "cross_check"-><|"basis"->checkBasis,"drives"->drives,"states"->check[[1]],
+    "balance_residuals"->check[[5]], "mutation_gamma"->gamma,
+    "mutated_states"->mutation[[All,1]], "mutated_balance_residuals"->mutation[[All,2]]|>|>;
+json = ExportString[record,"RawJSON"];
+If[json === $Failed, Exit[1]];
+stream = OpenWrite[Last[$ScriptCommandLine], BinaryFormat->True];
+BinaryWrite[stream, ToCharacterCode[StringReplace[json, "\r\n"->"\n"],"UTF8"]];
+Close[stream];
