@@ -58,7 +58,7 @@ shiftedStudyCase[m_, b_, physicalWeight_, scale_, volume_] := Module[
     v - v.Transpose[u].u, Tolerance -> 0], Length[v]], {0, 1}]];
   compareShift[s0_] := Module[
     {k0 = id + s0 m, raw, rows, recurrence, fields, rank, cln, fullPOD, euclidean,
-     clnPencil, podPencil, baseline, fullMoments, ladder, podLadder, metric, gaps},
+     clnPencil, podPencil, baseline, fullMoments, conjugateMoments, ladder, podLadder, metric, gaps},
     raw = NestList[checkedSolve[k0, m.#] &, checkedSolve[k0, b], n - 1];
     rows = split[raw, s0];
     recurrence = shiftedFields[k0, m, b, n];
@@ -71,6 +71,7 @@ shiftedStudyCase[m_, b_, physicalWeight_, scale_, volume_] := Module[
     podPencil = shiftedProjection[fullPOD, m, b];
     baseline = portSweep[clnPencil];
     fullMoments = momentVector[{id, m, b}, s0];
+    conjugateMoments = Conjugate[fullMoments];
     ladder = shiftedLanczos[clnPencil, s0];
     podLadder = shiftedLanczos[podPencil, s0];
     metric[v_] := relative[portSweep[shiftedProjection[v, m, b]], baseline];
@@ -85,8 +86,10 @@ shiftedStudyCase[m_, b_, physicalWeight_, scale_, volume_] := Module[
       "cln_moment_defects" -> Abs[(momentVector[clnPencil, s0] - fullMoments)/fullMoments],
       "ladder_cln" -> Map[ReIm, ladder, {2}], "ladder_pod" -> Map[ReIm, podLadder, {2}],
       "ladder_element_errors" -> Abs[(podLadder - ladder)/ladder],
-      "field_ladder_element_errors" -> If[Im[s0] == 0,
-        Abs[(ladder - recurrence[[All, 2]])/recurrence[[All, 2]]], Null],
+      "field_ladder_element_errors" -> Abs[(Take[ladder, n] - recurrence[[All, 2]])/recurrence[[All, 2]]],
+      "conjugate_moment_defects" -> If[Im[s0] == 0, Null,
+        (Abs[(momentVector[#, Conjugate[s0]] - conjugateMoments)/conjugateMoments] &) /@
+          {clnPencil, podPencil}],
       "ladder_transfer_error" -> relative[(portValue[shiftedLadderG[ladder, # - s0], #] &) /@ points, baseline],
       "physical_s_substitution_error" -> relative[(portValue[shiftedLadderG[ladder, #], #] &) /@ points, baseline],
       "mutations" -> <|"drop_snapshot" -> metric[shiftedBasis[split[Most[raw], s0], Re[k0], Length[split[Most[raw], s0]]]],

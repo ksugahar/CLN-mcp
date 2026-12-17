@@ -235,8 +235,14 @@ def assert_shifted_equivalence(record):
             assert max(row["principal_angles_rad"]) < 1e-30
             assert row["transfer_error"] < 1e-30
             assert row["ladder_transfer_error"] < 1e-30
-            if row["shift"][1] == 0:
-                assert max(map(max, row["field_ladder_element_errors"])) < 1e-30
+            prefix_errors = row["field_ladder_element_errors"]
+            assert len(prefix_errors) == 3 and max(map(max, prefix_errors)) < 1e-30
+            if row["shift"][1]:
+                defects = row["conjugate_moment_defects"]
+                assert len(defects) == 2
+                assert all(len(values) == 6 and max(values) < 1e-30 for values in defects)
+            else:
+                assert row["conjugate_moment_defects"] is None
             assert max(max(pair) for pair in row["ladder_element_errors"]) < 1e-30
             for key in ("pod_moment_defects", "cln_moment_defects"):
                 assert len(row[key]) == 6 and max(row[key]) < 1e-30
@@ -250,7 +256,8 @@ def assert_shifted_equivalence(record):
         assert min(r["physical_s_substitution_error"] for r in rows[1:]) > 1e-4
 
 
-def test_shifted_equivalence_python():
+@pytest.mark.parametrize("row_index, shift", [(1, 1.), (3, 1j)])
+def test_shifted_equivalence_python(row_index, shift):
     np = pytest.importorskip("numpy")
     scipy = pytest.importorskip("scipy.linalg")
     record = load("shifted")
@@ -260,14 +267,16 @@ def test_shifted_equivalence_python():
     scale = mass.max()
     mass /= scale
     b = np.asarray(fixture["port"])
-    d = 1 + mass
+    d = 1 + shift*mass
     snapshots = np.column_stack([b/d * (mass/d)**j for j in range(3)])
     q, _ = scipy.qr(snapshots, mode="economic")
+    # Plain transpose gives the unsplit three-stage model at a complex shift.
+    k = q.T @ q
     m = q.T @ (mass[:, None] * q)
     port = q.T @ b
-    k0 = np.eye(3) + m
+    k0 = k + shift*m
     magnetic = scipy.solve(k0, port)
-    electric = np.zeros(3)
+    electric = np.zeros_like(magnetic)
     ladder = []
     for _ in range(3):
         l = magnetic @ k0 @ magnetic
@@ -275,14 +284,15 @@ def test_shifted_equivalence_python():
         r = 1/(electric @ m @ electric)
         ladder.append((l, r))
         magnetic -= r*scipy.solve(k0, m @ electric)
-    row = record["cylinder"]["rows"][1]
-    np.testing.assert_allclose(ladder, np.asarray(row["ladder_pod"])[:, :, 0], rtol=1e-10)
+    row = record["cylinder"]["rows"][row_index]
+    pairs = np.asarray(row["ladder_pod"])[:3]
+    np.testing.assert_allclose(ladder, pairs[:, :, 0] + 1j*pairs[:, :, 1], rtol=1e-10)
     point = 17j
     tail = ladder[-1][1]
     for j in (1, 0):
-        tail = ladder[j][1] + 1/(1/((point-1)*ladder[j+1][0]) + 1/tail)
-    reduced = port @ scipy.solve(np.eye(3) + point*m, port)
-    assert 1/(1/ladder[0][0] + (point-1)/tail) == pytest.approx(reduced, rel=1e-10)
+        tail = ladder[j][1] + 1/(1/((point-shift)*ladder[j+1][0]) + 1/tail)
+    reduced = port @ scipy.solve(k + point*m, port)
+    assert 1/(1/ladder[0][0] + (point-shift)/tail) == pytest.approx(reduced, rel=1e-10)
 
 
 @pytest.mark.skipif(shutil.which("wolframscript") is None, reason="WolframScript unavailable")

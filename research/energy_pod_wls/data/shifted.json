@@ -125,6 +125,7 @@
             6.461424520435754e-75
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 6.716571991648225e-60,
         "physical_s_substitution_error": 6.716571991648225e-60,
         "mutations": {
@@ -268,6 +269,7 @@
             2.164112953038043e-75
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 1.4024924732471324e-59,
         "physical_s_substitution_error": 0.7131331573223939,
         "mutations": {
@@ -411,6 +413,7 @@
             3.0680317053656763e-74
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 2.0238143391717553e-60,
         "physical_s_substitution_error": 0.449677977853198,
         "mutations": {
@@ -615,7 +618,38 @@
             2.4081337270971415e-68
           ]
         ],
-        "field_ladder_element_errors": null,
+        "field_ladder_element_errors": [
+          [
+            1.1905412340742829e-77,
+            9.467011726113056e-78
+          ],
+          [
+            3.8994220146504356e-76,
+            2.4499139844527767e-75
+          ],
+          [
+            1.8393580764661728e-73,
+            9.390808867872999e-73
+          ]
+        ],
+        "conjugate_moment_defects": [
+          [
+            1.1905412340742829e-77,
+            2.1173417746718187e-77,
+            0,
+            4.262582650460663e-77,
+            6.02545650878953e-77,
+            8.520589684638018e-77
+          ],
+          [
+            1.1905412340742829e-77,
+            2.1173417746718187e-77,
+            4.2679072213883e-77,
+            4.262582650460663e-77,
+            6.02545650878953e-77,
+            8.520589684638018e-77
+          ]
+        ],
         "ladder_transfer_error": 1.6475163037419793e-59,
         "physical_s_substitution_error": 0.8030398521118552,
         "mutations": {
@@ -764,6 +798,7 @@
             3.883407932041928e-59
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 0.0,
         "physical_s_substitution_error": 0.0,
         "mutations": {
@@ -907,6 +942,7 @@
             5.777451846495277e-61
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 0.0,
         "physical_s_substitution_error": 0.419188336439687,
         "mutations": {
@@ -1050,6 +1086,7 @@
             7.264755094860827e-61
           ]
         ],
+        "conjugate_moment_defects": null,
         "ladder_transfer_error": 0.0,
         "physical_s_substitution_error": 0.2938055458326716,
         "mutations": {
@@ -1254,7 +1291,38 @@
             0
           ]
         ],
-        "field_ladder_element_errors": null,
+        "field_ladder_element_errors": [
+          [
+            0,
+            1.5361296151880913e-75
+          ],
+          [
+            1.0398955448621688e-73,
+            1.893059750999771e-61
+          ],
+          [
+            2.3115729715377044e-61,
+            7.957847337791406e-62
+          ]
+        ],
+        "conjugate_moment_defects": [
+          [
+            0,
+            0,
+            0,
+            3.591891677749985e-67,
+            1.4144227342884807e-67,
+            3.5700253345681617e-68
+          ],
+          [
+            0,
+            0,
+            0,
+            3.591891677749985e-67,
+            1.4144227342884807e-67,
+            3.5700253345681617e-68
+          ]
+        ],
         "ladder_transfer_error": 0.0,
         "physical_s_substitution_error": 0.3655752160710808,
         "mutations": {
