@@ -12,7 +12,12 @@ RECORD = Path(__file__).resolve().parents[1] / "research/cln_drum_timbre/results
 def check_spectrum(row, times):
     lam = np.asarray(row["lambda"])
     weights = np.asarray(row["g"])
-    assert len(lam) == len(weights) >= 30
+    if "dofs" in row:
+        requested = 160 if row["n"] == 12 else 100
+        assert len(lam) == min(requested, row["dofs"] - 2)
+    else:
+        assert len(lam) >= 30
+    assert len(lam) == len(weights)
     assert np.all(lam > 0) and np.all(np.diff(lam) >= 0)
     assert np.all(weights >= 0) and weights.sum() <= row["area"] + 1e-10
     np.testing.assert_allclose(np.exp(-np.outer(times, lam)) @ weights, row["heat"],
