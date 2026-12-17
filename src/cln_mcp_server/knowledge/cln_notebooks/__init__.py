@@ -8,7 +8,7 @@ and writes its results as JSON.
 
 Available scripts:
   - CLN_2D.py            : 2D cross-section reference, scalar A_z formulation
-  - A_direct_production.py : 3D, A formulation with H1 gauge correction
+  - A_ams_production.py : 3D, A formulation with H1 gauge correction
 
 Pointers (superseded here; maintained in the public CLN-mcp repository as
 validation/cln3d/*.py with docs/06_3d_round_wire.ipynb):
@@ -26,7 +26,7 @@ NOTEBOOK_FILES = {
     "T_Omega": "CLN_T_Omega.py",
     "APhi": "CLN_APhi.py",
     "2D": "CLN_2D.py",
-    "production": "A_direct_production.py",
+    "production": "A_ams_production.py",
 }
 
 

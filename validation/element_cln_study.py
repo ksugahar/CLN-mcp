@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def hashes():
     names = ['validation/element_cln_study.py', 'validation/cln3d/element_recovery.py',
-             'validation/cln3d/CLN_AT.py', 'validation/cln3d/_direct.py',
+             'validation/cln3d/CLN_AT.py', 'src/cln/_field_solve.py',
              'validation/cln3d/wire_pencils.py', 'validation/formulation_ranking.py']
     return {n:hashlib.sha256((ROOT/n).read_text(encoding='utf-8-sig').encode()).hexdigest() for n in names}
 

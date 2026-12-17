@@ -8,14 +8,15 @@ import numpy as np
 
 from general_shape import Model, recursion, SIGMA, source_identity
 from general_shape_t import CurrentModel, run_current
-from _direct import solve_field, gradient_kernel
+from cln._field_solve import solve_field, gradient_kernel
 
 
 def identities():
     out=source_identity()
-    for name in ["general_shape_checks.py","_direct.py"]:
-        path=Path(__file__).with_name(name)
-        out["validation/cln3d/"+name]=hashlib.sha256(path.read_text(encoding="utf-8-sig").encode()).hexdigest()
+    root = Path(__file__).resolve().parents[2]
+    for path in (Path(__file__), root / "src/cln/_field_solve.py"):
+        source = path.read_text(encoding="utf-8-sig")
+        out[path.resolve().relative_to(root).as_posix()] = hashlib.sha256(source.encode()).hexdigest()
     return out
 
 
@@ -45,13 +46,13 @@ def main():
     form+=SIGMA*ng.grad(p)*ng.grad(q)*model.dx;form.Assemble()
     gf=ng.GridFunction(model.vp);gf.Set(1,definedon=model.mesh.Boundaries("in"))
     rhs=gf.vec.CreateVector();rhs.data=-form.mat*gf.vec
-    solved,scalar_info=solve_field(form,rhs,model.vp,gf=gf,tol=1e-10,label="notched DC phi")
+    solved,scalar_info=solve_field(form,rhs,model.vp,gf=gf,solver="direct",tol=1e-10,label="notched DC phi")
     difference=ng.grad(solved)-ng.grad(model.phi0)
     dc_defect=float(np.sqrt(ng.Integrate(SIGMA*difference*difference*model.dx,model.mesh)/model.G0))
     lf=ng.LinearForm(model.va)
     lf+=SIGMA*model.e0*model.va.TestFunction()*model.dx;lf.Assemble()
     agf,vector_info=solve_field(model.Kform,lf,model.va,
-                              kernel=gradient_kernel(model.va,model.Kform.mat),tol=1e-10,
+                              kernel=gradient_kernel(model.va,model.Kform.mat),solver="direct",tol=1e-10,
                               label="notched DC A")
     initial=np.zeros(1+model.na+model.np);initial[0]=1
     aa=model.magnetic(initial)

@@ -2,10 +2,7 @@
 import argparse
 import math
 
-try:
-    from ._direct import gradient_kernel, solve_field, print_solve, rel_err, write_json
-except ImportError:  # run as a script
-    from _direct import gradient_kernel, solve_field, print_solve, rel_err, write_json
+from cln._field_solve import gradient_kernel, solve_field, print_solve, rel_err, write_json
 
 R_DISC = 1.0
 H_DISC = 0.2
@@ -72,7 +69,7 @@ def run(maxh=0.1, order=1, stages=10, curve=5, solver="ams"):
         if ker is None:
             ker = gradient_kernel(fes, a.mat)
         gfA, info = solve_field(a, f, fes, kernel=ker, tol=FIELD_TOL, solver=solver,
-                               rotate_coordinates=True,
+                               rotate_coordinates=True, kernel_fraction_bound=1e-4,
                                   label=f"A stage {nStage + 1}")
         print_solve(info)
         solves.append(info)
@@ -107,7 +104,7 @@ def run(maxh=0.1, order=1, stages=10, curve=5, solver="ams"):
         J = J - sigma * Apotential / L
 
     return {
-        "script": "A_direct_production",
+        "script": "A_ams_production",
         "formulation": "A with H1 gauge correction",
         "params": {"maxh": maxh, "order": order, "stages": stages, "curve": curve,
                    "field_tol": FIELD_TOL,
@@ -137,7 +134,7 @@ def main(argv=None):
     if args.quick:
         args.maxh = 0.2
     data = run(args.maxh, args.order, args.stages, args.curve, args.solver)
-    write_json(args.output or f"A_direct_order{args.order}.json", data)
+    write_json(args.output or f"A_ams_order{args.order}.json", data)
 
 
 if __name__ == "__main__":

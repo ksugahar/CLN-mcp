@@ -21,7 +21,7 @@ def oracle():
 
 
 def hashes():
-    paths=[Path(__file__),*(ROOT/'validation/cln3d'/n for n in ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_direct.py'])]
+    paths=[Path(__file__),*(ROOT/'validation/cln3d'/n for n in ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py']), ROOT/'src/cln/_field_solve.py', ROOT/'src/cln/_ams.py']
     return {str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_text(encoding='utf-8-sig').encode()).hexdigest() for p in paths}
 
 

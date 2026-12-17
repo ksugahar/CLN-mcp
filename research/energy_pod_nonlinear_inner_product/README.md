@@ -125,7 +125,8 @@ With all snapshot modes retained, the largest relative state difference
 from the common snapshot-span solve was 8.57e-16 in the static
 sweep and 4.25e-15 in the transients.
 Across the six steps the concave-storage control gave a maximum positive
-balance residual of 4.73e+03.
+balance residual of 4.73e+03. The magnitude of this positive residual reflects
+the control’s unstable growth, and its sign is the result.
 
 ## Interpretation
 

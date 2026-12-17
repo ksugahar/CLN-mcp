@@ -497,7 +497,7 @@ def get_cln_3d_notebook(name: str = "list") -> str:
             "T_Omega"    - CLN_T_Omega.py (T-Ω formulation)
             "APhi"       - CLN_APhi.py (A-Φ formulation)
             "2D"         - CLN_2D.py (2D scalar reference)
-            "production" - A_direct_production.py (A with compact AMS and compact AMG)
+            "production" - A_ams_production.py (A with compact AMS and compact AMG)
 
     Returns:
         Python script content (or list of available scripts).

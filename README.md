@@ -129,7 +129,7 @@ See [solver selection](docs/positive_shift_backend_proposal.md),
 
 ## Reproduce
 
-Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. The 3D circular-wire scripts use the Radia compact AMS and AMG preconditioners.
+Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. Install the solver extra with `pip install '.[solver]'` in a fresh environment. Radia 5.6.0 supplies the Netgen and NGSolve forks and the compact AMS and AMG preconditioners.
 
 ```text
 wolframscript -file mathematica/derive_type1_same_circuit.wls type1_results.json

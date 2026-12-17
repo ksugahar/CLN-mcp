@@ -9,7 +9,7 @@ import ngsolve as ng
 import scipy.sparse as sp
 from scipy.sparse.linalg import LinearOperator, cg
 
-from ._direct import gradient_kernel
+from cln._field_solve import gradient_kernel
 
 
 def csr(form):

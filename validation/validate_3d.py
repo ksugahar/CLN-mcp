@@ -20,10 +20,10 @@ def coefficients(d):
 
 
 def source_hashes():
-    root=Path(__file__).parent
+    root=Path(__file__).resolve().parents[1]
     return {str(p.relative_to(root)).replace('\\','/'):hashlib.sha256(p.read_text(encoding='utf-8-sig').encode('utf-8')).hexdigest()
-             for p in [root/'validate_3d.py',*(root/'cln3d'/name for name in
-                       ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_direct.py'])]}
+             for p in [root/'validation/validate_3d.py',*(root/'validation/cln3d'/name for name in
+                       ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py']), root/'src/cln/_field_solve.py', root/'src/cln/_ams.py']}
 
 
 def validate():

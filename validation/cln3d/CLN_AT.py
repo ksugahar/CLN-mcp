@@ -19,10 +19,7 @@ See docs/06_3d_round_wire.ipynb for convergence and limitations.
 import argparse
 import math
 
-try:
-    from ._direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
-except ImportError:  # run as a script
-    from _direct import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
+from cln._field_solve import gradient_kernel, solve_field, print_solve, rel_err, write_json, sample_fields
 
 # geometry and material (original values)
 R_WIRE = 0.01      # radius r

@@ -2,14 +2,18 @@
 
 import math
 
-from ngsolve import GridFunction, Projector, TaskManager
+from ngsolve import Projector, TaskManager
 from ngsolve.krylovspace import CGSolver
 
 
-def compact_amg(matrix, free):
-    from radia.sparsesolv_ngsolve import CompactAMGPreconditioner
+def _radia_ams():
+    from radia import sparsesolv_ngsolve
 
-    return CompactAMGPreconditioner(matrix, freedofs=free)
+    return sparsesolv_ngsolve
+
+
+def compact_amg(matrix, free):
+    return _radia_ams().CompactAMGPreconditioner(matrix, freedofs=free)
 
 
 def checked_cg(matrix, preconditioner, rhs, free, tolerance, maxiter, label):
@@ -48,26 +52,6 @@ def checked_cg(matrix, preconditioner, rhs, free, tolerance, maxiter, label):
         raise failure
     return solution, iterations, residual, history
 
-def solve_h1(a, f, fes, tol=1e-10, gf=None, label=""):
-    """Solve a scalar correction with compact AMG and preserve boundary data."""
-    if not math.isfinite(tol) or tol <= 0:
-        raise ValueError("tol must be finite and positive")
-    rhs = f.vec if hasattr(f, "vec") else f
-    free = fes.FreeDofs()
-    bound = min(1e-6, 1e3 * tol)
-    x, iterations, residual, history = checked_cg(
-        a.mat, compact_amg(a.mat, free), rhs, free, min(tol, bound), 10000, label
-    )
-    if gf is None:
-        gf = GridFunction(fes)
-    mask = list(free)
-    gf.vec.FV().NumPy()[mask] = x.FV().NumPy()[mask]
-    return gf, {
-        "label": label, "solver": "CG + compact AMG", "ndof_free": sum(mask),
-        "iterations": iterations, "solver_residual": residual, "converged": True,
-        "explicit_residual": residual, "residual_bound": bound, "residual_history": history,
-    }
-
 def compact_ams(matrix, fes, free, *, beta_zero, kernel=None, rotate_coordinates=False):
     """Embed lowest-order compact AMS and smooth the remaining HCurl modes."""
     import numpy as np
@@ -75,7 +59,6 @@ def compact_ams(matrix, fes, free, *, beta_zero, kernel=None, rotate_coordinates
     from scipy.sparse.linalg import factorized
     from ngsolve import BaseMatrix, HCurl, IntRange
     from ngsolve.la import DiagonalMatrix, Embedding, SparseMatrixdouble
-    from radia.sparsesolv_ngsolve import CompactAMSPreconditioner
 
     mesh = fes.mesh
     low = HCurl(mesh, order=1, nograds=True)
@@ -105,7 +88,7 @@ def compact_ams(matrix, fes, free, *, beta_zero, kernel=None, rotate_coordinates
         frame, _ = np.linalg.qr([[1., 2., 3.], [2., -1., 2.], [3., 1., -2.]])
         coordinates = coordinates @ frame
     x, y, z = (coordinates[:, i].tolist() for i in range(3))
-    ams = CompactAMSPreconditioner(coarse, gradient, low_free, x, y, z, beta_zero=beta_zero)
+    ams = _radia_ams().CompactAMSPreconditioner(coarse, gradient, low_free, x, y, z, beta_zero=beta_zero)
     embedding = Embedding(fes.ndof, IntRange(0, nedges))
     diagonal = operator.diagonal()
     inverse_diagonal = matrix.CreateColVector()
@@ -125,6 +108,14 @@ def compact_ams(matrix, fes, free, *, beta_zero, kernel=None, rotate_coordinates
     if not kernel.shape[1]:
         return preconditioner
     gram = (kernel.T @ kernel).tocsc()
+    from scipy.sparse.linalg import norm
+    free_operator = operator[free_mask][:, free_mask]
+    scale = norm(free_operator) * norm(kernel)
+    defect = norm(free_operator @ kernel) / scale if scale else 0.0
+    if not math.isfinite(defect) or defect > 1e-10:
+        raise RuntimeError(f"Invalid gradient kernel: relative operator defect {defect:.3e}")
+    # A constant potential can make G.T @ G singular. The relative diagonal
+    # perturbation stabilizes this projection only, leaving the field operator intact.
     solve_gram = factorized(gram + 1e-14 * max(gram.diagonal()) * sp.eye(gram.shape[0], format="csc"))
 
     def project(vector):

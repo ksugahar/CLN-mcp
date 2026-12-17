@@ -34,10 +34,7 @@ import argparse
 
 import math
 
-try:
-    from ._direct import solve_field, print_solve, rel_err, write_json
-except ImportError:  # run as a script
-    from _direct import solve_field, print_solve, rel_err, write_json
+from cln._field_solve import solve_field, print_solve, rel_err, write_json
 
 R_WIRE = 0.01
 SIGMA = 1e6

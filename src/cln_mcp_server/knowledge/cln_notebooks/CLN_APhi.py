@@ -3,7 +3,7 @@
 This development copy was superseded and is intentionally not executable.
 The maintained implementation is validation/cln3d/CLN_APhi.py in the public CLN-mcp
 repository (https://github.com/ksugahar/CLN-mcp), together with its shared
-solver helper validation/cln3d/_direct.py, the six-case check
+solver helper src/cln/_field_solve.py, the six-case check
 validation/validate_3d.py and the notebook docs/06_3d_round_wire.ipynb.
 
 Why the public version: it pairs each vector space with a scalar space of

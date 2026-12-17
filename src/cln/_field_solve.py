@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 RESIDUAL_BOUND_FACTOR = 1e3
-KERNEL_FRACTION_BOUND = 1e-4
+KERNEL_FRACTION_BOUND = 1e-8
 
 
 def _free_mask(freedofs, ndof):
@@ -83,19 +83,26 @@ def _project_out(b, G):
 
 def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
                  residual_bound=None, kernel_fraction_bound=KERNEL_FRACTION_BOUND,
-                 label="", gauge_weight=1.0, solver="ams", rotate_coordinates=False):
+                 label="", gauge_weight=1.0, solver="ams", rotate_coordinates=False, shift=0.0):
     """Solve on free dofs, preserving any boundary lifting in gf.
 
     For a supplied gradient kernel, bound the removed load component and check
     the residual against the original matrix and projected load.
+    rotate_coordinates rotates the auxiliary basis for extruded prism meshes.
     """
     from ngsolve import GridFunction
-    from cln._ams import checked_cg, compact_ams, solve_h1
+    from ._ams import checked_cg, compact_amg, compact_ams
 
+    if not math.isfinite(tol) or tol <= 0:
+        raise ValueError("tol must be finite and positive")
     if solver not in ("ams", "direct"):
         raise ValueError("solver must be 'ams' or 'direct'")
-    if kernel is None and solver == "ams":
-        return solve_h1(a, f, fes, tol=tol, gf=gf, label=label)
+    hcurl = fes.type == "hcurlho"
+    if not hcurl and fes.type != "h1ho":
+        raise ValueError(f"Unsupported space for field solve: {fes.type}")
+    beta_zero = hcurl and shift == 0.0
+    if beta_zero and kernel is None:
+        kernel = gradient_kernel(fes, a.mat)
     rhs = f.vec if hasattr(f, "vec") else f
     if residual_bound is None:
         residual_bound = min(RESIDUAL_BOUND_FACTOR * tol, 1e-6)
@@ -109,7 +116,7 @@ def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
     b_orig = rhs.FV().NumPy()[free].copy()
     b = b_orig
     kernel_fraction = None
-    if kernel is not None:
+    if beta_zero and kernel is not None:
         G, kfree = kernel
         b = _project_out(b_orig, G[free][:, kfree])
         nb = float(np.linalg.norm(b_orig))
@@ -118,7 +125,7 @@ def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
     solve_mat = a.mat
     gauge_null_defect = None
     gauge_scale = None
-    if kernel is not None:
+    if beta_zero and kernel is not None:
         if not math.isfinite(gauge_weight) or gauge_weight <= 0:
             raise ValueError("gauge_weight must be finite and positive")
         import scipy.sparse as sp
@@ -147,9 +154,16 @@ def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
     iterations = 0
     history = []
     u = rhs.CreateVector()
+    backend = "sparsecholesky"
+    if solver == "ams":
+        backend = "CG + compact AMS" if hcurl else "CG + compact AMG"
     if bnorm and solver == "ams":
-        pre = compact_ams(solve_mat, fes, freedofs, beta_zero=True, kernel=G[:, kfree],
-                          rotate_coordinates=rotate_coordinates)
+        if hcurl:
+            pre = compact_ams(solve_mat, fes, freedofs, beta_zero=beta_zero,
+                              kernel=G[:, kfree] if beta_zero else None,
+                              rotate_coordinates=rotate_coordinates)
+        else:
+            pre = compact_amg(solve_mat, freedofs)
         u, iterations, _, history = checked_cg(
             a.mat, pre, rs, freedofs, min(tol, residual_bound), 10000, label
         )
@@ -163,7 +177,7 @@ def solve_field(a, f, fes, tol=1e-10, gf=None, kernel=None,
     true_res = explicit_residual(a.mat, u, rs, free)
     info = {
         "label": label,
-        "solver": "CG + compact AMS" if solver == "ams" else "sparsecholesky",
+        "solver": backend,
         "gauge_null_defect": gauge_null_defect,
         "gauge_scale": gauge_scale,
         "ndof_free": int(free.sum()),

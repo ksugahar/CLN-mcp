@@ -28,7 +28,7 @@ MODULES = [CLN_APhi, CLN_T_Omega, CLN_AT]
 
 def hashes():
     paths = [Path(__file__), *(ROOT/'validation/cln3d'/name for name in
-             ['CLN_APhi.py', 'CLN_T_Omega.py', 'CLN_AT.py', '_direct.py'])]
+             ['CLN_APhi.py', 'CLN_T_Omega.py', 'CLN_AT.py']), ROOT/'src/cln/_field_solve.py', ROOT/'src/cln/_ams.py']
     return {p.relative_to(ROOT).as_posix(): hashlib.sha256(
             p.read_text(encoding='utf-8-sig').encode()).hexdigest() for p in paths}
 
