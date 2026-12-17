@@ -102,3 +102,5 @@ Portable saved-evidence checks:
 
     python validation/validate_compatible_recovery.py
     python validation/validate_notebooks.py
+
+The ICCG measurements above were recorded before that backend was removed.

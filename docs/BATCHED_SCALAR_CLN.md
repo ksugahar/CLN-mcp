@@ -76,3 +76,5 @@ material, cohomology, shifted recursions and nonlinear problems are not
 validated by these measurements. See [the scalar equations and boundaries](SCALAR_CLN.md).
 
 The native cProfile records do not cover the entire recovery wall time. Notebook 22 reports their captured self-time sum alongside wall time. They are partial call diagnostics; phase attribution and speedup use explicit wall clocks and the complete matched runs.
+
+The ICCG measurements above were recorded before that backend was removed.

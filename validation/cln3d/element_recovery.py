@@ -10,7 +10,7 @@ import ngsolve as ng
 import numpy as np
 import scipy.sparse as sp
 
-from ._iccg import _project_out, gradient_kernel
+from ._direct import _project_out, gradient_kernel
 from .wire_pencils import factor
 
 

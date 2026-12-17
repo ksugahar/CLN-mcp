@@ -165,3 +165,5 @@ The repository publishes only the specifically requested CUDA MEX source in
 `validation/cln3d/mexcuda/colored_projection.cu`. Compiled MEX files and build
 logs stay outside public source. The format lint exception is restricted to
 that path; it does not permit arbitrary native sources or binaries.
+
+The ICCG measurements above were recorded before that backend was removed.

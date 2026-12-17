@@ -58,14 +58,8 @@ models require their own nullspace and boundary analysis.
 
 Every primal solve checks `||P(b-A*x)||/||P*b||` on free DOFs after the final
 update. `solve_diagnostics` records this value and the actual backend.
-If a zero-shift ICCG result fails the requested original-system tolerance,
-the implementation raises instead of returning CLN elements. It never
-switches automatically to direct refinement. Select `solver="direct"`
-explicitly to use regularized direct refinement, which still targets the
-original unregularized operator and must pass the same true-residual check.
-The inner ICCG tolerance is `min(tol*1e-2, 1e-12)`, preserving the historical
-`1e-12` target at the default outer `tol=1e-10`. Diagnostics record both targets;
-this requested margin does not replace measured convergence.
+At zero shift, regularized direct refinement targets the original
+unregularized operator. A residual above the requested tolerance raises.
 
 The previous implementation could return a resistance about 25 times the DC
 benchmark under deliberately inadequate refinement (`eps_rel=1e3`, `maxiter=1`).
@@ -119,12 +113,9 @@ objects. Treat returned fields and retained modes as read-only once used in a
 model. The ordinary solver already allocates a new work vector per stage; this
 protection also covers future scratch-buffer reuse and interactive callers.
 
-## Explicit positive-shift method selection
+## Positive-shift factorization
 
-For `s0 > 0`, callers must pass `solver="direct"`. The default or an explicit
-`solver="sparsesolv"` raises before mesh access and assembly. Direct means
-Cholesky of the positive-shift operator itself; zero-shift direct refinement
-and ICCG retain their existing definitions. Diagnostics record `requested_solver`
-separately from the actual `backend` (`sparsecholesky` for positive shift).
-No failure selects another method, and the original-system residual criterion
-is unchanged.
+For `s0 > 0`, sparse Cholesky factors the positive-shift operator itself.
+Diagnostics record `requested_solver` separately from the actual `backend`
+(`sparsecholesky` for positive shift). The residual criterion applies to both
+positive and zero shifts.

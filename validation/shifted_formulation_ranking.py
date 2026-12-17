@@ -49,7 +49,7 @@ def exact(z):
 
 def identities():
     paths=[Path(__file__),ROOT/'validation/formulation_ranking.py',
-           ROOT/'validation/cln3d/wire_pencils.py',ROOT/'validation/cln3d/_iccg.py',
+           ROOT/'validation/cln3d/wire_pencils.py',ROOT/'validation/cln3d/_direct.py',
            ROOT/'validation/cln3d/CLN_AT.py']
     return {p.relative_to(ROOT).as_posix():hashlib.sha256(p.read_text(encoding='utf-8-sig').encode()).hexdigest()
             for p in paths}

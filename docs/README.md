@@ -95,3 +95,5 @@ introduce the packaged entries. [Input-port geometry and polynomial families](sl
 explains slab sheet impedance, wire normalization and Legendre/Zernike modes.
 [Mathematica E–H/A/T self-check](round_wire_maxwell.md) covers the homogeneous round wire;
 its scope excludes general 3D FE and shifted-passivity certification.
+
+The ICCG measurements above were recorded before that backend was removed. To verify historical evidence against its original generator, use the source revision recorded with that evidence. The maintained round-wire and gauge scripts generate sparse Cholesky results.

@@ -41,18 +41,15 @@ class TOmegaCLN:
          'Dirichlet' (current drive, n x T = I/(2 pi a), I = 1 A)
     lateral : name of the lateral boundary
     order : FE order
-    solver : 'sparsesolv' (zero-shift ICCG, default) or 'direct'.
-             Positive s0 requires explicit 'direct' (unregularized sparse Cholesky).
-             At zero shift, 'direct' uses
-             Cholesky of a + eps m with refinement, eps = eps_rel/(mu sigma a^2).
-             ICCG never switches to direct refinement. An unconverged original-
-             system residual raises; choose solver='direct' explicitly to use
-             direct refinement. solve_diagnostics records the selected backend.
+    solver : 'direct' (NGSolve sparse Cholesky).
+             At zero shift, factor a + eps m and refine against a itself.
+             At positive shift, factor the original operator.
+             Each solve checks the original-system residual.
     integration_order : common quadrature order for solves and norms, default 2*order+6
     """
 
     def __init__(self, mesh, sigma, mu, radius, length, s0=0.0, bc="Neumann",
-                 lateral="conductorBND", order=3, solver="sparsesolv",
+                 lateral="conductorBND", order=3, solver="direct",
                  tol=1e-10, maxiter=20, eps_rel=1e-3, verbose=False, integration_order=None):
         if bc not in ("Neumann", "Dirichlet"):
             raise ValueError("bc must be 'Neumann' or 'Dirichlet'")
@@ -62,19 +59,16 @@ class TOmegaCLN:
                 raise ValueError(f"{label} must be finite and positive")
         if not math.isfinite(s0) or s0 < 0:
             raise ValueError("s0 must be real, finite and nonnegative")
-        if solver not in ("sparsesolv", "direct"):
-            raise ValueError("solver must be 'sparsesolv' or 'direct'")
-        if s0 > 0 and solver != "direct":
-            raise ValueError("s0 > 0 requires explicit solver='direct'; positive-shift sparsesolv is not supported")
+        if solver != "direct":
+            raise ValueError("solver must be 'direct'")
         for label, value in (("maxiter", maxiter), ("order", order)):
             if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
                 raise ValueError(f"{label} must be a positive integer")
         self.mesh, self.sigma, self.mu = mesh, sigma, mu
         self.radius, self.length = radius, length
         self.s0, self.bc, self.lateral, self.order = float(s0), bc, lateral, order
-        self.tol, self.maxiter, self.verbose = tol, maxiter, verbose
+        self.tol, self.maxiter, self.verbose = min(tol, 1e-6), maxiter, verbose
         self.eps_rel = eps_rel
-        self._iccg_tolerance = None
         self.iterations = []
         self.solve_diagnostics = []
         self._dx, self._ds, self.integration_order = electromagnetic_measures(order, integration_order)
@@ -90,18 +84,6 @@ class TOmegaCLN:
         self.solver = solver
         if self.s0 > 0:
             self._inv = self.a.mat.Inverse(self.fes.FreeDofs(), "sparsecholesky")
-        elif solver == "sparsesolv":
-            # radia-ngsolve SparseSolv: shifted ICCG on the singular (consistent) system
-            from radia.sparsesolv_ngsolve import SparseSolvSolver
-            # Keep a two-order margin to the outer true-residual target and
-            # preserve the historical 1e-12 inner target at default tol=1e-10.
-            self._iccg_tolerance = min(self.tol * 1e-2, 1e-12)
-            if self._iccg_tolerance <= 0:
-                raise ValueError("tol is too small for a positive ICCG working tolerance")
-            self._inv = SparseSolvSolver(self.a.mat, method="ICCG", freedofs=self.fes.FreeDofs(),
-                                         tol=self._iccg_tolerance, maxiter=3000, shift=1.0)
-            self._inv.auto_shift = True
-            self._inv.diagonal_scaling = True
         else:
             # a is singular on the (lowest-order) gradients. Factorize a + eps*m and use
             # iterative refinement on a itself: for a consistent rhs this converges to the
@@ -144,30 +126,23 @@ class TOmegaCLN:
         P = Projector(self.fes.FreeDofs(), True)
         res = r.CreateVector()
         r0 = max(r.Norm(), 1e-300)
-        iccg_iterations = self._inv.last_result.iterations if self.s0 == 0 and self.solver == "sparsesolv" else 0
         if self.s0 == 0:
-            for k in range(min(self.maxiter, 2) if self.solver == "sparsesolv" else self.maxiter):
+            for k in range(self.maxiter):
                 res.data = r - self.a.mat*x
                 res.data = P*res
                 rel = res.Norm()/r0
                 if rel < self.tol:
                     break
                 x.data += self._inv*res
-                if self.solver == "sparsesolv":
-                    iccg_iterations += self._inv.last_result.iterations
         # Check the actual final iterate, including after the last refinement.
-        # SparseSolv/direct operator application alone is not convergence proof.
         res.data = P*(r - self.a.mat*x)
         rel = res.Norm()/r0
         backend = "sparsecholesky" if self.s0 > 0 else self.solver
         self.solve_diagnostics.append({"relative_residual": rel, "tolerance": self.tol,
-                                       "iccg_tolerance": self._iccg_tolerance,
                                        "s0": self.s0, "requested_solver": self.solver, "backend": backend,
                                        "converged": math.isfinite(rel) and rel <= self.tol})
-        if self.s0 == 0 and self.solver == "direct":
+        if self.s0 == 0:
             self.iterations.append((k, rel))
-        elif self.s0 == 0:
-            self.iterations.append(iccg_iterations)
         if not math.isfinite(rel) or rel > self.tol:
             raise RuntimeError(f"CLN field solve did not converge: relative residual {rel:.3e} > {self.tol:.3e}")
         gf.vec.data += x

@@ -1,7 +1,7 @@
 """Three-dimensional round-conductor CLN: A-phi.
 
 Based on the student notebook by N. Tanimoto. Public reproduction uses
-NGSolve and the public Radia sparsesolv ICCG, with explicit gradient gauge
+NGSolve sparse Cholesky, with explicit gradient gauge
 handling and checked residuals. Boundary conditions are retained from the
 student formulation; scalar potentials use order+1 for gauge reconstruction.
 
@@ -20,17 +20,15 @@ import argparse
 import math
 
 try:
-    from ._iccg import gradient_kernel, solve_iccg, print_solve, rel_err, write_json, sample_fields
+    from ._direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
 except ImportError:  # run as a script
-    from _iccg import gradient_kernel, solve_iccg, print_solve, rel_err, write_json, sample_fields
+    from _direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
 
 # geometry and material (original values)
 R_WIRE = 0.01      # radius r
 H_WIRE = 0.01      # length h
 SIGMA = 1e6
 MU = 4 * math.pi * 1e-7
-SHIFT_PHI = 1.0    # ICCG acceleration of the original phi solves
-SHIFT_A = 1.1      # ICCG acceleration of the original A solves
 
 
 def make_mesh(maxh, curve):
@@ -47,7 +45,7 @@ def make_mesh(maxh, curve):
     return Mesh(geo.GenerateMesh(maxh=maxh)).Curve(curve)
 
 
-def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_intorder=4):
+def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     from ngsolve import (BilinearForm, GridFunction, H1, HCurl, Integrate,
                          LinearForm, curl, dx, grad)
 
@@ -69,7 +67,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
     phi, psi = fesPhi.TnT()
 
     Rn, Ln, R_th, L_th, R_all, solves = [], [], [], [], [], []
-    kw = dict(tol=tol, maxiter=maxiter)
+    kw = dict(tol=tol)
 
     # stage 0: phi = h on "in", 0 on "out" (Dirichlet lifting)
     a = BilinearForm(fesPhi)
@@ -81,8 +79,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
     f.Assemble()
     fr = f.vec.CreateVector()
     fr.data = f.vec - a.mat * gfPhi.vec
-    gfPhi, info = solve_iccg(a, fr, fesPhi, gf=gfPhi, shift=SHIFT_PHI,
-                             label="phi stage 0", **kw)
+    gfPhi, info = solve_direct(a, fr, fesPhi, gf=gfPhi, label="phi stage 0", **kw)
     print_solve(info)
     solves.append(info)
 
@@ -106,8 +103,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         f += N * (R * J) * dx
         a.Assemble()
         f.Assemble()
-        gfA, info = solve_iccg(a, f, fesA, kernel=gradient_kernel(fesA, a.mat), shift=SHIFT_A,
-                               label=f"A stage {nStage + 1}", **kw)
+        gfA, info = solve_direct(a, f, fesA, kernel=gradient_kernel(fesA, a.mat), label=f"A stage {nStage + 1}", **kw)
         print_solve(info)
         solves.append(info)
 
@@ -131,8 +127,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         f += sigma * grad(psi) * (-Apot / L) * dx
         a.Assemble()
         f.Assemble()
-        gfPhi, info = solve_iccg(a, f, fesPhi, shift=SHIFT_PHI,
-                                 label=f"phi stage {nStage + 1}", **kw)
+        gfPhi, info = solve_direct(a, f, fesPhi, label=f"phi stage {nStage + 1}", **kw)
         print_solve(info)
         solves.append(info)
 
@@ -151,8 +146,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         "script": "CLN_APhi",
         "formulation": "A-phi",
         "params": {"maxh": maxh, "order": order, "stages": stages, "curve": curve,
-                   "tol": tol, "maxiter": maxiter, "bonus_intorder": bonus_intorder,
-                   "shift_phi": SHIFT_PHI, "shift_A": SHIFT_A,
+                   "tol": tol, "bonus_intorder": bonus_intorder,
                    "r": r, "h": h, "sigma": sigma, "mu": mu},
         "mesh": {"nv": mesh.nv, "ne": mesh.ne, "ndof_A": fesA.ndof, "ndof_phi": fesPhi.ndof},
         "Rn": Rn, "Ln": Ln, "R_theory": R_th, "L_theory": L_th,
@@ -171,8 +165,7 @@ def main(argv=None):
     p.add_argument("--stages", type=int, default=1, help="number of CLN stages (default 1)")
     p.add_argument("--curve", type=int, default=3, help="geometry curving order (default 3)")
     p.add_argument("--bonus-intorder", type=int, default=4, help="extra volume/boundary quadrature order")
-    p.add_argument("--tol", type=float, default=1e-10, help="ICCG relative tolerance")
-    p.add_argument("--maxiter", type=int, default=10000, help="ICCG iteration limit")
+    p.add_argument("--tol", type=float, default=1e-10, help="relative tolerance used to bound the true residual")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 3e-3)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
@@ -180,7 +173,7 @@ def main(argv=None):
         args.maxh = 3e-3
     from ngsolve import TaskManager
     with TaskManager():
-        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.maxiter, args.bonus_intorder)
+        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder)
     write_json(args.output or f"Aphi_order{args.order}.json", data)
 
 

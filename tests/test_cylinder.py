@@ -19,7 +19,7 @@ def test_s0_zero_matches_exact_elements(mesh, bc, record_property):
     _record_solver(record_property, solver, R, L)
     assert all(d["converged"] and d["relative_residual"] <= solver.tol for d in solver.solve_diagnostics)
     for d in solver.solve_diagnostics:
-        assert d["requested_solver"] == "sparsesolv" and d["backend"] == "sparsesolv", d
+        assert d["requested_solver"] == "direct" and d["backend"] == "direct", d
     for n in range(5):
         v = R[n] if n % 2 == 0 else L[n]
         assert v == pytest.approx(wire_cln_s0_zero(n, A, SIG, MU), rel=5e-3), (bc, n)
@@ -48,7 +48,7 @@ def _record_solver(record_property, solver, resistance=None, inductance=None):
     """Machine-readable observations for an admitted qualification collector."""
     record_property("cln_solve", json.dumps({
         "s0": solver.s0, "bc": solver.bc, "solver": solver.solver,
-        "outer_tolerance": solver.tol, "inner_tolerance": solver._iccg_tolerance,
+        "outer_tolerance": solver.tol,
         "diagnostics": solver.solve_diagnostics, "iterations": solver.iterations,
         "residual_over_tol": [d["relative_residual"] / solver.tol for d in solver.solve_diagnostics],
         "R": resistance, "L": inductance}, allow_nan=False))
@@ -68,9 +68,9 @@ def test_explicit_direct_backend(mesh, record_property, s0):
 
 
 @pytest.mark.fe
-def test_iccg_unattainable_tolerance_raises(mesh, record_property):
+def test_direct_unattainable_tolerance_raises(mesh, record_property):
     """Guards: no coefficients after unattained true residual. Assumes: admitted FE."""
-    solver = TOmegaCLN(mesh, SIG, MU, A, H, solver="sparsesolv", tol=1e-30,
+    solver = TOmegaCLN(mesh, SIG, MU, A, H, solver="direct", tol=1e-30,
                        maxiter=1, order=2)
     with pytest.raises(RuntimeError, match="did not converge"):
         solver.run(nmax=0)
@@ -79,21 +79,19 @@ def test_iccg_unattainable_tolerance_raises(mesh, record_property):
 
 
 @pytest.mark.fe
-def test_bad_iccg_iterate_cannot_switch_backend(mesh, monkeypatch, record_property):
+def test_bad_direct_iterate_cannot_switch_backend(mesh, monkeypatch, record_property):
     """Guards: true-residual failure and no fallback. Assumes: FE fault injection."""
-    from types import SimpleNamespace
-    solver = TOmegaCLN(mesh, SIG, MU, A, H, solver="sparsesolv", maxiter=1, order=2)
+    solver = TOmegaCLN(mesh, SIG, MU, A, H, solver="direct", maxiter=1, order=2)
     class ZeroStep:
-        last_result = SimpleNamespace(iterations=0)
         def __mul__(self, rhs):
             value = rhs.CreateVector()
             value[:] = 0
             return value
     def forbidden_direct():
-        raise AssertionError("ICCG failure attempted an implicit direct solve")
+        raise AssertionError("Direct failure attempted a replacement factorization")
     solver._inv = ZeroStep()
     monkeypatch.setattr(solver, "_regularized_inverse", forbidden_direct)
     with pytest.raises(RuntimeError, match="did not converge"):
         solver.run(nmax=0)
     _record_solver(record_property, solver)
-    assert solver.solve_diagnostics[-1]["backend"] == "sparsesolv", solver.solve_diagnostics
+    assert solver.solve_diagnostics[-1]["backend"] == "direct", solver.solve_diagnostics

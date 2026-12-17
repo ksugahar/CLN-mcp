@@ -80,7 +80,7 @@ def run(output):
                 return construct
             with patch.object(CLN_VPhi,'ScalarPoisson',factory(scalar_class,'scalar')), \
                  patch.object(CLN_VPhi,'CompatibleSweep',factory(recovery_class,'recovery')), \
-                 patch.object(CLN_AT,'solve_iccg',side_effect=AssertionError('Global A-T fallback')), \
+                 patch.object(CLN_AT,'solve_direct',side_effect=AssertionError('Global A-T fallback')), \
                  patch.object(Condensed,'__init__',side_effect=AssertionError('Global vector fallback')):
                 record,_=CLN_VPhi.run(mesh,3,3,8)
             result['setup_profiles'].append(dict(route=recovery_class.__name__,construction=construction,record=record))

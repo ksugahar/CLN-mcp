@@ -1,4 +1,4 @@
-"""Coarse notched-conductor quadrature and public ICCG robustness checks."""
+"""Coarse notched-conductor quadrature and sparse Cholesky checks."""
 import argparse
 import hashlib
 import json
@@ -8,12 +8,12 @@ import numpy as np
 
 from general_shape import Model, recursion, SIGMA, source_identity
 from general_shape_t import CurrentModel, run_current
-from _iccg import solve_iccg, gradient_kernel
+from _direct import solve_direct, gradient_kernel
 
 
 def identities():
     out=source_identity()
-    for name in ["general_shape_checks.py","_iccg.py"]:
+    for name in ["general_shape_checks.py","_direct.py"]:
         path=Path(__file__).with_name(name)
         out["validation/cln3d/"+name]=hashlib.sha256(path.read_text(encoding="utf-8-sig").encode()).hexdigest()
     return out
@@ -40,19 +40,19 @@ def main():
         differences={name:[float(np.max(abs(b/a-1))) for a,b in zip(values[0][name],values[1][name])]
                      for name in values[0]}
         assert max(value for rows in differences.values() for value in rows)<1e-8
-        # Independent fixed-shift ICCG checks only; production uses explicit sparse LU.
+        # Independent sparse Cholesky checks only; production uses explicit sparse LU.
         p,q=model.vp.TnT()
         form=ng.BilinearForm(model.vp)
         form+=SIGMA*ng.grad(p)*ng.grad(q)*model.dx;form.Assemble()
         gf=ng.GridFunction(model.vp);gf.Set(1,definedon=model.mesh.Boundaries("in"))
         rhs=gf.vec.CreateVector();rhs.data=-form.mat*gf.vec
-        solved,scalar_info=solve_iccg(form,rhs,model.vp,gf=gf,shift=1.,tol=1e-10,label="notched DC phi")
+        solved,scalar_info=solve_direct(form,rhs,model.vp,gf=gf,tol=1e-10,label="notched DC phi")
         difference=ng.grad(solved)-ng.grad(model.phi0)
         dc_defect=float(np.sqrt(ng.Integrate(SIGMA*difference*difference*model.dx,model.mesh)/model.G0))
         lf=ng.LinearForm(model.va)
         lf+=SIGMA*model.e0*model.va.TestFunction()*model.dx;lf.Assemble()
-        agf,vector_info=solve_iccg(model.Kform,lf,model.va,
-                                  kernel=gradient_kernel(model.va,model.Kform.mat),shift=1.1,tol=1e-10,
+        agf,vector_info=solve_direct(model.Kform,lf,model.va,
+                                  kernel=gradient_kernel(model.va,model.Kform.mat),tol=1e-10,
                                   label="notched DC A")
         initial=np.zeros(1+model.na+model.np);initial[0]=1
         aa=model.magnetic(initial)
@@ -63,12 +63,12 @@ def main():
         assert max(dc_defect,magnetic_defect)<1e-8
     assert before==identities(),"Sources changed during robustness checks"
     out=dict(complete=True,source_sha256_lf=before,maxh=.006,order=1,seconds=time.perf_counter()-start,
-             scope="Coarse quadrature 6/8 and fixed-shift ICCG vs sparse LU only; no all-mesh ICCG claim",
+             scope="Coarse quadrature 6/8 and sparse Cholesky vs sparse LU only; no all-mesh claim",
              quadrature_element_relative_changes=differences,
-             iccg_phi=scalar_info,iccg_A=vector_info,
-             iccg_LU_dc_field_relative=dc_defect,iccg_LU_magnetic_field_relative=magnetic_defect)
+             cholesky_phi=scalar_info,cholesky_A=vector_info,
+             cholesky_LU_dc_field_relative=dc_defect,cholesky_LU_magnetic_field_relative=magnetic_defect)
     Path(args.output).write_text(json.dumps(out,indent=2)+"\n",encoding="utf-8")
-    print("PASS coarse quadrature and ICCG checks",differences,dc_defect,magnetic_defect)
+    print("PASS coarse quadrature and sparse Cholesky checks",differences,dc_defect,magnetic_defect)
 
 
 if __name__=="__main__":

@@ -16,8 +16,7 @@ Formulation
       (1/mu) grad A . grad v = v J,
     A_pot accumulates R A, B accumulates R grad A, L = int R J A_pot,
     J <- J - sigma A_pot / L,  R = 1 / int J^2/sigma, starting from E = 1.
-    Linear systems: NGSolve CG with a BDDC preconditioner (tol 1e-8, as in
-    the original); non-convergence raises RuntimeError.
+    Linear systems use NGSolve sparse Cholesky with a checked residual.
 
 How to run
     python CLN_2D.py                      # original settings (maxh 1e-3, 2 stages)
@@ -26,24 +25,23 @@ How to run
     Results are written as JSON (default 2D_order<order>.json).
 
 Dependencies
-    ngsolve, netgen (OCC geometry), numpy (no sparsesolv needed).
+    ngsolve, netgen (OCC geometry), numpy.
 
-Original notebook by N. Tanimoto; ported to the public Radia sparsesolv.
+Original notebook by N. Tanimoto; ported to NGSolve.
 """
 
 import argparse
 import math
 
 try:
-    from ._iccg import solve_cg, print_solve, rel_err, write_json
+    from ._direct import solve_direct, print_solve, rel_err, write_json
 except ImportError:  # run as a script
-    from _iccg import solve_cg, print_solve, rel_err, write_json
+    from _direct import solve_direct, print_solve, rel_err, write_json
 
 R_WIRE = 0.01
 SIGMA = 1e6
 MU = 4 * math.pi * 1e-7
-CG_TOL = 1e-8
-CG_MAXITER = 10000
+DIRECT_TOL = 1e-8
 
 
 def make_mesh(maxh, curve):
@@ -57,8 +55,8 @@ def make_mesh(maxh, curve):
 
 
 def run(maxh=1e-3, order=1, stages=2, curve=3):
-    from ngsolve import (BilinearForm, CoefficientFunction, GridFunction, H1,
-                         InnerProduct, Integrate, LinearForm, Preconditioner,
+    from ngsolve import (BilinearForm, CoefficientFunction, H1,
+                         InnerProduct, Integrate, LinearForm,
                          dx, grad)
 
     r, sigma, mu = R_WIRE, SIGMA, MU
@@ -86,14 +84,11 @@ def run(maxh=1e-3, order=1, stages=2, curve=3):
         # magnetostatic stage
         a = BilinearForm(fes)
         a += 1 / mu * grad(u) * grad(v) * dx(bonus_intorder=4)
-        Precon = Preconditioner(a, type="bddc")
         f = LinearForm(fes)
         f += v * J * dx(bonus_intorder=4)
-        gfA = GridFunction(fes)
         a.Assemble()
         f.Assemble()
-        info = solve_cg(a.mat, Precon.mat, f.vec, gfA.vec, fes.FreeDofs(),
-                        tol=CG_TOL, maxiter=CG_MAXITER, label=f"A stage {nStage + 1}")
+        gfA, info = solve_direct(a, f, fes, tol=DIRECT_TOL, label=f"A stage {nStage + 1}")
         print_solve(info)
         solves.append(info)
 
@@ -139,7 +134,7 @@ def run(maxh=1e-3, order=1, stages=2, curve=3):
         "script": "CLN_2D",
         "formulation": "2D A_z",
         "params": {"maxh": maxh, "order": order, "stages": stages, "curve": curve,
-                   "cg_tol": CG_TOL, "cg_maxiter": CG_MAXITER, "preconditioner": "bddc",
+                   "direct_tol": DIRECT_TOL,
                    "r": r, "sigma": sigma, "mu": mu},
         "mesh": {"nv": mesh.nv, "ne": mesh.ne, "ndof": fes.ndof},
         "Rn": Rn, "Ln": Ln, "R_theory": R_th, "L_theory": L_th,

@@ -20,17 +20,17 @@ def constructor():
     return scope['__init__']
 
 
-@pytest.mark.parametrize('options', [{}, {'solver': 'sparsesolv'}])
-def test_positive_shift_rejects_implicit_or_iccg_before_mesh(options):
-    """Guards: positive-shift rejection. Assumes: actual AST, no FE imports."""
+@pytest.mark.parametrize('s0', [0., 1.])
+def test_unsupported_backend_rejected_before_mesh(s0):
+    """Guards: unsupported backend rejection. Assumes: actual AST, no FE imports."""
     state = type('State', (), {})()
-    with pytest.raises(ValueError, match='requires explicit'):
-        constructor()(state, None, 1., 1., 1., 1., s0=1., **options)
+    with pytest.raises(ValueError, match='solver must be'):
+        constructor()(state, None, 1., 1., 1., 1., s0=s0, solver='unsupported')
     assert state.__dict__ == {}, state.__dict__
 
 
-@pytest.mark.parametrize('s0,solver', [(0., 'sparsesolv'), (0., 'direct'), (1., 'direct')])
-def test_admissible_methods_reach_fe_boundary(s0, solver):
+@pytest.mark.parametrize('s0', [0., 1.])
+def test_default_direct_reaches_fe_boundary(s0):
     """Guards: admissible methods remain reachable. Assumes: FE boundary sentinel."""
     with pytest.raises(AssertionError, match='FE helper reached'):
-        constructor()(type('State', (), {})(), None, 1., 1., 1., 1., s0=s0, solver=solver)
+        constructor()(type('State', (), {})(), None, 1., 1., 1., 1., s0=s0)

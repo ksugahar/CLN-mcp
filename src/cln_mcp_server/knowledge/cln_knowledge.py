@@ -95,7 +95,7 @@ For n = 0, 1, 2, ...:
     L_n = ∫_Ω μ H_n · H_n dx
 
 Each step is a STATIC FEM problem (no time dependence) → solvable
-fast with standard ICCG/PARDISO.
+fast with sparse direct solvers.
 
 ## The resulting Cauer circuit
 
@@ -311,7 +311,7 @@ combining PEEC-coil + CLN-workpiece can give the best of both.
   (src/cln/t_omega.py), ladder evaluation (src/cln/ladder.py) and
   SPICE / LTI export (src/cln/spice.py, src/cln/export.py)
 - Large H(curl) systems in the basis-field computation need an
-  HX/AMS-type or ICCG preconditioner
+  HX/AMS-type preconditioner
 """
 
 

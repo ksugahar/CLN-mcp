@@ -108,10 +108,8 @@ Maintains ∇·A = 0 to machine precision but adds H1 solve per stage.
 |---|---|
 | Direct sparse | Reference baseline |
 | NGSolve CG + local preconditioner | Standard Krylov |
-| ICCG (shifted incomplete Cholesky) | Robust for the semidefinite curl-curl |
-| accelerated ICCG | Acceleration-parameter tuning |
 
-Recommendation: A + ICCG with an inline gauge correction.
+Recommendation: A + sparse Cholesky with an inline gauge correction.
 
 ## Common Boilerplate
 
@@ -157,12 +155,12 @@ CLN_3D_NOTEBOOK_INDEX = """
 - T_Omega     : T-Ω with H1 confined to conductor
 - APhi        : A-Φ with HCurl + H1(conductor)
 - 2D          : 2D scalar reference for validation
-- production  : A + ICCG with inline gauge correction
+- production  : A + sparse Cholesky with inline gauge correction
 
 Variants worth reproducing when testing a new implementation:
 penalty stabilization (single stage), explicit Coulomb gauge (4 stages),
 gauge-fix diagnostics, nograds=True without penalty, penalty 1e-6,
-direct vs CG vs ICCG back-ends, order / stage / type-1 sweeps, a
+solver comparisons, order / stage / type-1 sweeps, a
 TEAM-28-size mesh, a mixed HCurl×H1 order-3 A-Φ, and the T-from-A
 (curl T = A) reconstruction check.
 
@@ -499,7 +497,7 @@ def get_cln_3d_notebook(name: str = "list") -> str:
             "T_Omega"    - CLN_T_Omega.py (T-Ω formulation)
             "APhi"       - CLN_APhi.py (A-Φ formulation)
             "2D"         - CLN_2D.py (2D scalar reference)
-            "production" - A_ICCG_production.py (A + ICCG)
+            "production" - A_direct_production.py (A + sparse Cholesky)
 
     Returns:
         Python script content (or list of available scripts).
@@ -515,7 +513,7 @@ def get_cln_3d_documentation(topic: str = "all") -> str:
 
     Covers Tanimoto-Kameari iterative methods for eddy current analysis:
     A-T, T-Ω, A-Φ formulations with constraint variants (penalty, gauge)
-    and solver variants (A + ICCG).
+    and solver variants (A + sparse Cholesky).
 
     Returns:
         Multi-section markdown string suitable for LLM agent consumption.

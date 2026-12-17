@@ -1,7 +1,7 @@
 """Three-dimensional round-conductor CLN: T-Omega.
 
 Based on the student notebook by N. Tanimoto. Public reproduction uses
-NGSolve and the public Radia sparsesolv ICCG, with explicit gradient gauge
+NGSolve sparse Cholesky, with explicit gradient gauge
 handling and checked residuals. Boundary conditions are retained from the
 student formulation; scalar potentials use order+1 for gauge reconstruction.
 
@@ -20,16 +20,15 @@ import argparse
 import math
 
 try:
-    from ._iccg import gradient_kernel, solve_iccg, print_solve, rel_err, write_json, sample_fields
+    from ._direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
 except ImportError:  # run as a script
-    from _iccg import gradient_kernel, solve_iccg, print_solve, rel_err, write_json, sample_fields
+    from _direct import gradient_kernel, solve_direct, print_solve, rel_err, write_json, sample_fields
 
 # geometry and material (original values)
 R_WIRE = 0.01      # radius r
 H_WIRE = 0.01      # length h
 SIGMA = 1e6
 MU = 4 * math.pi * 1e-7
-SHIFT = 1.1        # ICCG acceleration used by the original for every solve
 
 
 def make_mesh(maxh, curve):
@@ -46,7 +45,7 @@ def make_mesh(maxh, curve):
     return Mesh(geo.GenerateMesh(maxh=maxh)).Curve(curve)
 
 
-def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_intorder=4):
+def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, bonus_intorder=4):
     from ngsolve import (BilinearForm, CoefficientFunction, Cross, H1, HCurl, Integrate, LinearForm, curl, ds, dx, grad,
                          specialcf)
 
@@ -69,7 +68,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
     kerT = gradient_kernel(fesT)  # null space of the singular curl-curl matrix
 
     Rn, Ln, R_th, L_th, R_all, solves = [], [], [], [], [], []
-    solve_kw = dict(shift=SHIFT, tol=tol, maxiter=maxiter)
+    solve_kw = dict(tol=tol)
 
     # stage 0: T from the surface source E_s = e_z
     Es = CoefficientFunction((0, 0, 1))
@@ -80,7 +79,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
     f += -Cross(Es, W.Trace()) * n * ds("conductorBND", bonus_intorder=bonus_intorder)
     a.Assemble()
     f.Assemble()
-    gfT, info = solve_iccg(a, f, fesT, kernel=kerT, label="T stage 0", **solve_kw)
+    gfT, info = solve_direct(a, f, fesT, kernel=kerT, label="T stage 0", **solve_kw)
     print_solve(info)
     solves.append(info)
 
@@ -105,7 +104,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         f += -mu * grad(psi) * (Tpot) * dx
         a.Assemble()
         f.Assemble()
-        gfOmega, info = solve_iccg(a, f, fesOmega, label=f"Omega stage {nStage + 1}", **solve_kw)
+        gfOmega, info = solve_direct(a, f, fesOmega, label=f"Omega stage {nStage + 1}", **solve_kw)
         print_solve(info)
         solves.append(info)
 
@@ -128,7 +127,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         f += W * (-B / L) * dx
         a.Assemble()
         f.Assemble()
-        gfT, info = solve_iccg(a, f, fesT, kernel=kerT, label=f"T stage {nStage + 1}", **solve_kw)
+        gfT, info = solve_direct(a, f, fesT, kernel=kerT, label=f"T stage {nStage + 1}", **solve_kw)
         print_solve(info)
         solves.append(info)
 
@@ -148,7 +147,7 @@ def run(maxh=1e-3, order=1, stages=1, curve=3, tol=1e-10, maxiter=10000, bonus_i
         "script": "CLN_T_Omega",
         "formulation": "T-Omega",
         "params": {"maxh": maxh, "order": order, "stages": stages, "curve": curve,
-                   "tol": tol, "maxiter": maxiter, "bonus_intorder": bonus_intorder, "shift": SHIFT,
+                   "tol": tol, "bonus_intorder": bonus_intorder,
                    "r": r, "h": h, "sigma": sigma, "mu": mu},
         "mesh": {"nv": mesh.nv, "ne": mesh.ne, "ndof_T": fesT.ndof, "ndof_Omega": fesOmega.ndof},
         "Rn": Rn, "Ln": Ln, "R_theory": R_th, "L_theory": L_th,
@@ -167,8 +166,7 @@ def main(argv=None):
     p.add_argument("--stages", type=int, default=1, help="number of CLN stages (verified: 1)")
     p.add_argument("--curve", type=int, default=3, help="geometry curving order (default 3)")
     p.add_argument("--bonus-intorder", type=int, default=4, help="extra volume/boundary quadrature order")
-    p.add_argument("--tol", type=float, default=1e-10, help="ICCG relative tolerance")
-    p.add_argument("--maxiter", type=int, default=10000, help="ICCG iteration limit")
+    p.add_argument("--tol", type=float, default=1e-10, help="relative tolerance used to bound the true residual")
     p.add_argument("--quick", action="store_true", help="coarse smoke run (maxh 3e-3; accuracy depends on FE order and quadrature; see higher_stages.json)")
     p.add_argument("--output", default=None, help="JSON output path")
     args = p.parse_args(argv)
@@ -176,7 +174,7 @@ def main(argv=None):
         args.maxh = 3e-3
     from ngsolve import TaskManager
     with TaskManager():
-        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.maxiter, args.bonus_intorder)
+        data = run(args.maxh, args.order, args.stages, args.curve, args.tol, args.bonus_intorder)
     write_json(args.output or f"TOmega_order{args.order}.json", data)
 
 

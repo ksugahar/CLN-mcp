@@ -127,3 +127,5 @@ The [bulk assembly, memory and actual CUDA study](23_bulk_scalar_cln.ipynb)
 adds native bulk loads/checks, packed storage cleanup, isolated-process peak
 memory and explicit CUDA FP64 local kernels. Its [protocol](BULK_SCALAR_CLN.md)
 distinguishes complete-method measurements from local operator estimates.
+
+The ICCG measurements above were recorded before that backend was removed.

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def hashes():
     names = ['validation/element_cln_study.py', 'validation/cln3d/element_recovery.py',
-             'validation/cln3d/CLN_AT.py', 'validation/cln3d/_iccg.py',
+             'validation/cln3d/CLN_AT.py', 'validation/cln3d/_direct.py',
              'validation/cln3d/wire_pencils.py', 'validation/formulation_ranking.py']
     return {n:hashlib.sha256((ROOT/n).read_text(encoding='utf-8-sig').encode()).hexdigest() for n in names}
 
@@ -31,7 +31,7 @@ def hashes():
 def execute(mesh, maxh, order, stages, route):
     captures = []
     engines, sweeps = {}, {}
-    original_solver = CLN_AT.solve_iccg
+    original_solver = CLN_AT.solve_direct
     timings = []
     setup = 0.
     active_label = None
@@ -73,7 +73,7 @@ def execute(mesh, maxh, order, stages, route):
         captures.append((role, gf))
         return gf, info
     begin = time.perf_counter()
-    with patch.object(CLN_AT, 'make_mesh', return_value=mesh), patch.object(CLN_AT, 'solve_iccg', solver), patch.object(CLN_AT, 'print_solve', lambda info: None), contextlib.redirect_stdout(io.StringIO()):
+    with patch.object(CLN_AT, 'make_mesh', return_value=mesh), patch.object(CLN_AT, 'solve_direct', solver), patch.object(CLN_AT, 'print_solve', lambda info: None), contextlib.redirect_stdout(io.StringIO()):
         try:
             data = CLN_AT.run(maxh=maxh, order=order, stages=stages, curve=3, tol=1e-10, bonus_intorder=8)
         except RuntimeError as exc:

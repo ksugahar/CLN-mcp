@@ -32,7 +32,7 @@ def hashes():
 def scalar_execute(mesh,order):
     # These guards stay active throughout setup and every recursion stage.
     # The reference routes are executed separately, outside these guards.
-    with patch.object(baseline.CLN_AT,'solve_iccg',side_effect=AssertionError('Global A-T solve called by scalar route')), \
+    with patch.object(baseline.CLN_AT,'solve_direct',side_effect=AssertionError('Global A-T solve called by scalar route')), \
          patch.object(Condensed,'__init__',side_effect=AssertionError('Vector trace fallback called by scalar route')), \
          contextlib.redirect_stdout(io.StringIO()):
         return CLN_VPhi.run(mesh,order,3,8)

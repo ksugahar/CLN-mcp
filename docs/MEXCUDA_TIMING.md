@@ -144,3 +144,5 @@ The accuracy scope remains constant-material internal round wire, zero shift,
 three stages and these meshes. Faster local projections do not prove a faster
 complete CLN method, large-problem scaling or a GPU-memory advantage. This is
 Codex self-review, not independent scientific acceptance.
+
+The ICCG measurements above were recorded before that backend was removed.

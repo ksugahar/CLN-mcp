@@ -71,7 +71,7 @@ and input_ports/ports via cln_knowledge, citing doi:10.1109/TMAG.2024.3486683.
 PITFALLS = """\
 1. Omega gauge with Dirichlet on the lateral surface in the Neumann case
    -> the T-stage right-hand side is not in the range of the singular matrix;
-   ICCG stalls (relative residual 0.1-0.8) and R, L are wrong.
+   the original-system residual check rejects the solve.
 2. Missing a(T_{n-2}, N) = (1/sigma J_{n-2}, curl N) in the s0 = 0 branch
    -> no accumulation. Adding T[n] += T[n-2] afterwards is equivalent, but only
    for n > 2 in the Dirichlet case; in the Neumann case n = 2 also needs it
@@ -81,11 +81,9 @@ PITFALLS = """\
 4. Calling the FE-space setup twice can silently override the boundary
    condition (e.g. always Dirichlet).
 5. Impedance-map plots evaluated at s = 2 s0 divide by zero when s0 = 0.
-6. Reaching an ICCG/refinement iteration limit is not convergence. The implementation
+6. Reaching a refinement iteration limit is not convergence. The implementation
    checks the final residual of the original operator, records solve_diagnostics,
-   and rejects an unconverged solve. Zero-shift ICCG never switches to a direct
-   method. Select solver='direct' explicitly for regularized direct refinement;
-   the original-system residual check still applies to that selected method.
+   and rejects an unconverged solve.
 7. Use the same quadrature for curved-element assembly and energy normalization.
    For the zero-shift scalar gauge, pin the constant without a mass perturbation
    and retain T+grad(Omega) without interpolation into another HCurl space.
@@ -108,7 +106,7 @@ WIRE_BENCHMARK = {
     "exact_s0_zero": "R_{2k} = (2k+1)/(pi a^2 sigma),  L_{2k+1} = mu/(8 pi (k+1))   (per unit length)",
     "exact_impedance": "Z(s) = k/(2 pi a sigma) J0(ka)/J1(ka),  k^2 = -s mu sigma",
     "reference_results": {
-        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10; s0=0: radia SparseSolv ICCG; s0>0: sparsecholesky (current API requires explicit solver=direct)",
+        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10; s0=0: regularized sparse Cholesky with refinement; s0>0: sparse Cholesky",
         "s0=0 Neumann": {"R2/R0": 3.0000, "L3*8pi/mu": 0.5000, "R4/R0": 5.0000,
                          "L5*8pi/mu": 0.3333, "R6/R0": 7.0011, "L7*8pi/mu": 0.2501, "R8/R0": 9.0226},
         "s0=2pi*1e5 Neumann, n=8, |Z_ladder/Z_exact-1|": {"1e3 Hz": 5.9e-3, "1e5 Hz": 6e-6, "1e6 Hz": 2.8e-3},

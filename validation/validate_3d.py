@@ -23,7 +23,7 @@ def source_hashes():
     root=Path(__file__).parent
     return {str(p.relative_to(root)).replace('\\','/'):hashlib.sha256(p.read_text(encoding='utf-8-sig').encode('utf-8')).hexdigest()
              for p in [root/'validate_3d.py',*(root/'cln3d'/name for name in
-                       ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_iccg.py'])]}
+                       ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_direct.py'])]}
 
 
 def validate():

@@ -1,7 +1,7 @@
 """Sweep FE order, mesh and quadrature against an independent Bessel-series oracle.
 
 Failures of the strict production load gate are retained as failures. Boundary
-conditions, ICCG shift and load tolerance are unchanged. Verification covers
+conditions, load tolerance are unchanged. Verification covers
 three stages of a linear cylindrical conductor at zero expansion point only.
 """
 import argparse, contextlib, hashlib, io, json, time
@@ -21,7 +21,7 @@ def oracle():
 
 
 def hashes():
-    paths=[Path(__file__),*(ROOT/'validation/cln3d'/n for n in ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_iccg.py'])]
+    paths=[Path(__file__),*(ROOT/'validation/cln3d'/n for n in ['CLN_APhi.py','CLN_T_Omega.py','CLN_AT.py','_direct.py'])]
     return {str(p.relative_to(ROOT)).replace('\\','/'):hashlib.sha256(p.read_text(encoding='utf-8-sig').encode()).hexdigest() for p in paths}
 
 

@@ -109,8 +109,8 @@ analytic correspondence. These do not certify general 3D equivalence or
 all-frequency passivity. Symbolic derivation accepts 1 through 8 stages;
 this operational cap has not been timed.
 
-Positive real shifts require explicit `solver="direct"`. Zero-shift ICCG
-never falls back to direct solution. A numerical example is:
+T-Omega uses NGSolve sparse Cholesky for zero and positive real shifts.
+Each solve checks the residual against the original operator. A numerical example is:
 
 ```python
 import math
@@ -129,7 +129,7 @@ See [solver selection](docs/positive_shift_backend_proposal.md),
 
 ## Reproduce
 
-Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. The 3D circular-wire scripts additionally require a Radia build that provides `radia.sparsesolv_ngsolve` with NGSolve interoperability enabled; see [Radia](https://github.com/ksugahar/Radia). Installing NGSolve alone does not provide this solver. The historical reciprocal-review records use Radia 5.2.3; singular-system breakdown behavior differs across Radia versions, so record the installed version when reproducing.
+Install `ngsolve`, `numpy`, `scipy`, `matplotlib`, `mpmath`, `nbformat`, `nbclient`, and `ipykernel` for Python. Symbolic derivation cells require `wolframscript` on PATH (or `WOLFRAMSCRIPT`). Stored notebook outputs are readable on GitHub. The 3D circular-wire scripts use NGSolve sparse Cholesky.
 
 ```text
 wolframscript -file mathematica/derive_type1_same_circuit.wls type1_results.json
