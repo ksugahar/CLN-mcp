@@ -31,7 +31,7 @@ async def check():
             assert model['initial_projection']['residual_quadratic_storage'] < 1e-25
             assert 'data.x0 = [' in model['matlab_function']
             info = await session.call_tool('cln_diffusion_energy_formulation', {})
-            assert not info.isError and 'PRIMA can preserve' in info.content[0].text
+            assert not info.isError and 'PRIMA-type real Galerkin congruence preserves passivity' in info.content[0].text
             bad = await session.call_tool('cln_diffusion_physical_model', {
                 'stiffness': [[0]], 'capacity': [[1]], 'load': [1]})
             assert bad.isError
