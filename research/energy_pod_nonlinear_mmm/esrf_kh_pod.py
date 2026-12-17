@@ -10,8 +10,9 @@ import ngsolve as ng
 import numpy as np
 import radia
 from netgen.occ import OCCGeometry
-from radia.esrf_examples import build_esrf_coils, build_esrf_hdiv_iron, get_esrf_bh_table
-from radia.vim import HDivSolver, _nonlinear
+from radia.esrf_examples import BuildESRFCoils, BuildESRFCubitHDivIron, GetESRFBHTable
+from radia.vim import _nonlinear
+from radia.vim._solve import hdiv_demag_solve
 from scipy.linalg import solve_triangular
 
 DRIVES = (*np.geomspace(0.5, 32, 9), 48.0)
@@ -127,15 +128,15 @@ def energy_basis(linear, samples, metric):
 class Experiment:
     def __init__(self, mesh, directory):
         self.directory = directory
-        self.table = np.asarray(get_esrf_bh_table(6))
+        self.table = np.asarray(GetESRFBHTable(6))
         self.law = ForwardLaw(self.table)
-        coils = build_esrf_coils(6)
+        coils = BuildESRFCoils(6)
         self.currents = [coil.current for coil in coils]
-        source = radia.ObjCnt([segment for coil in coils for segment in coil.to_radia()])
+        source = radia.Compound([segment for coil in coils for segment in coil.ToRadia()])
         self.points = np.array([(x, y, z) for x in (-0.02, 0, 0.02)
                                 for y in (-0.008, 0, 0.008) for z in (-0.008, 0.008)])
-        self.applied = MU0 * np.asarray(radia.Fld(source, "h", self.points))
-        self.solver = HDivSolver(mesh, order=1, gram_backend="hmat")
+        self.applied = MU0 * np.asarray(radia.Field(source, "h", self.points))
+        self.mesh = mesh
         start = perf_counter()
 
         # Assemble the expensive coil load once. Passing its HDiv Riesz
@@ -146,7 +147,7 @@ class Experiment:
         mass += u*v*ng.dx
         mass.Assemble()
         rhs = ng.LinearForm(space)
-        rhs += radia.RadiaField(source, "h") * v * ng.dx
+        rhs += radia.FieldCoefficient(source, "h") * v * ng.dx
         rhs.Assemble()
         self.rhs = rhs.vec.FV().NumPy().copy()
         self.source = ng.GridFunction(space)
@@ -155,10 +156,10 @@ class Experiment:
         if relative > 1e-10*np.linalg.norm(self.rhs):
             raise RuntimeError("Projected coil source changed the weak load")
 
-        result = self.solver.Solve(mu_r=1 + 1/self.law.nu, H_ext=self.source, tol=1e-9,
+        result = hdiv_demag_solve(self.mesh, mu_r=1 + 1/self.law.nu, H_ext=self.source, tol=1e-9,
                                    preconditioner="mass-riesz")
         self.linear = result["gfM"].vec.FV().NumPy().copy()
-        cache = result._operator_cache
+        cache = self.operator_cache = result._operator_cache
         self.space, self.gram = cache["fes"], cache["charge_gram"]
         self.q = _nonlinear._EnergyMaterialQuadrature(self.space, self.table)
         self.mass = mass
@@ -187,8 +188,8 @@ class Experiment:
         return (self.field_rows @ vector).reshape(self.applied.shape)
 
     def reference(self, drive):
-        solution = self.solver.Solve(bh_table=self.table, H_ext=float(drive)*self.source,
-                                     preconditioner="mass-riesz")
+        solution = hdiv_demag_solve(self.mesh, bh_table=self.table, H_ext=float(drive)*self.source,
+                                    preconditioner="mass-riesz", _operator_cache=self.operator_cache)
         vector = solution["gfM"].vec.FV().NumPy().copy()
         rhs = drive*self.rhs
         self.q.update(vector)
@@ -280,18 +281,19 @@ class Experiment:
     def reduced(self, basis_samples, demag, reduced_rhs, start):
         norm = np.linalg.norm(reduced_rhs)
         coefficients = start.copy()
-        fields, coenergy, _ = self.q.curves[0]
+        law = self.q.laws[0]
         weights = self.q.weights
         flat_basis = np.ascontiguousarray(basis_samples).reshape(-1, len(start))
 
         def evaluate(coords):
             magnetization = (flat_basis @ coords).reshape(-1, 3)
             magnitude = np.linalg.norm(magnetization, axis=1)
-            secant, differential = fields(magnitude)
+            material = law.evaluate(magnitude)
+            secant, differential, coenergy = material[:, 1], material[:, 2], material[:, 3]
             residual = (demag @ coords +
                         flat_basis.T @ ((weights*secant)[:, None]*magnetization).ravel() -
                         reduced_rhs)
-            energy = weights @ coenergy(magnitude) + 0.5*coords @ demag @ coords - coords @ reduced_rhs
+            energy = weights @ coenergy + 0.5*coords @ demag @ coords - coords @ reduced_rhs
             return energy, residual, (magnetization, magnitude, secant, differential)
 
         energy, residual, material = evaluate(coefficients)
@@ -378,7 +380,14 @@ def run(args):
                 raise RuntimeError("Mesh inputs changed. Use a new scratch directory.")
         write_json(mesh_inputs, mesh_settings)
     if not mesh_path.exists():
-        cad = build_esrf_hdiv_iron(6)
+        # Remove same-material internal interfaces before the HDiv solve.
+        solids = list(BuildESRFCubitHDivIron(6).solids)
+        cad = solids[0]
+        for solid in solids[1:]:
+            cad = cad + solid
+        cad.name = "iron"
+        for solid in cad.solids:
+            solid.name = "iron"
         netmesh = OCCGeometry(cad).GenerateMesh(maxh=args.maxh)
         netmesh.Save(str(mesh_path.with_name("temporary.vol")))
         mesh_path.with_name("temporary.vol").replace(mesh_path)

@@ -18,12 +18,11 @@ def test_kh_step_and_energy_basis():
 
     mesh = ng.Mesh(OCCGeometry(Box(Pnt(0, 0, 0), Pnt(0.02, 0.02, 0.02))).GenerateMesh(maxh=0.03))
     example = module.Experiment.__new__(module.Experiment)
-    table = np.asarray(module.get_esrf_bh_table(6))
+    table = np.asarray(module.GetESRFBHTable(6))
     example.law = module.ForwardLaw(table)
     source = ng.CoefficientFunction((0, 0, 2000))
-    solver = module.HDivSolver(mesh)
-    result = solver.Solve(mu_r=1 + 1/example.law.nu, H_ext=source,
-                          preconditioner="mass-riesz", tol=1e-9)
+    result = module.hdiv_demag_solve(mesh, mu_r=1 + 1/example.law.nu, H_ext=source,
+                                    preconditioner="mass-riesz", tol=1e-9)
     example.space = result._operator_cache["fes"]
     example.gram = result._operator_cache["charge_gram"]
     example.q = module._nonlinear._EnergyMaterialQuadrature(example.space, table)
