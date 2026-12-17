@@ -159,14 +159,13 @@ class Experiment:
         result = hdiv_demag_solve(self.mesh, mu_r=1 + 1/self.law.nu, H_ext=self.source, tol=1e-9,
                                    preconditioner="mass-riesz")
         self.linear = result["gfM"].vec.FV().NumPy().copy()
-        cache = self.operator_cache = result._operator_cache
+        cache = result._operator_cache
+        self.nonlinear_cache = None
         self.space, self.gram = cache["fes"], cache["charge_gram"]
         self.q = _nonlinear._EnergyMaterialQuadrature(self.space, self.table)
         self.mass = mass
         u, v = self.space.TnT()
-        weights = np.eye(self.points.size).reshape(self.points.size, len(self.points), 3)
-        self.field_rows = MU0*np.asarray(
-            self.gram.configured_field_functional_rows(self.points, weights))
+        self._set_gram(self.gram)
         self.setup_seconds = perf_counter()-start
         self.load = ng.LinearForm(self.space)
         self.load += self.q.field*v*self.q.measure
@@ -177,6 +176,12 @@ class Experiment:
         self.secant += self.q.bilinear_integrator(self.q.secant*u*v)
         self.tangent = ng.BilinearForm(self.space)
         self.tangent += self.q.bilinear_integrator((self.q.tangent*u)*v)
+
+    def _set_gram(self, gram):
+        self.gram = gram
+        weights = np.eye(self.points.size).reshape(self.points.size, len(self.points), 3)
+        self.field_rows = MU0*np.asarray(
+            gram.configured_field_functional_rows(self.points, weights))
 
     def demag(self, vector):
         return np.asarray(self.gram.apply_configured_demag(np.ascontiguousarray(vector), True))
@@ -189,7 +194,12 @@ class Experiment:
 
     def reference(self, drive):
         solution = hdiv_demag_solve(self.mesh, bh_table=self.table, H_ext=float(drive)*self.source,
-                                    preconditioner="mass-riesz", _operator_cache=self.operator_cache)
+                                    preconditioner="mass-riesz", _operator_cache=self.nonlinear_cache)
+        if self.nonlinear_cache is None:
+            # Radia builds separate linear and nonlinear charge quadrature.
+            # Keep the nonlinear reference and reduced model on the same Gram.
+            self.nonlinear_cache = solution._operator_cache
+            self._set_gram(self.nonlinear_cache["charge_gram"])
         vector = solution["gfM"].vec.FV().NumPy().copy()
         rhs = drive*self.rhs
         self.q.update(vector)
@@ -415,6 +425,8 @@ def run(args):
                                lambda: experiment.reference(DRIVES[i])) for i in levels}
     if args.stage == "reference":
         return
+    if experiment.nonlinear_cache is None:
+        experiment.reference(DRIVES[0])
     costs = {"a": {"solves": 0, "seconds": 0}, "c": {
         "solves": len(training), "seconds": sum(float(reference[i]["seconds"]) for i in training)}}
     snapshots = {"a": np.empty((dofs, 0)), "c": np.column_stack([reference[i]["m"]
