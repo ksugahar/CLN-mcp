@@ -1,6 +1,6 @@
 {
   "schema": "cln.reference-migration.v1",
-  "historical_main": "bfce8966c93d5cef1d8f920c318709f95b378ffc",
+  "historical_main": "c93de15e8ef53eecf54bcdd88d32960103e3df8f",
   "replaced_producers": {
     "validation/validate_higher_stages.py": "f8523b3c65a2b7e785389404f01ffd2ad0bb9850dfaae5fc73e0d281ac8a0b36",
     "validation/validate_research.py": "62144dedb0ae1bddbfe546868657ba2080b85faebdff2488bb4dfd7b3dfcc4f4"
