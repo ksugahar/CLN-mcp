@@ -486,22 +486,37 @@ def main():
     parser.add_argument("--refined-from", type=Path,
                         help="append a ten-drive F/R mesh level to a historical record")
     parser.add_argument("--aca-from", type=Path)
+    parser.add_argument("--mesh", type=Path, help="Cubit VOL with adjacent mesh-report.json")
     args = parser.parse_args()
     if args.refined_from is not None:
         args.extended_training = True
-        if args.maxh >= 0.08 or args.rom_training_from is not None:
+        if (args.mesh is None and args.maxh >= 0.08) or args.rom_training_from is not None:
             parser.error("--refined-from requires maxh below 0.08 and no --rom-training-from")
+    if args.mesh is not None and (args.refined_from is None or args.aca_from is not None):
+        parser.error("--mesh requires --refined-from and excludes --aca-from")
+    args.scratch.mkdir(parents=True, exist_ok=True)
     args.stage = "mesh"
     ng.SetNumThreads(args.threads)
     with ng.TaskManager():
-        existing_run(args)
-        mesh_path = args.scratch / "iron.vol"
+        mesh_info = {}
+        if args.mesh is None:
+            existing_run(args)
+            mesh_path = args.scratch / "iron.vol"
+        else:
+            mesh_path = args.mesh
+            report = json.loads(mesh_path.with_name("mesh-report.json").read_text(encoding="utf-8"))
+            if (report["mesher"] != "Cubit" or not report["vol_check"]["passed"]
+                    or report["mesh_sha256"] != digest(mesh_path)):
+                raise RuntimeError("Cubit VOL must match a passing mesh report")
+            mesh_info = dict(mesher=report["mesher"], size_m=report["size_m"],
+                             vol_check=report["vol_check"])
         from radia import _radia_pybind
 
         runtime = dict(radia=radia.__version__, netgen=netgen.__version__,
                        ngsolve=ng.__version__, threads=args.threads,
                        native_sha256=digest(Path(_radia_pybind.__file__)),
-                       mesh_sha256=digest(mesh_path), maxh=args.maxh,
+                       mesh_sha256=digest(mesh_path), maxh=args.maxh if not mesh_info else None,
+                       **mesh_info,
                        reference_newton_tolerance=REFERENCE_NEWTON_TOL,
                        netgen_distribution=version("netgen-mesher-radia"),
                        ngsolve_distribution=version("ngsolve-radia"))
@@ -513,7 +528,10 @@ def main():
             if any(args.scratch.glob("reference-*.npz")) or (args.scratch / "basis-c.npz").exists():
                 raise RuntimeError("ECSW checkpoints require a matching input manifest")
             write_json(manifest, runtime)
-        experiment = ECSWExperiment(ng.Mesh(str(mesh_path)), args.scratch)
+        mesh = ng.Mesh(str(mesh_path))
+        if mesh_info and (mesh.ne, ng.HDiv(mesh, order=1).ndof) != (report["elements"], report["dofs"]):
+            raise RuntimeError("Cubit VOL dimensions differ from the mesh report")
+        experiment = ECSWExperiment(mesh, args.scratch)
         print("Linear setup seconds", experiment.setup_seconds, flush=True)
         if args.aca_from is not None:
             measure_aca(args, experiment, runtime)
@@ -566,8 +584,10 @@ def main():
             if (coarse["training_drives"] != training_drives or coarse["holdouts"] != list(HOLDOUT)
                     or coarse["ranks"] != results["ranks"]):
                 raise RuntimeError("Historical and refined protocols differ")
-            levels = history.setdefault("refined_meshes", {})
-            levels[str(args.maxh)] = level
+            if mesh_info:
+                history.setdefault("cubit_meshes", {})[str(report["size_m"])] = level
+            else:
+                history.setdefault("refined_meshes", {})[str(args.maxh)] = level
             write_json(args.output, history)
 
 

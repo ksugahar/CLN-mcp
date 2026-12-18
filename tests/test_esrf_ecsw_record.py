@@ -139,6 +139,34 @@ def test_esrf_ecsw_record():
         assert run["below_pod_error_budget"] is accepted
 
 
+def test_cubit_ecsw_levels():
+    path = (Path(__file__).resolve().parents[1] / "research" /
+            "energy_pod_nonlinear_mmm" / "esrf_ecsw.json")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    levels = data["cubit_meshes"]
+    assert len(levels) == 2
+    assert len({level["runtime"]["mesh_sha256"] for level in levels.values()}) == 2
+    for size, level in levels.items():
+        runtime = level["runtime"]
+        assert runtime["mesher"] == "Cubit"
+        assert runtime["size_m"] == float(size)
+        quality = runtime["vol_check"]
+        assert quality["passed"] is True
+        assert quality["tetrahedron_count"] == level["elements"]
+        assert quality["minimum_scaled_jacobian"] > 0
+        drives = data["extended_training"]["training_drives"]
+        assert level["training_drives"] == drives
+        assert level["holdouts"] == data["holdouts"]
+        residuals = [value for key in ("reference_residuals", "extra_reference_residuals")
+                     for value in level[key].values()]
+        assert len(residuals) == 13
+        assert all(0 <= residual <= 1e-6 for residual in residuals)
+        assert set(level["variants"]) == {"full", "rom"}
+        for sweep in level["variants"].values():
+            check_variant({**level, "sweep": sweep}, len(drives))
+            assert all(group["stop_reason"] for group in sweep)
+
+
 def check_variant(data, training_count):
     assert data["schema"] == 1
     holdouts = {str(index) for index in data["holdouts"]}

@@ -319,3 +319,55 @@ Wall time covers setup, all 13 references and the ECSW evaluation.
 | ---: | ---: | ---: |
 | 0.007 | 51:22.23 | 12.38 |
 | 0.006 | 1:17:04 | 18.90 |
+
+## Cubit tetrahedral meshes
+
+Cubit meshed the same fused, single-material ESRF iron STEP geometry at two
+sizes with geometry-based sizing disabled. The in-memory converter produced
+linear tetrahedra, and the saved VOL files both passed the mesh quality check.
+Each level uses its own POD basis from five snapshots and the linear direction.
+The F and R variants use ten training drives and three holdouts. The full-order
+Newton tolerance was 1e-7, with a 1e-6 residual guard.
+
+The 11,090-element Netgen run is the same-platform comparison. The mesher,
+element shapes and basis differ. Each row uses the set with the lowest NNLS
+residual. Error triples give the worst total-field, reaction-field and
+magnetization-energy errors over converged holdouts.
+
+| Mesh | Elements | HDiv DOFs | Rank | Training | Samples / row bound | Share | Extra vs ROM [%] | Error vs FOM [%] | Unsampled vs FOM [%] | Converged | Min tangent | Stop reason |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | --- | --- | --- | ---: | ---: | --- |
+| Netgen 0.007 m | 11,090 | 76,119 | 4 | F | 35/40 | 87.5% | 0.135 / 0.146 / 0.413 | 1.76 / 1.9 / 8.42 | 1.62 / 1.76 / 8.1 | 3/3 | 1.0281 | no positive correlation |
+| Netgen 0.007 m | 11,090 | 76,119 | 5 | F | 44/50 | 88.0% | 0.211 / 0.228 / 0.529 | 1.84 / 1.99 / 8.6 | 1.62 / 1.76 / 8.14 | 3/3 | 1.0257 | no positive correlation |
+| Netgen 0.007 m | 11,090 | 76,119 | 4 | R | 37/40 | 92.5% | 0.0548 / 0.0593 / 0.328 | 1.57 / 1.7 / 7.85 | 1.62 / 1.76 / 8.1 | 3/3 | 1.0118 | no positive correlation |
+| Netgen 0.007 m | 11,090 | 76,119 | 5 | R | 48/50 | 96.0% | 0.092 / 0.0995 / 0.229 | 1.72 / 1.86 / 8.01 | 1.62 / 1.76 / 8.14 | 3/3 | 1.0099 | no positive correlation |
+| Cubit coarse | 1,924 | 13,488 | 4 | F | 39/40 | 97.5% | 0.356 / 0.385 / 1.78 | 1.46 / 1.58 / 8.97 | 1.1 / 1.19 / 7.43 | 3/3 | 1.0242 | no positive correlation |
+| Cubit coarse | 1,924 | 13,488 | 5 | F | 43/50 | 86.0% | 0.455 / 0.493 / 1.1 | 1.51 / 1.64 / 8.21 | 1.05 / 1.14 / 7.32 | 3/3 | 1.0274 | no positive correlation |
+| Cubit coarse | 1,924 | 13,488 | 4 | R | 34/40 | 85.0% | 0.15 / 0.163 / 0.187 | 0.949 / 1.15 / 7.33 | 1.1 / 1.19 / 7.43 | 3/3 | 1.0161 | no positive correlation |
+| Cubit coarse | 1,924 | 13,488 | 5 | R | 44/50 | 88.0% | 0.133 / 0.144 / 0.295 | 0.92 / 1.14 / 7.49 | 1.05 / 1.14 / 7.32 | 3/3 | 1.0205 | no positive correlation |
+| Cubit fine | 10,844 | 70,800 | 4 | F | 36/40 | 90.0% | 0.625 / 0.677 / 2.02 | 2.01 / 2.18 / 9.21 | 1.38 / 1.5 / 7.47 | 3/3 | 1.0228 | no positive correlation |
+| Cubit fine | 10,844 | 70,800 | 5 | F | 47/50 | 94.0% | 0.473 / 0.511 / 1.17 | 1.86 / 2.01 / 8.42 | 1.38 / 1.49 / 7.41 | 3/3 | 1.0123 | no positive correlation |
+| Cubit fine | 10,844 | 70,800 | 4 | R | 35/40 | 87.5% | 0.174 / 0.188 / 0.402 | 1.2 / 1.31 / 7.28 | 1.38 / 1.5 / 7.47 | 3/3 | 1.0282 | no positive correlation |
+| Cubit fine | 10,844 | 70,800 | 5 | R | 47/50 | 94.0% | 0.13 / 0.14 / 0.251 | 1.25 / 1.35 / 7.3 | 1.38 / 1.49 / 7.41 | 3/3 | 1.0185 | no positive correlation |
+
+Wall time covers setup, all 13 references and the ECSW evaluation.
+
+| Mesh | Cubit size [m] | Minimum scaled Jacobian | Wall time | Peak process RSS [GiB] | Max reference residual |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Netgen 0.007 m | | | 51:22 | 12.38 | 1.21e-07 |
+| Cubit coarse | 0.016250375 | 0.16391 | 5:03 | 1.82 | 9.87e-08 |
+| Cubit fine | 0.0090271188 | 0.17015 | 40:44 | 13.41 | 1.23e-07 |
+
+The Cubit sets used 85%–97.5% of their training-row bounds over a 5.64×
+increase in element count. The sampled fraction fell from 1.77%–2.29% on the
+coarse level to 0.323%–0.433% on the fine level. All 180 sampled holdout
+solves across the two sweeps converged, and all 26 full-order references
+passed the residual guard. Neither mesh met the joint unsampled rank
+threshold.
+
+R added less magnetization-energy error than F at both ranks on both Cubit
+meshes at the lowest NNLS residual. On the fine Cubit mesh, R added 0.402%
+and 0.251% at ranks 4 and 5, compared with 0.328% and 0.229% on the
+same-platform Netgen mesh. Fine Cubit F added 2.02% and 1.17% versus
+0.413% and 0.529% on Netgen. The near-bound support therefore held in both
+mesh families, while the size of the added error varied with the mesh and
+basis.
