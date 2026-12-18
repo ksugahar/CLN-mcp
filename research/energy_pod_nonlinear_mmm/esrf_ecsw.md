@@ -213,3 +213,80 @@ magnetization-energy error varied with mesh and training variant.
 The rank-5 F value declined across the three meshes; rank-5 R reached
 its lowest value at the intermediate mesh. These levels show similar
 absolute support sizes and no common trend in holdout error.
+
+## ACA tolerance in the projected demagnetization operator
+
+The coarse 1,686-element mesh, archived POD basis and ten-drive
+reference record are reused. The reduced Newton sweep uses ranks 4
+and 5 and the same three holdouts. The comparison includes unsampled
+Newton and the fixed ten-drive R ECSW sets with 34 and 43 elements.
+Only the projected demagnetization operator is varied. The field
+functional, material metric for error evaluation and full-order
+references are held at the original setup. No full-order nonlinear
+references are recomputed for the ACA sweep.
+
+The operator reference is an exact dense Gram on 5,640 charges.
+Operator error and asymmetry below are relative spectral norms. The
+asymmetry is measured before symmetrization. Eigenvalues use the
+symmetric part. Newton uses that part, with no eigenvalue correction.
+Storage is the backend-reported Gram storage in MiB and its fraction
+of dense storage. Build times exclude the one-time experiment setup.
+
+| ACA eps / backend | Build [s] | Storage [MiB] | Stored / dense |
+| --- | ---: | ---: | ---: |
+| 0.0001 | 18.79 | 106.40 | 0.438 |
+| 1e-06 | 15.89 | 117.47 | 0.484 |
+| 1e-08 | 21.38 | 133.57 | 0.55 |
+| 1e-10 | 9.25 | 149.57 | 0.616 |
+| Exact dense | 24.77 | 242.69 | 1 |
+
+| ACA eps / backend | Rank | Operator relative error | Relative asymmetry | Minimum demag eigenvalue | Minimum metric eigenvalue | Negative eigenvalue |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 0.0001 | 4 | 1.69e-06 | 8.56e-16 | 0.00341944 | 0.999998 | no |
+| 0.0001 | 5 | 1.96e-06 | 9.53e-16 | 0.00341755 | 0.999998 | no |
+| 1e-06 | 4 | 3.61e-08 | 5.02e-16 | 0.00341944 | 1 | no |
+| 1e-06 | 5 | 3.7e-08 | 7.59e-16 | 0.00341755 | 1 | no |
+| 1e-08 | 4 | 9.13e-11 | 1.74e-15 | 0.00341944 | 1 | no |
+| 1e-08 | 5 | 1.25e-10 | 1.75e-15 | 0.00341755 | 1 | no |
+| 1e-10 | 4 | 1.18e-12 | 7.18e-16 | 0.00341944 | 1 | no |
+| 1e-10 | 5 | 2.4e-12 | 1.01e-15 | 0.00341755 | 1 | no |
+| Exact dense | 4 | 0 | 2.84e-15 | 0.00341944 | 1 | no |
+| Exact dense | 5 | 0 | 2.87e-15 | 0.00341755 | 1 | no |
+
+Error triples are worst total-field, reaction-field and magnetization-energy
+errors across the holdouts. The change budget requires each metric's
+worst change to stay within 0.1% of the corresponding worst unsampled
+ROM error against FOM at the same rank and eps=1e-10. The condition
+must hold for both Newton variants at both ranks.
+
+| ACA eps / backend | Rank | Newton | Change vs eps=1e-10 [%] | Error vs FOM [%] | Converged |
+| --- | ---: | --- | --- | --- | ---: |
+| 0.0001 | 4 | unsampled | 3.34e-05 / 3.99e-05 / 9.16e-05 | 1.4 / 1.52 / 8.77 | 3/3 |
+| 0.0001 | 4 | ecsw_r | 3.37e-05 / 4.03e-05 / 9.28e-05 | 1.37 / 1.48 / 8.57 | 3/3 |
+| 0.0001 | 5 | unsampled | 3.07e-05 / 3.66e-05 / 0.000101 | 0.81 / 1.05 / 7.79 | 3/3 |
+| 0.0001 | 5 | ecsw_r | 3.12e-05 / 3.73e-05 / 9.83e-05 | 0.768 / 1.05 / 7.67 | 3/3 |
+| 1e-06 | 4 | unsampled | 3.49e-07 / 3.77e-07 / 6.32e-07 | 1.4 / 1.52 / 8.77 | 3/3 |
+| 1e-06 | 4 | ecsw_r | 3.26e-07 / 3.53e-07 / 6.1e-07 | 1.37 / 1.48 / 8.57 | 3/3 |
+| 1e-06 | 5 | unsampled | 3.45e-07 / 3.74e-07 / 7.84e-07 | 0.81 / 1.05 / 7.79 | 3/3 |
+| 1e-06 | 5 | ecsw_r | 3.35e-07 / 3.63e-07 / 8.07e-07 | 0.768 / 1.05 / 7.67 | 3/3 |
+| 1e-08 | 4 | unsampled | 4.31e-09 / 4.67e-09 / 6.1e-09 | 1.4 / 1.52 / 8.77 | 3/3 |
+| 1e-08 | 4 | ecsw_r | 4.18e-09 / 4.52e-09 / 6.05e-09 | 1.37 / 1.48 / 8.57 | 3/3 |
+| 1e-08 | 5 | unsampled | 4.67e-09 / 5.06e-09 / 7.12e-09 | 0.81 / 1.05 / 7.79 | 3/3 |
+| 1e-08 | 5 | ecsw_r | 4.62e-09 / 5e-09 / 7.07e-09 | 0.768 / 1.05 / 7.67 | 3/3 |
+| 1e-10 | 4 | unsampled | 0 / 0 / 0 | 1.4 / 1.52 / 8.77 | 3/3 |
+| 1e-10 | 4 | ecsw_r | 0 / 0 / 0 | 1.37 / 1.48 / 8.57 | 3/3 |
+| 1e-10 | 5 | unsampled | 0 / 0 / 0 | 0.81 / 1.05 / 7.79 | 3/3 |
+| 1e-10 | 5 | ecsw_r | 0 / 0 / 0 | 0.768 / 1.05 / 7.67 | 3/3 |
+| Exact dense | 4 | unsampled | 5.73e-12 / 6.73e-12 / 1.62e-11 | 1.4 / 1.52 / 8.77 | 3/3 |
+| Exact dense | 4 | ecsw_r | 5.76e-12 / 6.88e-12 / 1.66e-11 | 1.37 / 1.48 / 8.57 | 3/3 |
+| Exact dense | 5 | unsampled | 8.16e-12 / 1.19e-11 / 3.55e-11 | 0.81 / 1.05 / 7.79 | 3/3 |
+| Exact dense | 5 | ecsw_r | 8.66e-12 / 1.26e-11 / 3.74e-11 | 0.768 / 1.05 / 7.67 | 3/3 |
+
+The smallest tested qualifying ACA tolerance was 1e-10; the loosest tested qualifying tolerance was 0.0001.
+All projected demagnetization and reduced metric eigenvalues were positive.
+These observations are specific to this basis, mesh and holdout set.
+
+At eps=1e-4 the largest projected error versus the dense Gram was
+1.96e-6, and the largest change in the returned solution used
+0.003855% of the corresponding POD truncation error. The
+reported timings are diagnostic single builds.

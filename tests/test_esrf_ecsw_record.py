@@ -97,6 +97,35 @@ def test_esrf_ecsw_record():
                        for group in sweep)
 
 
+    aca = data["aca_tolerance"]
+    runs = aca["runs"]
+    assert {run["eps"] for run in runs if run["backend"] == "hmat"} >= {1e-4, 1e-6, 1e-8, 1e-10}
+    assert sum(run["backend"] == "exact-dense" or run["eps"] == 1e-12 for run in runs) == 1
+    baseline = next(run for run in runs if run["eps"] == aca["eps_baseline"])
+    for group in baseline["ranks"]:
+        rows = group["online"]["unsampled"].values()
+        for key, budget in aca["budget_by_rank"][str(group["rank"])].items():
+            assert isclose(budget, aca["pod_error_fraction"] *
+                           max(row["vs_fom"][key] for row in rows))
+    for run in runs:
+        assert run["stored_over_dense"] > 0
+        assert [group["rank"] for group in run["ranks"]] == [4, 5]
+        accepted = True
+        for group in run["ranks"]:
+            eigenvalues = (group["demag_min_eigenvalue"], group["metric_min_eigenvalue"])
+            assert all(isfinite(value) for value in eigenvalues)
+            assert group["negative_eigenvalue"] is (min(eigenvalues) < 0)
+            assert set(group["online"]) == {"unsampled", "ecsw_r"}
+            budgets = aca["budget_by_rank"][str(group["rank"])]
+            for rows in group["online"].values():
+                assert set(rows) == {str(i) for i in data["holdouts"]}
+                accepted &= all(row["converged"] and
+                                all(row["vs_eps_1e_10"][key] <= bound
+                                    for key, bound in budgets.items())
+                                for row in rows.values())
+        assert run["below_pod_error_budget"] is accepted
+
+
 def check_variant(data, training_count):
     assert data["schema"] == 1
     holdouts = {str(index) for index in data["holdouts"]}

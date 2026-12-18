@@ -329,6 +329,152 @@ def add_rom_training(args, experiment, runtime):
     write_json(args.output, record)
 
 
+def measure_aca(args, experiment, runtime):
+    """Vary only the projected demagnetization operator in the online solve."""
+    from radia.vim._vim import build_charge_gram
+    from esrf_kh_pod import multiply
+
+    history = json.loads(args.aca_from.read_text(encoding="utf-8"))
+    basis_path = args.scratch / "basis-c.npz"
+    if history["runtime"] != runtime or history["basis_sha256"] != digest(basis_path):
+        raise RuntimeError("ACA sweep requires the archived coarse mesh, basis and runtime")
+    with np.load(basis_path) as saved:
+        basis = saved["basis"][:, :5]
+    references = {}
+    for index in HOLDOUT:
+        with np.load(args.scratch / f"reference-{index}.npz") as saved:
+            references[index] = dict(saved)
+    samples = experiment.reduced_quadrature(basis)
+    q = experiment.q
+    hosts = np.full(q.npoints, -1, dtype=int)
+    for element in experiment.mesh.Elements(ng.VOL):
+        hosts[np.asarray(q.space.GetDofNrs(element), dtype=int)] = element.nr
+    if np.any(hosts < 0) or len(np.unique(hosts)) != experiment.mesh.ne:
+        raise RuntimeError("Incomplete element map for the archived ECSW weights")
+    r_groups = history["rom_training"][1]["variants"]["rom"]
+    sampled = {}
+    for group, count in zip(r_groups, (34, 43), strict=True):
+        rank = group["rank"]
+        item = min(group["sets"], key=lambda row: row["nnls_residual"])
+        if item["sample_count"] != count:
+            raise RuntimeError("Unexpected archived ECSW support")
+        factors = np.zeros(experiment.mesh.ne)
+        factors[item["elements"]] = item["weights"]
+        pick = factors[hosts] > 0
+        sampled[rank] = (samples[pick, :, :rank], q.weights[pick]*factors[hosts[pick]])
+
+    mass_columns = experiment.law.nu*np.column_stack(
+        [multiply(experiment.mass.mat, column) for column in basis.T])
+    mass = basis.T @ mass_columns
+    load = basis.T @ experiment.rhs
+
+    def build(eps, backend):
+        options = {"exact_dense_memory_mb": 7500} if backend == "exact-dense" else {}
+        start = perf_counter()
+        mapping, gram, _ = build_charge_gram(
+            experiment.space, eps=eps, nonlinear=True, _materialize_mass=False,
+            gram_backend=backend, **options)
+        ncharge = mapping.shape[0]
+        seconds = perf_counter() - start
+        timings = build_charge_gram.last_timings
+        stats = {} if options else gram.stats()
+        memory_mb = (float(timings["exact_dense_gram_memory_mb"]) if options
+                     else float(stats["memory_mb"]))
+        print(f"ACA {backend} eps={eps:g}: {ncharge} charges, {seconds:.2f} s, "
+              f"{memory_mb:.3f} MB", flush=True)
+        return gram, dict(backend=backend, eps=None if options else eps,
+                          ncharge=ncharge, build_seconds=seconds, memory_mb=memory_mb,
+                          stored_over_dense=1.0 if options else
+                          memory_mb/float(stats["dense_memory_mb"]))
+
+    def columns(gram):
+        return np.column_stack([gram.apply_configured_demag(
+            np.ascontiguousarray(column), True) for column in basis.T])
+
+    base_gram, base_row = build(1e-10, "hmat")
+    experiment._set_gram(base_gram)
+    base_columns = columns(base_gram)
+    base_weighted = base_columns + mass_columns
+    metric = basis.T @ base_weighted
+    np.testing.assert_allclose(metric, np.eye(5), atol=1e-6, rtol=0)
+    initial = basis.T @ experiment.metric(experiment.linear)
+    field = experiment.field_rows @ basis
+    weighted_refs = {i: experiment.metric(ref["m"]) for i, ref in references.items()}
+    dense_fits = base_row["ncharge"]**2*8 <= 7_500_000_000
+    reference_gram, reference_row = build(1e-12, "exact-dense" if dense_fits else "hmat")
+    reference_matrix = basis.T @ columns(reference_gram)
+    del reference_gram
+    baseline = {}
+
+    def evaluate(matrix, storage, save_baseline=False):
+        groups = []
+        for rank in (4, 5):
+            sub = slice(rank)
+            raw = matrix[sub, sub]
+            sym = (raw + raw.T)/2
+            ref = reference_matrix[sub, sub]
+            minimum = float(np.linalg.eigvalsh(sym)[0])
+            metric_minimum = float(np.linalg.eigvalsh(sym + mass[sub, sub])[0])
+            group = dict(rank=rank, projected_error=float(np.linalg.norm(raw-ref, 2) /
+                                                          np.linalg.norm(ref, 2)),
+                         symmetry_defect=float(np.linalg.norm(raw-raw.T, 2) /
+                                               np.linalg.norm(raw, 2)),
+                         demag_min_eigenvalue=minimum, metric_min_eigenvalue=metric_minimum,
+                         negative_eigenvalue=min(minimum, metric_minimum) < 0, online={})
+            for name, quadrature in (("unsampled", (samples[..., sub], q.weights)),
+                                     ("ecsw_r", sampled[rank])):
+                rows = {}
+                for i, ref_data in references.items():
+                    drive = DRIVES[i]
+                    x, row = solve(*quadrature, q.laws[0], sym, drive*load[sub], drive*initial[sub])
+                    rows[i] = row
+                    if save_baseline:
+                        baseline[rank, name, i] = x
+                    if x is None:
+                        continue
+                    delta = basis[:, sub] @ x - ref_data["m"]
+                    applied = drive*experiment.applied.ravel()
+                    row["vs_fom"] = errors(ref_data["reaction"].ravel(), applied,
+                                           ref_data["m"] @ weighted_refs[i],
+                                           field[:, sub] @ x - ref_data["reaction"].ravel(),
+                                           delta @ (base_weighted[:, sub] @ x - weighted_refs[i]))
+                    old = baseline[rank, name, i]
+                    if old is not None:
+                        dx = x - old
+                        row["vs_eps_1e_10"] = errors(field[:, sub] @ old, applied,
+                                                     old @ metric[sub, sub] @ old,
+                                                     field[:, sub] @ dx,
+                                                     dx @ metric[sub, sub] @ dx)
+                group["online"][name] = rows
+            groups.append(group)
+        return dict(**storage, ranks=groups)
+
+    runs = [evaluate(basis.T @ base_columns, base_row, save_baseline=True)]
+    runs.append(evaluate(reference_matrix, reference_row))
+    for eps in (1e-4, 1e-6, 1e-8):
+        gram, row = build(eps, "hmat")
+        matrix = basis.T @ columns(gram)
+        del gram
+        runs.append(evaluate(matrix, row))
+
+    # Compare worst changes with the rank-wise worst unsampled FOM error.
+    thresholds = {}
+    for group in runs[0]["ranks"]:
+        rows = group["online"]["unsampled"].values()
+        thresholds[group["rank"]] = {
+            key: 0.001*max(row["vs_fom"][key] for row in rows)
+            for key in ("total_field", "reaction_field", "M_energy")}
+    for run in runs:
+        run["below_pod_error_budget"] = all(
+            row["converged"] and all(row["vs_eps_1e_10"][key] <= limit
+                                     for key, limit in thresholds[group["rank"]].items())
+            for group in run["ranks"] for rows in group["online"].values()
+            for row in rows.values())
+    history["aca_tolerance"] = dict(eps_baseline=1e-10, pod_error_fraction=0.001,
+                                    budget_by_rank=thresholds, runs=runs)
+    write_json(args.output, history)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scratch", type=Path, required=True)
@@ -339,6 +485,7 @@ def main():
     parser.add_argument("--maxh", type=float, default=0.08)
     parser.add_argument("--refined-from", type=Path,
                         help="append a ten-drive F/R mesh level to a historical record")
+    parser.add_argument("--aca-from", type=Path)
     args = parser.parse_args()
     if args.refined_from is not None:
         args.extended_training = True
@@ -368,6 +515,9 @@ def main():
             write_json(manifest, runtime)
         experiment = ECSWExperiment(ng.Mesh(str(mesh_path)), args.scratch)
         print("Linear setup seconds", experiment.setup_seconds, flush=True)
+        if args.aca_from is not None:
+            measure_aca(args, experiment, runtime)
+            return
         if args.rom_training_from is not None:
             add_rom_training(args, experiment, runtime)
             return
