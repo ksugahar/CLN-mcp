@@ -8,6 +8,7 @@ def test_esrf_ecsw_record():
     path = (Path(__file__).resolve().parents[1] / "research" /
             "energy_pod_nonlinear_mmm" / "esrf_ecsw.json")
     data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["joint_threshold_ranks"] == []
     check_variant(data, len(data["training"]))
     extended = data["extended_training"]
     drives = extended["training_drives"]
@@ -66,6 +67,36 @@ def test_esrf_ecsw_record():
         )
 
 
+    levels = data["refined_meshes"]
+    assert set(levels) == {"0.02", "0.025"}
+    document = path.with_suffix(".md").read_text(encoding="utf-8")
+    table = document.split("## Mesh refinement at fixed rank and training drives", 1)[1]
+    for label, level in {"0.08": data, **levels}.items():
+        assert table.count(f"| {label} | {level['elements']} | {level['dofs']} |") == 4
+    hashes = {data["runtime"]["mesh_sha256"]}
+    for label, level in sorted(levels.items(), reverse=True):
+        assert level["runtime"]["maxh"] == float(label)
+        assert level["elements"] > data["elements"]
+        assert level["dofs"] > data["dofs"]
+        assert level["runtime"]["mesh_sha256"] not in hashes
+        hashes.add(level["runtime"]["mesh_sha256"])
+        assert level["training_drives"] == drives
+        assert level["holdouts"] == data["holdouts"]
+        assert level["ranks"] == data["ranks"]
+        assert level["tolerances"] == data["tolerances"]
+        assert level["budget_fractions"] == data["budget_fractions"]
+        assert level["reference_residuals"].keys() == data["reference_residuals"].keys()
+        assert level["extra_reference_residuals"].keys() == extra_residuals.keys()
+        for residuals in ("reference_residuals", "extra_reference_residuals"):
+            assert all(0 <= value <= 1e-6 for value in level[residuals].values())
+        assert set(level["variants"]) == {"full", "rom"}
+        for sweep in level["variants"].values():
+            check_variant({**level, "sweep": sweep}, len(drives))
+            assert all(group["stop_reason"] and all(item["refit"] in {"nnls", "bvls"}
+                                                   for item in group["sets"])
+                       for group in sweep)
+
+
 def check_variant(data, training_count):
     assert data["schema"] == 1
     holdouts = {str(index) for index in data["holdouts"]}
@@ -77,7 +108,7 @@ def check_variant(data, training_count):
                max(baselines[i, rank]["vs_fom"].values()) <= threshold
                for i in data["holdouts"])
     ]
-    assert qualifying == data["joint_threshold_ranks"] == []
+    assert qualifying == data["joint_threshold_ranks"]
     assert data["ranks"] == [4, 5]
     assert [group["rank"] for group in data["sweep"]] == data["ranks"]
 

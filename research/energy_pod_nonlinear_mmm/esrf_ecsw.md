@@ -166,3 +166,50 @@ Lowest-training-residual sets from the R and F+R sweeps.
 | 10 | 5 | F+R | 84 | 7.04e-07 | 0.0917 / 0.0993 / 0.104 | 2.378 / 2.378 / 2.378 | 0.731 / 1.06 / 7.8 | 3/3 | 1.032 |
 
 With ten drives, R reduced the worst magnetization-energy error at equal element counts from 0.765% to 0.241% at rank 4 (34 elements) and from 0.819% to 0.177% at rank 5 (43 elements). The element sets differ; only the counts are equal. The worst drive remained 2.378. In the stored matching, ten-drive R is also lower than F in every pair with 12 or more elements at both ranks, so the difference exceeds the scatter of about 0.3% seen in the earlier sweeps. This supports training-state mismatch as a contributor in this case. With five drives the result is mixed: at rank 4 R was worse than F at the three largest supports (2.88% against 1.50% at 18 and 20 elements), and at rank 5 it was better (0.781% against 1.07% at 24 and 22 elements). Five lifted states are therefore not sufficient here; whether this is a matter of drive coverage was not tested. The F+R rows in the matched table are intermediate-tolerance sets with training residuals near 1e-3, because F+R has twice the training rows and needs 66 and 84 elements to reach 1e-6 with ten drives. They compare F+R at nearby element counts; the second table gives the F+R sets that reached the tightest training tolerance. All ten-drive R and F+R sweeps ended because no positive correlation remained; the five-drive R sweeps ended at a roundoff residual. Errors against the full-order model still include the ROM truncation error and change little.
+
+## Mesh refinement at fixed rank and training drives
+
+Each distinct finer mesh uses the original five full-order training
+snapshots plus the linear direction to build its own energy-POD basis.
+At ranks 4 and 5, F and R use the same ten training drives and three
+holdouts as the coarse experiment. The 13 references per finer mesh
+use the 1e-7 internal Newton tolerance and 1e-6 true-residual guard.
+The 0.06 m and 0.04 m probes reproduced the 0.08 m mesh byte for byte.
+The 0.03 m probe (1,716 elements) also gave a distinct mesh. The tables
+compare the two finer levels with the coarse baseline.
+
+Each row uses the smallest recorded relative NNLS residual for that
+level, rank and training variant. Error triples give worst total-field,
+reaction-field and magnetization-energy errors across the holdouts.
+
+| Maxh [m] | Mesh elements | DOFs | Rank | Training | Samples [% of mesh] | NNLS residual | Worst vs ROM [%] | Worst vs FOM [%] | Converged | Tangent minimum | Greedy stop |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: | --- | --- | ---: | ---: | --- |
+| 0.08 | 1686 | 12093 | 4 | F | 34 [2.02%] | 5.35e-07 | 0.0829 / 0.0991 / 0.765 | 1.35 / 1.46 / 9.26 | 3/3 | 1.01 | not recorded |
+| 0.08 | 1686 | 12093 | 5 | F | 43 [2.55%] | 7.28e-07 | 0.14 / 0.167 / 0.819 | 0.736 / 1.04 / 8.04 | 3/3 | 1.008 | not recorded |
+| 0.08 | 1686 | 12093 | 4 | R | 34 [2.02%] | 3.92e-07 | 0.032 / 0.0346 / 0.241 | 1.37 / 1.48 / 8.57 | 3/3 | 1.022 | no positive correlation |
+| 0.08 | 1686 | 12093 | 5 | R | 43 [2.55%] | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 0.768 / 1.05 / 7.67 | 3/3 | 1.033 | no positive correlation |
+| 0.025 | 1792 | 12849 | 4 | F | 34 [1.9%] | 9.05e-07 | 0.0699 / 0.0819 / 0.492 | 1.12 / 1.24 / 8.25 | 3/3 | 1.02 | no positive correlation |
+| 0.025 | 1792 | 12849 | 5 | F | 44 [2.46%] | 5.62e-07 | 0.0766 / 0.0914 / 0.768 | 0.808 / 1.11 / 8.17 | 3/3 | 1.029 | no positive correlation |
+| 0.025 | 1792 | 12849 | 4 | R | 35 [1.95%] | 7.34e-07 | 0.453 / 0.49 / 0.542 | 1.07 / 1.28 / 8.12 | 3/3 | 1.024 | no positive correlation |
+| 0.025 | 1792 | 12849 | 5 | R | 43 [2.4%] | 8.37e-07 | 0.0695 / 0.0753 / 0.104 | 0.744 / 1.08 / 7.55 | 3/3 | 1.025 | no positive correlation |
+| 0.02 | 2141 | 15240 | 4 | F | 34 [1.59%] | 3.3e-07 | 0.359 / 0.389 / 0.513 | 1.1 / 1.31 / 7.91 | 3/3 | 1.02 | no positive correlation |
+| 0.02 | 2141 | 15240 | 5 | F | 47 [2.2%] | 3.58e-07 | 0.219 / 0.237 / 0.46 | 1.2 / 1.43 / 7.57 | 3/3 | 1.013 | no positive correlation |
+| 0.02 | 2141 | 15240 | 4 | R | 35 [1.63%] | 7.32e-07 | 0.106 / 0.154 / 0.349 | 1.02 / 1.21 / 8.13 | 3/3 | 1.024 | no positive correlation |
+| 0.02 | 2141 | 15240 | 5 | R | 44 [2.06%] | 9.05e-07 | 0.26 / 0.282 / 0.394 | 1.18 / 1.28 / 7.68 | 3/3 | 1.016 | roundoff residual after tolerances |
+
+In order of decreasing maxh, the counts and worst additional
+magnetization-energy errors were as follows.
+
+- F, rank 4 (row bound 40): 34, 34, 34 elements; 0.765%, 0.492%, 0.513%.
+- F, rank 5 (row bound 50): 43, 44, 47 elements; 0.819%, 0.768%, 0.46%.
+- R, rank 4 (row bound 40): 34, 35, 35 elements; 0.241%, 0.542%, 0.349%.
+- R, rank 5 (row bound 50): 43, 43, 44 elements; 0.177%, 0.104%, 0.394%.
+
+Across these meshes, rank 4 used 34–35 of the 40-row bound and rank 5
+used 43–47 of the 50-row bound as the mesh grew from 1,686 to 2,141
+elements. The absolute sample counts stayed close to the row bounds
+and the sampled fractions declined. The worst extra
+magnetization-energy error varied with mesh and training variant.
+The rank-5 F value declined across the three meshes; rank-5 R reached
+its lowest value at the intermediate mesh. These levels show similar
+absolute support sizes and no common trend in holdout error.

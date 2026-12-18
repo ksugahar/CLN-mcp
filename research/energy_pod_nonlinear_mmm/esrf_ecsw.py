@@ -177,7 +177,7 @@ def errors(field, applied, reference_norm2, delta_field, delta_norm2):
                 M_energy=float(np.sqrt(max(0, delta_norm2)/reference_norm2)))
 
 
-def measure(experiment, references, basis, training_states, rom_drives=None):
+def measure(experiment, references, basis, training_states, rom_drives=None, *, combined=True):
     q = experiment.q
     hosts = np.full(q.npoints, -1, dtype=int)
     for element in experiment.mesh.Elements(ng.VOL):
@@ -221,7 +221,10 @@ def measure(experiment, references, basis, training_states, rom_drives=None):
     if basis.shape[1] < max(ranks):
         raise RuntimeError("Family-c basis has fewer than five directions")
     print("Selected ranks", ranks, flush=True)
-    sweeps = {"full": []} if rom_drives is None else {"rom": [], "full_plus_rom": []}
+    sweeps = {}
+    names = ("full",) if rom_drives is None else ("rom", "full_plus_rom" if combined else "full")
+    for name in names:
+        sweeps[name] = []
     for rank in ranks:
         sub = slice(rank)
         full = training_matrix(experiment, samples[..., sub], hosts, training_states)
@@ -235,7 +238,11 @@ def measure(experiment, references, basis, training_states, rom_drives=None):
                     raise RuntimeError(f"Rank {rank}, training drive {drive}: {row['failure']}")
                 lifted.append(dict(m=basis[:, sub] @ x))
             reduced = training_matrix(experiment, samples[..., sub], hosts, lifted)
-            matrices = {"rom": reduced, "full_plus_rom": np.vstack((full, reduced))}
+            matrices = {"rom": reduced}
+            if combined:
+                matrices["full_plus_rom"] = np.vstack((full, reduced))
+            else:
+                matrices["full"] = full
         for name, matrix in matrices.items():
             sets, unmet, stop_reason = sample_sets(matrix)
             for item in sets:
@@ -329,8 +336,15 @@ def main():
     parser.add_argument("--threads", type=int, default=6, choices=range(1, 7))
     parser.add_argument("--extended-training", action="store_true")
     parser.add_argument("--rom-training-from", type=Path)
+    parser.add_argument("--maxh", type=float, default=0.08)
+    parser.add_argument("--refined-from", type=Path,
+                        help="append a ten-drive F/R mesh level to a historical record")
     args = parser.parse_args()
-    args.stage, args.maxh = "mesh", 0.08
+    if args.refined_from is not None:
+        args.extended_training = True
+        if args.maxh >= 0.08 or args.rom_training_from is not None:
+            parser.error("--refined-from requires maxh below 0.08 and no --rom-training-from")
+    args.stage = "mesh"
     ng.SetNumThreads(args.threads)
     with ng.TaskManager():
         existing_run(args)
@@ -381,8 +395,9 @@ def main():
                 training_states.append(data)
                 extra_residuals[str(drive)] = float(data["residual"])
             print("Added training references complete", flush=True)
-        results = measure(experiment, references, basis, training_states)
-        write_json(args.output, dict(schema=1, runtime=runtime, elements=experiment.mesh.ne,
+        results = measure(experiment, references, basis, training_states,
+                          training_drives if args.refined_from else None, combined=False)
+        level = dict(schema=1, runtime=runtime, elements=experiment.mesh.ne,
                                     dofs=experiment.space.ndof, training=list(TRAIN),
                                     holdouts=list(HOLDOUT), drives=list(DRIVES),
                                     training_drives=training_drives,
@@ -392,7 +407,18 @@ def main():
                                     tolerances=TOLERANCES, budget_fractions=FRACTIONS,
                                     reference_residuals={i: float(ref["residual"])
                                                          for i, ref in references.items()},
-                                    **results))
+                                    **results)
+        if args.refined_from is None:
+            write_json(args.output, level)
+        else:
+            history = json.loads(args.refined_from.read_text(encoding="utf-8"))
+            coarse = history["extended_training"]
+            if (coarse["training_drives"] != training_drives or coarse["holdouts"] != list(HOLDOUT)
+                    or coarse["ranks"] != results["ranks"]):
+                raise RuntimeError("Historical and refined protocols differ")
+            levels = history.setdefault("refined_meshes", {})
+            levels[str(args.maxh)] = level
+            write_json(args.output, history)
 
 
 if __name__ == "__main__":
