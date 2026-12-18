@@ -1,16 +1,14 @@
 """Portable numerical/coverage gate for full CLN local-recovery evidence."""
 import copy
-import hashlib
 import json
 import math
-import subprocess
 from pathlib import Path
 
 import numpy as np
 
+from historical_sources import check_sources
+
 ROOT=Path(__file__).resolve().parents[1]
-# The published evidence uses the removed ICCG backend. Verify its recorded source.
-EVIDENCE_SOURCE = 'b0f8033aa1f43759c813da7afbec66f619f26469'
 
 
 def verify(data):
@@ -19,10 +17,7 @@ def verify(data):
         'validation/element_cln_study.py','validation/cln3d/element_recovery.py',
         'validation/cln3d/CLN_AT.py','validation/cln3d/_iccg.py',
         'validation/cln3d/wire_pencils.py','validation/formulation_ranking.py'}
-    for name,digest in data['source_sha256_lf'].items():
-        raw = subprocess.check_output(['git', 'show', f'{EVIDENCE_SOURCE}:{name}'], cwd=ROOT)
-        source = raw.decode('utf-8-sig').replace('\r\n', '\n')
-        assert hashlib.sha256(source.encode()).hexdigest() == digest, name
+    check_sources(ROOT, data)
     assert data['runtime']['threads']==4 and data['runtime']['host']
     assert len(data['cohorts'])==4
     assert {(c['maxh'],c['order']) for c in data['cohorts']}=={(.003,2),(.003,3),(.002,3),(.003,4)}
