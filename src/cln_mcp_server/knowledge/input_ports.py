@@ -371,23 +371,14 @@ At equal element counts with ten drives, training on lifted reduced-model
 states lowered that worst error against the unsampled models from 0.765% to
 0.241%
 and from 0.819% to 0.177%, respectively. Results with five drives were mixed.
-On four finer meshes of the same model (up to 15,395 elements, about nine
-times the coarse mesh, each with its own POD basis), the supports were
-34 to 37 and 43 to 48 elements, between 85% and 96% of the training-row
-bounds. The sample count stayed nearly constant over this range.
-Lifted-state training gave a lower worst error than full-order training
-in nine of the ten mesh and rank cases. The difference was at least the
-scatter of about 0.3% in five of them and within it in the rest, including
-the one reversal.
+On four finer meshes of the same model (up to 15,395 elements, about nine times the coarse mesh, each with its own POD basis) and on two Cubit tetrahedral meshes, the supports were 34 to 39 and 43 to 48 elements, between 85% and 97.5% of the training-row bounds. The sample count stayed nearly constant over these meshes. Lifted-state training gave a lower worst error than full-order training in thirteen of the fourteen mesh and rank cases, by at least 0.3% in nine of them. On the Cubit meshes the error with full-order training was larger, 1.1% to 2.02%, while the error with lifted-state training was 0.187% to 0.402%. The cause was not investigated.
 POD truncation dominates the error against the full model. The unsampled
 magnetization-energy errors were 8.8% and 7.8%, and the unsampled models
 missed the study's joint 5% rule. ECSW samples the reduced equations and
 cannot recover the discarded POD directions.
 
 Source: research/energy_pod_nonlinear_mmm/esrf_ecsw (Markdown and JSON).
-The measurements cover five mesh levels of one model (element counts
-within a factor of 9.13) and two ranks. The two finest levels ran on Linux
-and the others on Windows. Other models, other training sets, other load
+The measurements cover seven meshes of one model from two meshers (element counts within a factor of 9.13) and two ranks. The three smallest Netgen levels ran on Windows and the other meshes on Linux. Other models, other training sets, other load
 paths and other material laws remain unmeasured.
 """,
     "truncation_sign": """# Sign of the truncation error of a passive ladder

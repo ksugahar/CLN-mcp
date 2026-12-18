@@ -329,7 +329,7 @@ Each level uses its own POD basis from five snapshots and the linear direction.
 The F and R variants use ten training drives and three holdouts. The full-order
 Newton tolerance was 1e-7, with a 1e-6 residual guard.
 
-The 11,090-element Netgen run is the same-platform comparison. The mesher,
+The 11,090-element Netgen run is the same-platform comparison; it and both Cubit runs used Linux. The mesher,
 element shapes and basis differ. Each row uses the set with the lowest NNLS
 residual. Error triples give the worst total-field, reaction-field and
 magnetization-energy errors over converged holdouts.
@@ -364,10 +364,4 @@ solves across the two sweeps converged, and all 26 full-order references
 passed the residual guard. Neither mesh met the joint unsampled rank
 threshold.
 
-R added less magnetization-energy error than F at both ranks on both Cubit
-meshes at the lowest NNLS residual. On the fine Cubit mesh, R added 0.402%
-and 0.251% at ranks 4 and 5, compared with 0.328% and 0.229% on the
-same-platform Netgen mesh. Fine Cubit F added 2.02% and 1.17% versus
-0.413% and 0.529% on Netgen. The near-bound support therefore held in both
-mesh families, while the size of the added error varied with the mesh and
-basis.
+R added less magnetization-energy error than F at both ranks on both Cubit meshes at the lowest NNLS residual, by 0.81 to 1.62 percentage points. Within these sweeps R was also lower than F at every comparable count of 17 or more elements. On the fine Cubit mesh, R added 0.402% and 0.251% at ranks 4 and 5, compared with 0.328% and 0.229% on the same-platform Netgen mesh. Fine Cubit F added 2.02% and 1.17% versus 0.413% and 0.529% on Netgen. The F sweeps on the Cubit meshes scatter more than the Netgen sweeps: on the coarse mesh at rank 4, F added 0.735% with 24 elements and 1.785% with 39. Single F values here are therefore uncertain by about one percentage point. Across the record, F added 1.1%–2.02% on the two Cubit meshes and 0.413%–0.819% on the five Netgen levels, while R added 0.187%–0.402% and 0.104%–0.542%. The mesher, element shapes and basis all differ, and the cause of the larger F error was not investigated. The near-bound support held in both mesh families.

@@ -143,10 +143,12 @@ def test_cubit_ecsw_levels():
     path = (Path(__file__).resolve().parents[1] / "research" /
             "energy_pod_nonlinear_mmm" / "esrf_ecsw.json")
     data = json.loads(path.read_text(encoding="utf-8"))
+    document = path.with_suffix(".md").read_text(encoding="utf-8")
     levels = data["cubit_meshes"]
     assert len(levels) == 2
     assert len({level["runtime"]["mesh_sha256"] for level in levels.values()}) == 2
     for size, level in levels.items():
+        assert document.count(f"| {level['elements']:,} | {level['dofs']:,} |") == 4
         runtime = level["runtime"]
         assert runtime["mesher"] == "Cubit"
         assert runtime["size_m"] == float(size)

@@ -66,8 +66,8 @@ def test_hdiv_mmm_pod_scope_identifies_unmeasured_claims():
     actual = re.findall(number, measured)
     assert actual == [
         "1,686", "4", "5", "34", "43", "0.765", "0.819", "0.167",
-        "0.765", "0.241", "0.819", "0.177", "15,395", "34", "37", "43",
-        "48", "85", "96", "0.3", "8.8", "7.8", "5", "9.13",
+        "0.765", "0.241", "0.819", "0.177", "15,395", "34", "39", "43",
+        "48", "85", "97.5", "0.3", "1.1", "2.02", "0.187", "0.402", "8.8", "7.8", "5", "9.13",
     ]
     record = Path(__file__).resolve().parents[1] / source
     published = record.with_suffix(".md").read_text(encoding="utf-8")
