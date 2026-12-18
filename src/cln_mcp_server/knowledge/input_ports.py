@@ -314,27 +314,31 @@ fixed trial space preserves convexity. The exact minimizer satisfies the
 discrete dissipation inequality for any of these metrics: test stationarity
 with the time increment in that trial space and use convexity to bound the
 stored-energy change. The signed balance residual checks the numerical solve
-and cannot rank metrics. That guarantee requires convex storage and Galerkin
-testing. The dynamic concave-storage control gave a positive maximum balance
-residual of 4.73e+03. See pod_passivity for the Petrov-Galerkin counterexample
+and cannot rank metrics. That guarantee requires convex storage, Galerkin testing, and the previous
+state in the same trial space. The dynamic concave-storage control gave a positive maximum balance
+residual of 4.73e+03. Its size reflects the unstable growth of that control;
+only the sign is the result. See pod_passivity for the Petrov-Galerkin counterexample
 and the conditions on hyper-reduction.
 
 At full snapshot rank all metrics span the same trial space and give the same
 minimizers. Truncation is where the metric changes the retained directions.
 Errors were broadly similar at most ranks of the slab holdout, and K0 was a
 reasonable state-independent default for this example. The K0 field norm favors
-the objective of K0 POD. The surface flux and cycle loss are scalar observables
-independent of the POD metric. Accuracy conclusions are specific to this slab.
+the objective of K0 POD. The surface-flux and cycle-loss errors are measured on scalar outputs, so
+those error measures do not favor any POD metric. Their values still depend
+on the metric through the retained basis. Accuracy conclusions are specific to this slab.
 
 Source: research/energy_pod_nonlinear_inner_product (README.md and results.json).
 """,
     "hdiv_mmm_pod_scope": """Scope reasoning for HDiv-MMM POD (not measured).
 Convex material energy plus the charge energy q^T G q / 2 is convex when
-the charge Gram matrix G is symmetric positive semidefinite. The Galerkin
-argument in nonlinear_pod_inner_product then applies.
+the charge Gram matrix G is symmetric positive semidefinite. The convexity part of the
+Galerkin argument in nonlinear_pod_inner_product then applies: the restricted
+energy stays convex and has the same kind of minimizer.
 
 For fixed geometry, the charge Gram operator is linear and state independent.
-For a reduced charge basis V, form V^T G V once offline. The
+For a reduced magnetization basis V with charge map B, form
+(B V)^T G (B V) once offline. The
 material nonlinearity is element-local, so ECSW with nonnegative weights
 can be used under the conditions in pod_passivity.
 
