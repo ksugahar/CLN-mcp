@@ -218,11 +218,9 @@ references are held at the original setup. No full-order nonlinear
 references are recomputed for the ACA sweep.
 
 The operator reference is an exact dense Gram on 5,640 charges.
-Operator error and asymmetry below are relative spectral norms. The
-asymmetry is measured before symmetrization. Eigenvalues use the
+The error and asymmetry below are relative spectral norms of the projected rank-4 and rank-5 matrices; they are not bounds on the error of the full operator. The asymmetry is measured before symmetrization. The backend stores one triangle of the block structure and applies it symmetrically, so the asymmetry column shows roundoff only and does not test the ACA approximation. Eigenvalues use the
 symmetric part. Newton uses that part, with no eigenvalue correction.
-Storage is the backend-reported Gram storage in MiB and its fraction
-of dense storage. Build times exclude the one-time experiment setup.
+Storage is the backend-reported Gram storage in MiB and its fraction of full dense storage. With 5,640 charges the problem is too small for these fractions to indicate H-matrix efficiency, and the symmetric backend makes them not directly comparable with a full dense matrix. Build times exclude the one-time experiment setup.
 
 | ACA eps / backend | Build [s] | Storage [MiB] | Stored / dense |
 | --- | ---: | ---: | ---: |
@@ -232,7 +230,7 @@ of dense storage. Build times exclude the one-time experiment setup.
 | 1e-10 | 9.25 | 149.57 | 0.616 |
 | Exact dense | 24.77 | 242.69 | 1 |
 
-| ACA eps / backend | Rank | Operator relative error | Relative asymmetry | Minimum demag eigenvalue | Minimum metric eigenvalue | Negative eigenvalue |
+| ACA eps / backend | Rank | Projected relative error | Relative asymmetry | Minimum demag eigenvalue | Minimum metric eigenvalue | Negative eigenvalue |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | 0.0001 | 4 | 1.69e-06 | 8.56e-16 | 0.00341944 | 0.999998 | no |
 | 0.0001 | 5 | 1.96e-06 | 9.53e-16 | 0.00341755 | 0.999998 | no |
@@ -274,9 +272,9 @@ must hold for both Newton variants at both ranks.
 | Exact dense | 5 | unsampled | 8.16e-12 / 1.19e-11 / 3.55e-11 | 0.81 / 1.05 / 7.79 | 3/3 |
 | Exact dense | 5 | ecsw_r | 8.66e-12 / 1.26e-11 / 3.74e-11 | 0.768 / 1.05 / 7.67 | 3/3 |
 
-The smallest tested qualifying ACA tolerance was 1e-10; the loosest tested qualifying tolerance was 0.0001.
+Every tested tolerance from 1e-10 to 1e-4 met the change budget, so the sweep did not find the tolerance at which the budget fails.
 All projected demagnetization and reduced metric eigenvalues were positive.
-These observations are specific to this basis, mesh and holdout set.
+These observations are specific to this basis, mesh and holdout set. The full-order references, the snapshots and the basis all come from the eps=1e-10 Gram. The result therefore concerns only the projected operator of a fixed, smooth low-rank basis and does not support a looser ACA tolerance in the full-order solve or in snapshot generation.
 
 At eps=1e-4 the largest projected error versus the dense Gram was
 1.96e-6, and the largest change in the returned solution used

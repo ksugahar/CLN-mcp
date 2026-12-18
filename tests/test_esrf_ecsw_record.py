@@ -112,6 +112,7 @@ def test_esrf_ecsw_record():
         assert [group["rank"] for group in run["ranks"]] == [4, 5]
         accepted = True
         for group in run["ranks"]:
+            assert isfinite(group["projected_error"]) and group["projected_error"] >= 0
             eigenvalues = (group["demag_min_eigenvalue"], group["metric_min_eigenvalue"])
             assert all(isfinite(value) for value in eigenvalues)
             assert group["negative_eigenvalue"] is (min(eigenvalues) < 0)
