@@ -72,7 +72,7 @@ The [results JSON](esrf_ecsw.json) contains every tolerance crossing,
 element ID and weight, holdout error, convergence status, tangent
 eigenvalue minimum at each Newton iterate and online timing.
 
-The training matrix has rank × 5 rows: 20 at rank 4 and 25 at rank 5. A nonnegative least-squares fit needs at most that many elements, so the sample counts here are bounded by the number of training rows, not by the mesh. At rank 4 the 20-element set reproduces the training rows to rounding, and the greedy selection then stops because no positive correlation remains. Candidate budgets of 3%, 10% and 30% were therefore not reached at either rank. The remaining difference from the unsampled model at the largest sets is holdout generalization error from five training states. Reducing it requires more training states, not a tighter tolerance. The errors against the full model combine truncation and sampling errors and are not monotonic in the sample count: at rank 4 the magnetization error is 7.0% with 3 elements and 10.1% with 20, against 8.8% unsampled. Only the comparison with the unsampled model measures the ECSW error.
+The training matrix has rank × 5 rows: 20 at rank 4 and 25 at rank 5. A nonnegative least-squares fit needs at most that many elements, so the sample counts here are bounded by the number of training rows, not by the mesh. At rank 4 the 20-element set reproduces the training rows to rounding, and the greedy selection then stops because no positive correlation remains. Candidate budgets of 3%, 10% and 30% were therefore not reached at either rank. The remaining difference from the unsampled model at the largest sets is holdout generalization error from five training states. A tighter tolerance cannot reduce it. More training rows can, by permitting a larger support (see the ten-state section). The errors against the full model combine truncation and sampling errors and are not monotonic in the sample count: at rank 4 the magnetization error is 7.0% with 3 elements and 10.1% with 20, against 8.8% unsampled. Only the comparison with the unsampled model measures the ECSW error.
 
 ## Ten full-order training states
 
@@ -86,7 +86,7 @@ and passed the existing 1e-6 true relative residual guard.
 
 When greedy NNLS reached its iteration limit, a column-scaled
 bounded-variable least-squares refit solved the same nonnegative problem.
-The reported residuals come directly from the refitted force vectors.
+The reported residuals come directly from the refitted force vectors. The results JSON combines two runs of the script: the five-state record and, under `extended_training`, the ten-state record. The combination was made after the runs and is not written by the script.
 
 The ten-state fit has 40 training rows at rank 4 and 50 at rank 5.
 Those are support bounds, while the measured support depends on the fit.
@@ -120,11 +120,4 @@ Candidate budgets not reached were 3%, 10%, 30%.
 At rank 5, the largest observed support changed from 22 to 43 elements. Comparing the lowest-residual fits (22 and 43 elements), the worst errors against the unsampled model changed from 0.191 / 0.278 / 1.07% to 0.14 / 0.167 / 0.819%.
 Candidate budgets not reached were 10%, 30%.
 
-The lowest-residual fits improved all three same-rank holdout errors
-with ten states and used more elements at both ranks. The measured
-supports remained below the 40- and 50-row bounds. This comparison
-changes both the training data and the selected support size. Within
-the ten-state sweep, rank 5 used fewer elements and had lower
-magnetization-energy holdout error at 41 elements than at 43, even
-though its training residual was higher. The 3% budget at rank 5
-counts 51 candidates; 41 retained positive weights.
+The lowest-residual fits improved all three same-rank holdout errors with ten states and used more elements at both ranks. The measured supports remained below the 40- and 50-row bounds. This comparison changes both the training data and the support size. At similar support sizes the two fits agree within the scatter: at rank 4 with 15 elements the worst errors were 0.63 / 0.92 / 2.03% with five states and 0.60 / 0.80 / 2.01% with ten, and at rank 5 with 22 and 21 elements they were 0.19 / 0.28 / 1.07% and 0.43 / 0.51 / 1.34%. In this record the holdout error follows the number of sampled elements; the added states help because more training rows permit a larger support. At the largest supports the worst magnetization error is similar at both ranks (0.77% and 0.82%) and occurs at the lowest holdout drive. The scatter is visible within the ten-state sweep: rank 5 had a lower magnetization error at 41 elements (0.54%) than at 43 (0.82%), although its training residual was higher. The 3% budget at rank 5 counts 51 candidates; 41 retained positive weights. The record does not store why the greedy selection ended before the next budget.

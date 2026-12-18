@@ -69,14 +69,17 @@ def sample_sets(matrix):
     pending = list(TOLERANCES)
     active, rows = [], []
     residual = target
+    stop_reason = "candidate_budget_exhausted"
     for step in range(1, max(budgets)+1):
         score = matrix.T @ residual
         score[active] = -np.inf
         column = int(np.argmax(score))
         if score[column] <= np.finfo(float).eps:
+            stop_reason = "no_positive_correlation"
             break
         active.append(column)
         columns = matrix[:, active]
+        refit = "nnls"
         try:
             weights, _ = nnls(columns, target)
         except RuntimeError:
@@ -86,6 +89,7 @@ def sample_sets(matrix):
                              method="bvls", tol=1e-13, max_iter=1000)
             if not fit.success:
                 raise RuntimeError(f"NNLS refit failed at candidate {step}: {fit.message}")
+            refit = "bvls"
             weights = fit.x / norms
             print(f"BVLS refit at candidate {step}, optimality={fit.optimality:.3g}", flush=True)
         residual = target - columns @ weights
@@ -98,10 +102,11 @@ def sample_sets(matrix):
             rows.append(dict(elements=np.asarray(active)[keep].tolist(),
                              weights=weights[keep].tolist(), nnls_residual=error,
                              tolerances=reached, budget_fraction=budgets.get(step),
-                             selection_steps=step))
+                             selection_steps=step, refit=refit))
         if not pending and error <= 1e-12:
+            stop_reason = "roundoff_residual_after_tolerances"
             break
-    return rows, pending
+    return rows, pending, stop_reason
 
 
 def solve(samples, weights, law, demag, rhs, initial):
@@ -219,7 +224,7 @@ def measure(experiment, references, basis, training_states):
     sweep = []
     for rank in ranks:
         sub = slice(rank)
-        sets, unmet = sample_sets(training_matrix(experiment, samples[..., sub], hosts, training_states))
+        sets, unmet, stop_reason = sample_sets(training_matrix(experiment, samples[..., sub], hosts, training_states))
         for item in sets:
             factors = np.zeros(experiment.mesh.ne)
             factors[item["elements"]] = item["weights"]
@@ -248,7 +253,7 @@ def measure(experiment, references, basis, training_states):
                                                      field[:, sub] @ delta,
                                                      delta @ metric[sub, sub] @ delta)
                 item["holdouts"][i] = row
-        sweep.append(dict(rank=rank, sets=sets, unmet_tolerances=unmet))
+        sweep.append(dict(rank=rank, sets=sets, unmet_tolerances=unmet, stop_reason=stop_reason))
     return dict(ranks=ranks, joint_threshold_ranks=eligible, sweep=sweep, baselines=[
         dict(index=i, rank=rank, **row) for (i, rank), row in baselines.items()])
 
