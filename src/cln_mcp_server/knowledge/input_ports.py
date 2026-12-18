@@ -371,22 +371,24 @@ At equal element counts with ten drives, training on lifted reduced-model
 states lowered that worst error against the unsampled models from 0.765% to
 0.241%
 and from 0.819% to 0.177%, respectively. Results with five drives were mixed.
-On two slightly finer meshes of the same model (up to 2,141 elements, each
-with its own POD basis), the supports were 34 to 35 and 43 to 47 elements,
-again close to the training-row bounds. There the lifted-state training
-was clearly better in one of four cases and within the scatter of about
-0.3% in the other three, so its advantage on the coarse mesh is not a
-general result.
+On four finer meshes of the same model (up to 15,395 elements, about nine
+times the coarse mesh, each with its own POD basis), the supports were
+34 to 37 and 43 to 48 elements, between 85% and 96% of the training-row
+bounds. The sample count stayed nearly constant over this range.
+Lifted-state training gave a lower worst error than full-order training
+in nine of the ten mesh and rank cases. The difference was at least the
+scatter of about 0.3% in five of them and within it in the rest, including
+the one reversal.
 POD truncation dominates the error against the full model. The unsampled
 magnetization-energy errors were 8.8% and 7.8%, and the unsampled models
 missed the study's joint 5% rule. ECSW samples the reduced equations and
 cannot recover the discarded POD directions.
 
 Source: research/energy_pod_nonlinear_mmm/esrf_ecsw (Markdown and JSON).
-The measurements cover three nearby mesh levels of one model (element
-counts within a factor of 1.27) and two ranks. Substantially finer meshes,
-the growth of the sample count over a wider mesh range, other load paths
-and other material laws remain unmeasured.
+The measurements cover five mesh levels of one model (element counts
+within a factor of 9.13) and two ranks. The two finest levels ran on Linux
+and the others on Windows. Other models, other training sets, other load
+paths and other material laws remain unmeasured.
 """,
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
