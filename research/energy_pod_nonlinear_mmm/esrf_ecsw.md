@@ -280,3 +280,42 @@ At eps=1e-4 the largest projected error versus the dense Gram was
 1.96e-6, and the largest change in the returned solution used
 0.003855% of the corresponding POD truncation error. The
 reported timings are diagnostic single builds.
+
+## Wider mesh refinement
+
+Each level uses its own POD basis from five training snapshots and the linear direction. The F and R variants use the same ten training drives and three holdouts as the smaller meshes.
+
+Error triples are the worst total-field, reaction-field and magnetization-energy errors over converged holdouts. Each row uses the set with the lowest NNLS residual.
+
+| maxh [m] | Elements | HDiv DOFs | Rank | Training | Samples | Fraction | Row bound | NNLS residual | Extra vs ROM [%] | Error vs FOM [%] | Converged | Min tangent | Stop reason |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | ---: | ---: | --- |
+| 0.08 | 1686 | 12093 | 4 | F | 34 | 2.017% | 40 | 5.35e-07 | 0.0829 / 0.0991 / 0.765 | 1.35 / 1.46 / 9.26 | 3/3 | 1.0101 | unrecorded |
+| 0.08 | 1686 | 12093 | 5 | F | 43 | 2.550% | 50 | 7.28e-07 | 0.14 / 0.167 / 0.819 | 0.736 / 1.04 / 8.04 | 3/3 | 1.0078 | unrecorded |
+| 0.08 | 1686 | 12093 | 4 | R | 34 | 2.017% | 40 | 3.92e-07 | 0.032 / 0.0346 / 0.241 | 1.37 / 1.48 / 8.57 | 3/3 | 1.0217 | no positive correlation |
+| 0.08 | 1686 | 12093 | 5 | R | 43 | 2.550% | 50 | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 0.768 / 1.05 / 7.67 | 3/3 | 1.0334 | no positive correlation |
+| 0.025 | 1792 | 12849 | 4 | F | 34 | 1.897% | 40 | 9.05e-07 | 0.0699 / 0.0819 / 0.492 | 1.12 / 1.24 / 8.25 | 3/3 | 1.02 | no positive correlation |
+| 0.025 | 1792 | 12849 | 5 | F | 44 | 2.455% | 50 | 5.62e-07 | 0.0766 / 0.0914 / 0.768 | 0.808 / 1.11 / 8.17 | 3/3 | 1.029 | no positive correlation |
+| 0.025 | 1792 | 12849 | 4 | R | 35 | 1.953% | 40 | 7.34e-07 | 0.453 / 0.49 / 0.542 | 1.07 / 1.28 / 8.12 | 3/3 | 1.0237 | no positive correlation |
+| 0.025 | 1792 | 12849 | 5 | R | 43 | 2.400% | 50 | 8.37e-07 | 0.0695 / 0.0753 / 0.104 | 0.744 / 1.08 / 7.55 | 3/3 | 1.0252 | no positive correlation |
+| 0.02 | 2141 | 15240 | 4 | F | 34 | 1.588% | 40 | 3.3e-07 | 0.359 / 0.389 / 0.513 | 1.1 / 1.31 / 7.91 | 3/3 | 1.0197 | no positive correlation |
+| 0.02 | 2141 | 15240 | 5 | F | 47 | 2.195% | 50 | 3.58e-07 | 0.219 / 0.237 / 0.46 | 1.2 / 1.43 / 7.57 | 3/3 | 1.0132 | no positive correlation |
+| 0.02 | 2141 | 15240 | 4 | R | 35 | 1.635% | 40 | 7.32e-07 | 0.106 / 0.154 / 0.349 | 1.02 / 1.21 / 8.13 | 3/3 | 1.024 | no positive correlation |
+| 0.02 | 2141 | 15240 | 5 | R | 44 | 2.055% | 50 | 9.05e-07 | 0.26 / 0.282 / 0.394 | 1.18 / 1.28 / 7.68 | 3/3 | 1.0159 | roundoff residual after tolerances |
+| 0.007 | 11090 | 76119 | 4 | F | 35 | 0.316% | 40 | 8.37e-07 | 0.135 / 0.146 / 0.413 | 1.76 / 1.9 / 8.42 | 3/3 | 1.0281 | no positive correlation |
+| 0.007 | 11090 | 76119 | 5 | F | 44 | 0.397% | 50 | 8.93e-07 | 0.211 / 0.228 / 0.529 | 1.84 / 1.99 / 8.6 | 3/3 | 1.0257 | no positive correlation |
+| 0.007 | 11090 | 76119 | 4 | R | 37 | 0.334% | 40 | 2.15e-07 | 0.0548 / 0.0593 / 0.328 | 1.57 / 1.7 / 7.85 | 3/3 | 1.0118 | no positive correlation |
+| 0.007 | 11090 | 76119 | 5 | R | 48 | 0.433% | 50 | 8.56e-07 | 0.092 / 0.0995 / 0.229 | 1.72 / 1.86 / 8.01 | 3/3 | 1.0099 | no positive correlation |
+| 0.006 | 15395 | 104625 | 4 | F | 36 | 0.234% | 40 | 2.4e-07 | 0.218 / 0.236 / 0.62 | 2.08 / 2.25 / 8.77 | 3/3 | 1.0115 | no positive correlation |
+| 0.006 | 15395 | 104625 | 5 | F | 44 | 0.286% | 50 | 8.87e-07 | 0.378 / 0.409 / 0.669 | 1.46 / 1.58 / 7.98 | 3/3 | 1.009 | no positive correlation |
+| 0.006 | 15395 | 104625 | 4 | R | 36 | 0.234% | 40 | 5.37e-07 | 0.116 / 0.126 / 0.407 | 1.98 / 2.14 / 8.2 | 3/3 | 1.0161 | no positive correlation |
+| 0.006 | 15395 | 104625 | 5 | R | 44 | 0.286% | 50 | 8.78e-07 | 0.234 / 0.254 / 0.337 | 2.08 / 2.25 / 8.39 | 3/3 | 1.0097 | no positive correlation |
+
+Across the 9.13× element range, rank 4 used 85%–92% of its row bound and rank 5 used 86%–96% of its row bound. The bases and selected elements vary with mesh, so the comparison combines mesh, basis and sampling effects.
+
+The two finer sweeps used the pinned x86-64 CPU wheels and six solver threads.
+Wall time covers setup, all 13 references and the ECSW evaluation.
+
+| maxh [m] | Wall time | Peak process RSS [GiB] |
+| ---: | ---: | ---: |
+| 0.007 | 51:22.23 | 12.38 |
+| 0.006 | 1:17:04 | 18.90 |

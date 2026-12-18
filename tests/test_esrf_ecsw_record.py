@@ -68,11 +68,23 @@ def test_esrf_ecsw_record():
 
 
     levels = data["refined_meshes"]
-    assert set(levels) == {"0.02", "0.025"}
+    historical_labels = {"0.02", "0.025"}
+    assert historical_labels <= levels.keys()
+    wider_labels = levels.keys() - historical_labels
+    assert wider_labels == {"0.006", "0.007"}
     document = path.with_suffix(".md").read_text(encoding="utf-8")
     table = document.split("## Mesh refinement at fixed rank and training drives", 1)[1]
-    for label, level in {"0.08": data, **levels}.items():
+    table = table.split("## ACA tolerance", 1)[0]
+    for label in {"0.08", *historical_labels}:
+        level = data if label == "0.08" else levels[label]
         assert table.count(f"| {label} | {level['elements']} | {level['dofs']} |") == 4
+    wider_table = document.split("## Wider mesh refinement", 1)[1]
+    for label in {"0.08", *levels}:
+        level = data if label == "0.08" else levels[label]
+        assert wider_table.count(f"| {label} | {level['elements']} | {level['dofs']} |") == 4
+        if label in wider_labels:
+            assert 4 * data["elements"] <= level["elements"]
+            assert level["dofs"] <= 215000
     hashes = {data["runtime"]["mesh_sha256"]}
     for label, level in sorted(levels.items(), reverse=True):
         assert level["runtime"]["maxh"] == float(label)
