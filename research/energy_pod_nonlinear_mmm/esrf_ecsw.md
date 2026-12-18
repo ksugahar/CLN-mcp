@@ -121,3 +121,58 @@ At rank 5, the largest observed support changed from 22 to 43 elements. Comparin
 Candidate budgets not reached were 10%, 30%.
 
 The lowest-residual fits improved all three same-rank holdout errors with ten states and used more elements at both ranks. The measured supports remained below the 40- and 50-row bounds. This comparison changes both the training data and the support size. At similar support sizes the two fits agree within the scatter: at rank 4 with 15 elements the worst errors were 0.63 / 0.92 / 2.03% with five states and 0.60 / 0.80 / 2.01% with ten, and at rank 5 with 22 and 21 elements they were 0.19 / 0.28 / 1.07% and 0.43 / 0.51 / 1.34%. In this record the holdout error follows the number of sampled elements; the added states help because more training rows permit a larger support. At the largest supports the worst magnetization error is similar at both ranks (0.77% and 0.82%) and occurs at the lowest holdout drive. The scatter is visible within the ten-state sweep: rank 5 had a lower magnetization error at 41 elements (0.54%) than at 43 (0.82%), although its training residual was higher. The 3% budget at rank 5 counts 51 candidates; 41 retained positive weights. The record does not store why the greedy selection ended before the next budget.
+
+## Training on lifted ROM states
+
+F uses the full-order snapshots from the earlier tables. R solves the
+unsampled ROM at the same training drives and lifts the converged states
+into full-order coefficient space. F+R stacks the two sets of force rows. The
+mesh, rank-specific basis, holdouts, tolerances and candidate budgets
+are shared. The unsampled holdout errors reproduce the archived baseline.
+This comparison reuses the archived full-order states.
+
+The table matches each lowest-training-residual F set to the R and
+F+R sets with the nearest positive-weight support count. Ties use the
+smaller training residual. Error and drive triples are ordered as total
+field, reaction field and magnetization energy. The JSON contains the
+same matching for every historical F set under `matched_support`.
+
+| Drives | Rank | Training | Elements | NNLS residual | Worst vs ROM [%] | Worst drives vs ROM | Worst vs FOM [%] | Converged | Tangent minimum |
+| ---: | ---: | --- | ---: | ---: | --- | --- | --- | ---: | ---: |
+| 5 | 4 | F | 20 | 3e-16 | 0.445 / 0.647 / 1.5 | 19.027 / 19.027 / 2.378 | 1.6 / 1.73 / 10.1 | 3/3 | 1.021 |
+| 5 | 4 | R | 18 | 2.21e-07 | 0.884 / 1.29 / 2.88 | 19.027 / 19.027 / 19.027 | 1.66 / 1.8 / 10.2 | 3/3 | 1.01 |
+| 5 | 4 | F+R | 19 | 0.000965 | 0.634 / 0.922 / 2.17 | 19.027 / 19.027 / 19.027 | 1.96 / 2.13 / 10.4 | 3/3 | 1.006 |
+| 5 | 5 | F | 22 | 7.18e-07 | 0.191 / 0.278 / 1.07 | 19.027 / 19.027 / 2.378 | 0.749 / 0.84 / 8.55 | 3/3 | 1.01 |
+| 5 | 5 | R | 24 | 1.86e-07 | 0.0464 / 0.0503 / 0.781 | 2.378 / 2.378 / 2.378 | 0.845 / 1.07 / 8.37 | 3/3 | 1.01 |
+| 5 | 5 | F+R | 22 | 0.000961 | 0.214 / 0.311 / 1.96 | 19.027 / 19.027 / 2.378 | 0.889 / 1.01 / 9.3 | 3/3 | 1.006 |
+| 10 | 4 | F | 34 | 5.35e-07 | 0.0829 / 0.0991 / 0.765 | 6.727 / 6.727 / 2.378 | 1.35 / 1.46 / 9.26 | 3/3 | 1.01 |
+| 10 | 4 | R | 34 | 3.92e-07 | 0.032 / 0.0346 / 0.241 | 2.378 / 2.378 / 2.378 | 1.37 / 1.48 / 8.57 | 3/3 | 1.022 |
+| 10 | 4 | F+R | 31 | 0.000965 | 0.188 / 0.224 / 0.515 | 6.727 / 6.727 / 6.727 | 1.3 / 1.53 / 8.91 | 3/3 | 1.014 |
+| 10 | 5 | F | 43 | 7.28e-07 | 0.14 / 0.167 / 0.819 | 6.727 / 6.727 / 2.378 | 0.736 / 1.04 / 8.04 | 3/3 | 1.008 |
+| 10 | 5 | R | 43 | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 2.378 / 2.378 / 2.378 | 0.768 / 1.05 / 7.67 | 3/3 | 1.033 |
+| 10 | 5 | F+R | 41 | 0.000453 | 0.106 / 0.115 / 0.238 | 2.378 / 2.378 / 2.378 | 0.72 / 1.05 / 7.88 | 3/3 | 1.021 |
+
+Lowest-training-residual sets from the R and F+R sweeps.
+
+| Drives | Rank | Training | Elements | NNLS residual | Worst vs ROM [%] | Worst drives vs ROM | Worst vs FOM [%] | Converged | Tangent minimum |
+| ---: | ---: | --- | ---: | ---: | --- | --- | --- | ---: | ---: |
+| 5 | 4 | R | 18 | 2.21e-07 | 0.884 / 1.29 / 2.88 | 19.027 / 19.027 / 19.027 | 1.66 / 1.8 / 10.2 | 3/3 | 1.01 |
+| 5 | 4 | F+R | 35 | 5.53e-07 | 0.329 / 0.478 / 1.12 | 19.027 / 19.027 / 19.027 | 1.2 / 1.3 / 9.18 | 3/3 | 1.017 |
+| 5 | 5 | R | 24 | 1.86e-07 | 0.0464 / 0.0503 / 0.781 | 2.378 / 2.378 / 2.378 | 0.845 / 1.07 / 8.37 | 3/3 | 1.01 |
+| 5 | 5 | F+R | 40 | 8.2e-07 | 0.11 / 0.131 / 0.633 | 6.727 / 6.727 / 2.378 | 0.777 / 1.09 / 8.2 | 3/3 | 1.027 |
+| 10 | 4 | R | 34 | 3.92e-07 | 0.032 / 0.0346 / 0.241 | 2.378 / 2.378 / 2.378 | 1.37 / 1.48 / 8.57 | 3/3 | 1.022 |
+| 10 | 4 | F+R | 66 | 9.37e-07 | 0.0284 / 0.0308 / 0.0824 | 2.378 / 2.378 / 2.378 | 1.37 / 1.49 / 8.76 | 3/3 | 1.023 |
+| 10 | 5 | R | 43 | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 2.378 / 2.378 / 2.378 | 0.768 / 1.05 / 7.67 | 3/3 | 1.033 |
+| 10 | 5 | F+R | 84 | 7.04e-07 | 0.0917 / 0.0993 / 0.104 | 2.378 / 2.378 / 2.378 | 0.731 / 1.06 / 7.8 | 3/3 | 1.032 |
+
+With ten drives, R reduced the worst magnetization-energy error at
+exactly matched supports from 0.765% to 0.241% at rank 4 (34 elements)
+and from 0.819% to 0.177% at rank 5 (43 elements). The worst drive
+remained 2.378. The earlier approximately 0.8% error therefore drops
+at the same element count when the fit uses states on the ROM
+trajectory. This supports training-state mismatch as a contributor
+in this case. Five-drive R was worse at rank 4 with the nearest
+support, so the improvement depends on drive coverage. The smallest
+errors for F+R in the lowest-residual fits used larger supports.
+Errors against the full-order model still include the ROM truncation
+error.

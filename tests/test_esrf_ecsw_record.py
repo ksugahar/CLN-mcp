@@ -31,6 +31,29 @@ def test_esrf_ecsw_record():
         for key, value in old["vs_fom"].items():
             assert isclose(new["vs_fom"][key], value, rel_tol=1e-8, abs_tol=1e-12)
     check_variant(extended, len(drives))
+    for historical, measured, expected_drives in zip(
+            (data, extended), data["rom_training"], (original, drives), strict=True):
+        assert measured["drives"] == expected_drives
+        assert set(measured["variants"]) == {"rom", "full_plus_rom"}
+        expected_matches = []
+        for name, groups in measured["variants"].items():
+            rows_per_state = 1 if name == "rom" else 2
+            check_variant({**historical, **measured, "sweep": groups},
+                          rows_per_state * len(expected_drives))
+            for full, variant in zip(historical["sweep"], groups, strict=True):
+                assert full["rank"] == variant["rank"]
+                assert variant["stop_reason"] in {
+                    "candidate_budget_exhausted", "no_positive_correlation",
+                    "roundoff_residual_after_tolerances",
+                }
+                assert all(item["refit"] in {"nnls", "bvls"} for item in variant["sets"])
+                for i, row in enumerate(full["sets"]):
+                    match = min(enumerate(variant["sets"]), key=lambda pair: (
+                        abs(pair[1]["sample_count"] - row["sample_count"]),
+                        pair[1]["nnls_residual"], pair[0]))
+                    expected_matches.append(dict(variant=name, rank=full["rank"],
+                                                 full_index=i, variant_index=match[0]))
+        assert measured["matched_support"] == expected_matches
 
 
 def check_variant(data, training_count):

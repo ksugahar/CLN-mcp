@@ -177,7 +177,7 @@ def errors(field, applied, reference_norm2, delta_field, delta_norm2):
                 M_energy=float(np.sqrt(max(0, delta_norm2)/reference_norm2)))
 
 
-def measure(experiment, references, basis, training_states):
+def measure(experiment, references, basis, training_states, rom_drives=None):
     q = experiment.q
     hosts = np.full(q.npoints, -1, dtype=int)
     for element in experiment.mesh.Elements(ng.VOL):
@@ -221,41 +221,105 @@ def measure(experiment, references, basis, training_states):
     if basis.shape[1] < max(ranks):
         raise RuntimeError("Family-c basis has fewer than five directions")
     print("Selected ranks", ranks, flush=True)
-    sweep = []
+    sweeps = {"full": []} if rom_drives is None else {"rom": [], "full_plus_rom": []}
     for rank in ranks:
         sub = slice(rank)
-        sets, unmet, stop_reason = sample_sets(training_matrix(experiment, samples[..., sub], hosts, training_states))
-        for item in sets:
-            factors = np.zeros(experiment.mesh.ne)
-            factors[item["elements"]] = item["weights"]
-            selected = factors[hosts] > 0
-            selected_weights = q.weights[selected]*factors[hosts[selected]]
-            selected_samples = samples[selected, :, sub]
-            item["sample_count"] = len(item["elements"])
-            item["holdouts"] = {}
-            for i in HOLDOUT:
-                start, baseline, weighted_ref = states[i, rank]
-                drive = DRIVES[i]
-                x, row = solve(selected_samples, selected_weights, q.laws[0],
-                               demag[sub, sub], drive*load[sub], start)
-                if x is not None:
-                    ref = references[i]
-                    applied = drive*experiment.applied.ravel()
-                    delta = basis[:, sub] @ x - ref["m"]
-                    row["vs_fom"] = errors(ref["reaction"].ravel(), applied,
-                                           ref["m"] @ weighted_ref,
-                                           field[:, sub] @ x - ref["reaction"].ravel(),
-                                           delta @ (weighted[:, sub] @ x - weighted_ref))
-                    if baseline is not None:
-                        delta = x - baseline
-                        row["vs_unsampled"] = errors(field[:, sub] @ baseline, applied,
-                                                     baseline @ metric[sub, sub] @ baseline,
-                                                     field[:, sub] @ delta,
-                                                     delta @ metric[sub, sub] @ delta)
-                item["holdouts"][i] = row
-        sweep.append(dict(rank=rank, sets=sets, unmet_tolerances=unmet, stop_reason=stop_reason))
-    return dict(ranks=ranks, joint_threshold_ranks=eligible, sweep=sweep, baselines=[
+        full = training_matrix(experiment, samples[..., sub], hosts, training_states)
+        matrices = {"full": full}
+        if rom_drives is not None:
+            lifted = []
+            for drive in rom_drives:
+                x, row = solve(samples[..., sub], q.weights, q.laws[0], demag[sub, sub],
+                               drive*load[sub], drive*initial[sub])
+                if x is None:
+                    raise RuntimeError(f"Rank {rank}, training drive {drive}: {row['failure']}")
+                lifted.append(dict(m=basis[:, sub] @ x))
+            reduced = training_matrix(experiment, samples[..., sub], hosts, lifted)
+            matrices = {"rom": reduced, "full_plus_rom": np.vstack((full, reduced))}
+        for name, matrix in matrices.items():
+            sets, unmet, stop_reason = sample_sets(matrix)
+            for item in sets:
+                factors = np.zeros(experiment.mesh.ne)
+                factors[item["elements"]] = item["weights"]
+                selected = factors[hosts] > 0
+                selected_weights = q.weights[selected]*factors[hosts[selected]]
+                selected_samples = samples[selected, :, sub]
+                item["sample_count"] = len(item["elements"])
+                item["holdouts"] = {}
+                for i in HOLDOUT:
+                    start, baseline, weighted_ref = states[i, rank]
+                    drive = DRIVES[i]
+                    x, row = solve(selected_samples, selected_weights, q.laws[0],
+                                   demag[sub, sub], drive*load[sub], start)
+                    if x is not None:
+                        ref = references[i]
+                        applied = drive*experiment.applied.ravel()
+                        delta = basis[:, sub] @ x - ref["m"]
+                        row["vs_fom"] = errors(ref["reaction"].ravel(), applied,
+                                               ref["m"] @ weighted_ref,
+                                               field[:, sub] @ x - ref["reaction"].ravel(),
+                                               delta @ (weighted[:, sub] @ x - weighted_ref))
+                        if baseline is not None:
+                            delta = x - baseline
+                            row["vs_unsampled"] = errors(field[:, sub] @ baseline, applied,
+                                                         baseline @ metric[sub, sub] @ baseline,
+                                                         field[:, sub] @ delta,
+                                                         delta @ metric[sub, sub] @ delta)
+                    item["holdouts"][i] = row
+            sweeps[name].append(dict(rank=rank, sets=sets, unmet_tolerances=unmet, stop_reason=stop_reason))
+    sweep_data = (dict(sweep=sweeps['full']) if rom_drives is None else
+                  dict(variants=sweeps))
+    return dict(ranks=ranks, joint_threshold_ranks=eligible, **sweep_data, baselines=[
         dict(index=i, rank=rank, **row) for (i, rank), row in baselines.items()])
+
+
+def add_rom_training(args, experiment, runtime):
+    """Extend a historical record using archived inputs and ROM solves only."""
+    from radia.vim._vim import build_charge_gram
+
+    record = json.loads(args.rom_training_from.read_text(encoding="utf-8"))
+    basis_path = args.scratch / "basis-c.npz"
+    if record["runtime"] != runtime or record["basis_sha256"] != digest(basis_path):
+        raise RuntimeError("Historical record and archived inputs do not match")
+    with np.load(basis_path) as saved:
+        basis = saved["basis"]
+    def load_snapshot(path):
+        with np.load(path) as saved:
+            return dict(saved)
+
+    references = {i: load_snapshot(args.scratch / f"reference-{i}.npz")
+                  for i in sorted((*TRAIN, *HOLDOUT))}
+    _, gram, _ = build_charge_gram(experiment.space, eps=1e-10, nonlinear=True,
+                                  _materialize_mass=False)
+    experiment._set_gram(gram)
+    orthogonality = basis.T @ np.column_stack([experiment.metric(v) for v in basis.T])
+    np.testing.assert_allclose(orthogonality, np.eye(basis.shape[1]), atol=1e-6, rtol=0)
+    original = [float(DRIVES[i]) for i in TRAIN]
+    extra = record["extended_training"]["training_drives"][len(original):]
+    full_states = [references[i] for i in TRAIN]
+    extra_states = [load_snapshot(args.scratch / f"extended-reference-{drive.hex()}.npz") for drive in extra]
+    record["rom_training"] = []
+    for drives, snapshots, historical in (
+            (original, full_states, record),
+            (original + extra, full_states + extra_states, record["extended_training"])):
+        measured = measure(experiment, references, basis, snapshots, drives)
+        for old, new in zip(historical["baselines"], measured["baselines"], strict=True):
+            if (old["index"], old["rank"]) != (new["index"], new["rank"]):
+                raise RuntimeError("Historical holdout ordering does not match")
+            np.testing.assert_allclose(list(new["vs_fom"].values()),
+                                       list(old["vs_fom"].values()), rtol=1e-8, atol=1e-12)
+        matches = []
+        for name, groups in measured["variants"].items():
+            for full, variant in zip(historical["sweep"], groups, strict=True):
+                for full_index, item in enumerate(full["sets"]):
+                    count = item["sample_count"]
+                    index = min(range(len(variant["sets"])), key=lambda i: (
+                        abs(variant["sets"][i]["sample_count"] - count),
+                        variant["sets"][i]["nnls_residual"], i))
+                    matches.append(dict(variant=name, rank=full["rank"],
+                                        full_index=full_index, variant_index=index))
+        record["rom_training"].append(dict(drives=drives, matched_support=matches, **measured))
+    write_json(args.output, record)
 
 
 def main():
@@ -264,6 +328,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--threads", type=int, default=6, choices=range(1, 7))
     parser.add_argument("--extended-training", action="store_true")
+    parser.add_argument("--rom-training-from", type=Path)
     args = parser.parse_args()
     args.stage, args.maxh = "mesh", 0.08
     ng.SetNumThreads(args.threads)
@@ -289,6 +354,9 @@ def main():
             write_json(manifest, runtime)
         experiment = ECSWExperiment(ng.Mesh(str(mesh_path)), args.scratch)
         print("Linear setup seconds", experiment.setup_seconds, flush=True)
+        if args.rom_training_from is not None:
+            add_rom_training(args, experiment, runtime)
+            return
         references = {i: checkpoint(args.scratch / f"reference-{i}.npz",
                                     lambda: experiment.reference(DRIVES[i]))
                       for i in sorted((*TRAIN, *HOLDOUT))}
