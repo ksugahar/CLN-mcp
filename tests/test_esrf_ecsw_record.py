@@ -25,6 +25,7 @@ def test_esrf_ecsw_record():
     for group in data["sweep"]:
         assert len({item["sample_count"] for item in group["sets"]}) >= 2
         for item in group["sets"]:
+            assert item["sample_count"] <= group["rank"] * len(data["training"])
             elements, weights = item["elements"], item["weights"]
             assert item["sample_count"] == len(set(elements)) == len(weights)
             assert all(0 <= element < data["elements"] for element in elements)

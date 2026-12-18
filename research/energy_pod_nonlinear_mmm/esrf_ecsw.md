@@ -34,7 +34,11 @@ The projected demagnetization operator and applied load are exact within
 the reduced model. The damped Newton relative residual criterion is 1e-6.
 The solver checks the tangent at every Newton iterate, including the
 converged iterate. An unsuccessful solve reports its failure and uses
-no regularization.
+no regularization. The tangent minimum is the smallest eigenvalue of the
+symmetrized reduced tangent in basis coordinates over all Newton iterates
+and holdouts. The stored basis is orthonormal in the initial linear
+energy metric to roundoff, so the unsampled initial linear stiffness
+has unit eigenvalues in these coordinates.
 
 The three error columns in each group are total field, reaction field
 and magnetization in the existing energy norm. Each number is the
@@ -68,5 +72,4 @@ The [results JSON](esrf_ecsw.json) contains every tolerance crossing,
 element ID and weight, holdout error, convergence status, tangent
 eigenvalue minimum at each Newton iterate and online timing.
 
-Rank 4 stopped before candidate budgets 3%, 10%, 30% because the residual had no positive correlation above machine epsilon.
-Rank 5 stopped before candidate budgets 3%, 10%, 30% because the residual had no positive correlation above machine epsilon.
+The training matrix has rank × 5 rows: 20 at rank 4 and 25 at rank 5. A nonnegative least-squares fit needs at most that many elements, so the sample counts here are bounded by the number of training rows, not by the mesh. At rank 4 the 20-element set reproduces the training rows to rounding, and the greedy selection then stops because no positive correlation remains. Candidate budgets of 3%, 10% and 30% were therefore not reached at either rank. The remaining difference from the unsampled model at the largest sets is holdout generalization error from five training states. Reducing it requires more training states, not a tighter tolerance. The errors against the full model combine truncation and sampling errors and are not monotonic in the sample count: at rank 4 the magnetization error is 7.0% with 3 elements and 10.1% with 20, against 8.8% unsampled. Only the comparison with the unsampled model measures the ECSW error.
