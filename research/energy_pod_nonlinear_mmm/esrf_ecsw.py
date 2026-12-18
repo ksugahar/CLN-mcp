@@ -9,7 +9,7 @@ import netgen
 import ngsolve as ng
 import numpy as np
 import radia
-from scipy.optimize import nnls
+from scipy.optimize import lsq_linear, nnls
 
 from esrf_kh_pod import (
     DRIVES, HOLDOUT, TRAIN, Experiment, checkpoint, digest, energy_basis, hdiv_demag_solve,
@@ -21,6 +21,7 @@ FRACTIONS = (0.01, 0.03, 0.1, 0.3)
 NEWTON_TOL = 1e-6
 RANK_THRESHOLD = 0.05
 REFERENCE_NEWTON_TOL = 1e-7
+EXTRA_TRAINING_DRIVES = (2**(-0.25), 2.0, 2**2.5, 16.0, 24.0)
 
 
 class ECSWExperiment(Experiment):
@@ -44,11 +45,11 @@ class ECSWExperiment(Experiment):
 
 
 
-def training_matrix(experiment, basis_samples, hosts, references):
+def training_matrix(experiment, basis_samples, hosts, training_states):
     q = experiment.q
     blocks = []
-    for index in TRAIN:
-        q.m_field.vec.FV().NumPy()[:] = references[index]["m"]
+    for snapshot in training_states:
+        q.m_field.vec.FV().NumPy()[:] = snapshot["m"]
         q.samples.Interpolate(q.m_field)
         magnetization = experiment.samples()
         secant = q.laws[0].evaluate(np.linalg.norm(magnetization, axis=1))[:, 1]
@@ -75,8 +76,19 @@ def sample_sets(matrix):
         if score[column] <= np.finfo(float).eps:
             break
         active.append(column)
-        weights, _ = nnls(matrix[:, active], target)
-        residual = target - matrix[:, active] @ weights
+        columns = matrix[:, active]
+        try:
+            weights, _ = nnls(columns, target)
+        except RuntimeError:
+            # Near-dependent columns can stall the NNLS active-set pivots.
+            norms = np.linalg.norm(columns, axis=0)
+            fit = lsq_linear(columns / norms, target, bounds=(0, np.inf),
+                             method="bvls", tol=1e-13, max_iter=1000)
+            if not fit.success:
+                raise RuntimeError(f"NNLS refit failed at candidate {step}: {fit.message}")
+            weights = fit.x / norms
+            print(f"BVLS refit at candidate {step}, optimality={fit.optimality:.3g}", flush=True)
+        residual = target - columns @ weights
         error = float(np.linalg.norm(residual))
         reached = []
         while pending and error <= pending[0]:
@@ -87,6 +99,8 @@ def sample_sets(matrix):
                              weights=weights[keep].tolist(), nnls_residual=error,
                              tolerances=reached, budget_fraction=budgets.get(step),
                              selection_steps=step))
+        if not pending and error <= 1e-12:
+            break
     return rows, pending
 
 
@@ -158,7 +172,7 @@ def errors(field, applied, reference_norm2, delta_field, delta_norm2):
                 M_energy=float(np.sqrt(max(0, delta_norm2)/reference_norm2)))
 
 
-def measure(experiment, references, basis):
+def measure(experiment, references, basis, training_states):
     q = experiment.q
     hosts = np.full(q.npoints, -1, dtype=int)
     for element in experiment.mesh.Elements(ng.VOL):
@@ -205,7 +219,7 @@ def measure(experiment, references, basis):
     sweep = []
     for rank in ranks:
         sub = slice(rank)
-        sets, unmet = sample_sets(training_matrix(experiment, samples[..., sub], hosts, references))
+        sets, unmet = sample_sets(training_matrix(experiment, samples[..., sub], hosts, training_states))
         for item in sets:
             factors = np.zeros(experiment.mesh.ne)
             factors[item["elements"]] = item["weights"]
@@ -244,6 +258,7 @@ def main():
     parser.add_argument("--scratch", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--threads", type=int, default=6, choices=range(1, 7))
+    parser.add_argument("--extended-training", action="store_true")
     args = parser.parse_args()
     args.stage, args.maxh = "mesh", 0.08
     ng.SetNumThreads(args.threads)
@@ -278,10 +293,28 @@ def main():
             "basis": energy_basis(experiment.linear,
                                   np.column_stack([references[i]["m"] for i in TRAIN]),
                                   experiment.metric)})["basis"]
-        results = measure(experiment, references, basis)
+        training_drives = [float(DRIVES[i]) for i in TRAIN]
+        training_states = [references[i] for i in TRAIN]
+        extra_residuals = {}
+        if args.extended_training:
+            if any(abs(drive / DRIVES[i] - 1) <= 0.01
+                   for drive in EXTRA_TRAINING_DRIVES for i in HOLDOUT):
+                raise RuntimeError("Extended training drive overlaps a holdout")
+            print("Starting added training references", flush=True)
+            for drive in EXTRA_TRAINING_DRIVES:
+                data = checkpoint(args.scratch / f"extended-reference-{drive.hex()}.npz",
+                                  lambda: experiment.reference(drive))
+                training_drives.append(drive)
+                training_states.append(data)
+                extra_residuals[str(drive)] = float(data["residual"])
+            print("Added training references complete", flush=True)
+        results = measure(experiment, references, basis, training_states)
         write_json(args.output, dict(schema=1, runtime=runtime, elements=experiment.mesh.ne,
                                     dofs=experiment.space.ndof, training=list(TRAIN),
                                     holdouts=list(HOLDOUT), drives=list(DRIVES),
+                                    training_drives=training_drives,
+                                    extra_reference_residuals=extra_residuals,
+                                    basis_sha256=digest(args.scratch / 'basis-c.npz'),
                                     newton_tolerance=NEWTON_TOL, rank_threshold=RANK_THRESHOLD,
                                     tolerances=TOLERANCES, budget_fractions=FRACTIONS,
                                     reference_residuals={i: float(ref["residual"])

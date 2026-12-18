@@ -73,3 +73,58 @@ element ID and weight, holdout error, convergence status, tangent
 eigenvalue minimum at each Newton iterate and online timing.
 
 The training matrix has rank × 5 rows: 20 at rank 4 and 25 at rank 5. A nonnegative least-squares fit needs at most that many elements, so the sample counts here are bounded by the number of training rows, not by the mesh. At rank 4 the 20-element set reproduces the training rows to rounding, and the greedy selection then stops because no positive correlation remains. Candidate budgets of 3%, 10% and 30% were therefore not reached at either rank. The remaining difference from the unsampled model at the largest sets is holdout generalization error from five training states. Reducing it requires more training states, not a tighter tolerance. The errors against the full model combine truncation and sampling errors and are not monotonic in the sample count: at rank 4 the magnetization error is 7.0% with 3 elements and 10.1% with 20, against 8.8% unsampled. Only the comparison with the unsampled model measures the ECSW error.
+
+## Ten full-order training states
+
+The five additional drive factors were approximately 0.841, 2, 5.657,
+16 and 24. All were more than 1% away from every holdout drive.
+The mesh, original holdouts and archived family-c basis were reused.
+The five new full-order snapshots enter only the ECSW force fit.
+The unsampled holdout errors reproduced the five-state baseline.
+All added reference solves used an internal Newton tolerance of 1e-7
+and passed the existing 1e-6 true relative residual guard.
+
+When greedy NNLS reached its iteration limit, a column-scaled
+bounded-variable least-squares refit solved the same nonnegative problem.
+The reported residuals come directly from the refitted force vectors.
+
+The ten-state fit has 40 training rows at rank 4 and 50 at rank 5.
+Those are support bounds, while the measured support depends on the fit.
+The table uses the same error and timing definitions as the five-state
+table. It includes the strictest recorded fit for each rank and
+the sampled sets from the same tolerance and candidate-budget sweep.
+
+| Rank | Samples / elements | Relative NNLS residual | Errors vs FOM [%] | Errors vs unsampled ROM [%] | Converged | Newton steps (max) | Tangent minimum | Online [s] |
+| ---: | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: |
+| 4 | 3/1686 | 0.0552 | 2.59 / 3.09 / 6.98 | 1.53 / 1.82 / 5.44 | 3/3 | 6 | 0.991 | 0.00161 |
+| 4 | 6/1686 | 0.0228 | 2.5 / 2.99 / 8.9 | 1.44 / 1.72 / 3.35 | 3/3 | 6 | 1.01 | 0.00458 |
+| 4 | 9/1686 | 0.00773 | 2.19 / 2.61 / 11.9 | 1.12 / 1.33 / 3.52 | 3/3 | 6 | 1 | 0.00549 |
+| 4 | 15/1686 | 0.00163 | 1.68 / 2 / 8.89 | 0.598 / 0.802 / 2.01 | 3/3 | 4 | 1.02 | 0.00981 |
+| 4 | 16/1686 | 0.00156 | 1.58 / 1.85 / 8.91 | 0.573 / 0.834 / 2.01 | 3/3 | 5 | 1.02 | 0.0109 |
+| 4 | 18/1686 | 0.00098 | 1.69 / 2 / 9.52 | 0.593 / 0.709 / 1.77 | 3/3 | 5 | 1.02 | 0.0161 |
+| 4 | 27/1686 | 5.82e-05 | 1.45 / 1.57 / 9.51 | 0.112 / 0.134 / 0.857 | 3/3 | 4 | 1.04 | 0.017 |
+| 4 | 34/1686 | 5.35e-07 | 1.35 / 1.46 / 9.26 | 0.0829 / 0.0991 / 0.765 | 3/3 | 5 | 1.01 | 0.0294 |
+| 5 | 5/1686 | 0.0561 | 2.79 / 3.33 / 7.13 | 2.16 / 2.58 / 4.83 | 3/3 | 6 | 1.01 | 0.00335 |
+| 5 | 8/1686 | 0.018 | 2.07 / 2.47 / 7.25 | 1.44 / 1.72 / 3.53 | 3/3 | 5 | 1.01 | 0.00507 |
+| 5 | 12/1686 | 0.00542 | 1.28 / 1.53 / 9.5 | 0.865 / 1.26 / 2.95 | 3/3 | 5 | 1.01 | 0.00907 |
+| 5 | 14/1686 | 0.00258 | 0.969 / 1.16 / 9.02 | 0.548 / 0.797 / 1.82 | 3/3 | 5 | 1.01 | 0.0112 |
+| 5 | 16/1686 | 0.0023 | 1.06 / 1.27 / 9.08 | 0.458 / 0.666 / 1.57 | 3/3 | 6 | 1.01 | 0.0168 |
+| 5 | 21/1686 | 0.000876 | 1.07 / 1.27 / 8.79 | 0.426 / 0.509 / 1.34 | 3/3 | 5 | 1.01 | 0.0158 |
+| 5 | 29/1686 | 8.3e-05 | 0.819 / 0.977 / 8.55 | 0.174 / 0.208 / 0.96 | 3/3 | 4 | 1.02 | 0.0227 |
+| 5 | 41/1686 | 2.94e-06 | 0.706 / 1.02 / 7.97 | 0.22 / 0.239 / 0.536 | 3/3 | 5 | 1.01 | 0.0331 |
+| 5 | 43/1686 | 7.28e-07 | 0.736 / 1.04 / 8.04 | 0.14 / 0.167 / 0.819 | 3/3 | 5 | 1.01 | 0.0331 |
+
+At rank 4, the largest observed support changed from 20 to 34 elements. Comparing the lowest-residual fits (20 and 34 elements), the worst errors against the unsampled model changed from 0.445 / 0.647 / 1.5% to 0.0829 / 0.0991 / 0.765%.
+Candidate budgets not reached were 3%, 10%, 30%.
+
+At rank 5, the largest observed support changed from 22 to 43 elements. Comparing the lowest-residual fits (22 and 43 elements), the worst errors against the unsampled model changed from 0.191 / 0.278 / 1.07% to 0.14 / 0.167 / 0.819%.
+Candidate budgets not reached were 10%, 30%.
+
+The lowest-residual fits improved all three same-rank holdout errors
+with ten states and used more elements at both ranks. The measured
+supports remained below the 40- and 50-row bounds. This comparison
+changes both the training data and the selected support size. Within
+the ten-state sweep, rank 5 used fewer elements and had lower
+magnetization-energy holdout error at 41 elements than at 43, even
+though its training residual was higher. The 3% budget at rank 5
+counts 51 candidates; 41 retained positive weights.
