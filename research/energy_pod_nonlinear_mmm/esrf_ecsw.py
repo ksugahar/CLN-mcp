@@ -1,0 +1,293 @@
+"""Measure element ECSW accuracy on the coarse ESRF Example 6 HDiv model."""
+import argparse
+from importlib.metadata import version
+import json
+from pathlib import Path
+from time import perf_counter
+
+import netgen
+import ngsolve as ng
+import numpy as np
+import radia
+from scipy.optimize import nnls
+
+from esrf_kh_pod import (
+    DRIVES, HOLDOUT, TRAIN, Experiment, checkpoint, digest, energy_basis, hdiv_demag_solve,
+    run as existing_run, write_json,
+)
+
+TOLERANCES = (0.1, 0.03, 0.01, 0.003, 0.001, 0.0001, 1e-6)
+FRACTIONS = (0.01, 0.03, 0.1, 0.3)
+NEWTON_TOL = 1e-6
+RANK_THRESHOLD = 0.05
+REFERENCE_NEWTON_TOL = 1e-7
+
+
+class ECSWExperiment(Experiment):
+    def reference(self, drive):
+        solution = hdiv_demag_solve(
+            self.mesh, bh_table=self.table, H_ext=float(drive)*self.source,
+            preconditioner="mass-riesz", nl_tol=REFERENCE_NEWTON_TOL,
+            _operator_cache=self.nonlinear_cache)
+        if self.nonlinear_cache is None:
+            self.nonlinear_cache = solution._operator_cache
+            self._set_gram(self.nonlinear_cache["charge_gram"])
+        vector = solution["gfM"].vec.FV().NumPy().copy()
+        rhs = drive*self.rhs
+        self.q.update(vector)
+        self.load.Assemble()
+        residual = np.linalg.norm(self.demag(vector) + self.load.vec.FV().NumPy() - rhs)
+        residual /= np.linalg.norm(rhs)
+        if not np.isfinite(residual) or residual > 1e-6:
+            raise RuntimeError(f"Full reference residual at drive {drive}: {residual}")
+        return dict(m=vector, residual=residual, reaction=self.reaction(vector))
+
+
+
+def training_matrix(experiment, basis_samples, hosts, references):
+    q = experiment.q
+    blocks = []
+    for index in TRAIN:
+        q.m_field.vec.FV().NumPy()[:] = references[index]["m"]
+        q.samples.Interpolate(q.m_field)
+        magnetization = experiment.samples()
+        secant = q.laws[0].evaluate(np.linalg.norm(magnetization, axis=1))[:, 1]
+        local = np.einsum("pir,pi,p->pr", basis_samples, magnetization, q.weights*secant)
+        elements = np.zeros((experiment.mesh.ne, basis_samples.shape[-1]))
+        np.add.at(elements, hosts, local)
+        blocks.append(elements.T)
+    return np.vstack(blocks)
+
+
+def sample_sets(matrix):
+    """Greedily add the column most correlated with the residual and refit NNLS."""
+    target = matrix.sum(axis=1)
+    scale = np.linalg.norm(target)
+    matrix, target = matrix/scale, target/scale
+    budgets = {int(np.ceil(fraction*matrix.shape[1])): fraction for fraction in FRACTIONS}
+    pending = list(TOLERANCES)
+    active, rows = [], []
+    residual = target
+    for step in range(1, max(budgets)+1):
+        score = matrix.T @ residual
+        score[active] = -np.inf
+        column = int(np.argmax(score))
+        if score[column] <= np.finfo(float).eps:
+            break
+        active.append(column)
+        weights, _ = nnls(matrix[:, active], target)
+        residual = target - matrix[:, active] @ weights
+        error = float(np.linalg.norm(residual))
+        reached = []
+        while pending and error <= pending[0]:
+            reached.append(pending.pop(0))
+        if reached or step in budgets:
+            keep = weights > 0
+            rows.append(dict(elements=np.asarray(active)[keep].tolist(),
+                             weights=weights[keep].tolist(), nnls_residual=error,
+                             tolerances=reached, budget_fraction=budgets.get(step),
+                             selection_steps=step))
+    return rows, pending
+
+
+def solve(samples, weights, law, demag, rhs, initial):
+    start = perf_counter()
+    coordinates = initial.copy()
+    flat = np.ascontiguousarray(samples).reshape(-1, len(initial))
+    norm = np.linalg.norm(rhs)
+
+    def evaluate(x):
+        m = (flat @ x).reshape(-1, 3)
+        magnitude = np.linalg.norm(m, axis=1)
+        _, secant, differential, energy = law.evaluate(magnitude).T
+        residual = demag @ x + flat.T @ ((weights*secant)[:, None]*m).ravel() - rhs
+        value = weights @ energy + 0.5*x @ demag @ x - x @ rhs
+        return value, residual, m, magnitude, secant, differential
+
+    state = evaluate(coordinates)
+    smallest = []
+    failure = None
+    for iteration in range(61):
+        energy, residual, m, magnitude, secant, differential = state
+        error = np.linalg.norm(residual)/norm
+        unit = np.divide(m, magnitude[:, None], out=np.zeros_like(m),
+                         where=magnitude[:, None] > 0)
+        direction = np.einsum("pi,pir->pr", unit, samples)
+        local = (secant[:, None, None]*samples +
+                 (differential-secant)[:, None, None]*unit[:, :, None]*direction[:, None, :])
+        tangent = demag + flat.T @ (weights[:, None, None]*local).reshape(flat.shape)
+        tangent = (tangent + tangent.T)/2
+        if not np.isfinite(tangent).all() or not np.isfinite(error) or not np.isfinite(energy):
+            failure = "nonfinite Newton state"
+            break
+        smallest.append(float(np.linalg.eigvalsh(tangent)[0]))
+        if smallest[-1] <= 0:
+            failure = "nonpositive reduced tangent"
+            break
+        if error <= NEWTON_TOL:
+            break
+        if iteration == 60:
+            failure = "Newton iteration limit"
+            break
+        step = np.linalg.solve(tangent, -residual)
+        linear_error = np.linalg.norm(tangent @ step + residual)/np.linalg.norm(residual)
+        if not np.isfinite(linear_error) or linear_error > 1e-6:
+            failure = "Newton linear residual exceeds tolerance"
+            break
+        slope = residual @ step
+        for scale in 0.5**np.arange(25):
+            trial = coordinates + scale*step
+            next_state = evaluate(trial)
+            if (next_state[0] <= energy + 1e-4*scale*slope or
+                    np.linalg.norm(next_state[1]) <= NEWTON_TOL*norm):
+                state, coordinates = next_state, trial
+                break
+        else:
+            failure = "line search limit"
+            break
+    return (coordinates if failure is None else None,
+            dict(converged=failure is None, failure=failure, iterations=iteration,
+                 residual=float(error) if np.isfinite(error) else None,
+                 tangent_min_eigenvalues=smallest, seconds=perf_counter()-start))
+
+
+def errors(field, applied, reference_norm2, delta_field, delta_norm2):
+    field_error = np.linalg.norm(delta_field)
+    return dict(total_field=float(field_error/np.linalg.norm(field + applied)),
+                reaction_field=float(field_error/np.linalg.norm(field)),
+                M_energy=float(np.sqrt(max(0, delta_norm2)/reference_norm2)))
+
+
+def measure(experiment, references, basis):
+    q = experiment.q
+    hosts = np.full(q.npoints, -1, dtype=int)
+    for element in experiment.mesh.Elements(ng.VOL):
+        indices = np.asarray(q.space.GetDofNrs(element), dtype=int)
+        if np.any(indices < 0) or np.any(hosts[indices] != -1):
+            raise RuntimeError("Material quadrature points must belong to one element")
+        hosts[indices] = element.nr
+    if np.any(hosts < 0) or len(np.unique(hosts)) != experiment.mesh.ne:
+        raise RuntimeError("Incomplete material quadrature element map")
+    samples = experiment.reduced_quadrature(basis)
+    demag = basis.T @ np.column_stack([experiment.demag(x) for x in basis.T])
+    weighted = np.column_stack([experiment.metric(x) for x in basis.T])
+    metric = basis.T @ weighted
+    field = experiment.field_rows @ basis
+    initial = basis.T @ experiment.metric(experiment.linear)
+    load = basis.T @ experiment.rhs
+    baselines, states = {}, {}
+    for index in HOLDOUT:
+        ref = references[index]
+        drive = DRIVES[index]
+        weighted_ref = experiment.metric(ref["m"])
+        previous = None
+        for rank in range(1, basis.shape[1]+1):
+            sub = slice(rank)
+            start = drive*initial[sub] if previous is None else np.r_[previous, 0.]
+            x, row = solve(samples[..., sub], q.weights, q.laws[0],
+                           demag[sub, sub], drive*load[sub], start)
+            previous = x
+            if x is not None:
+                delta = basis[:, sub] @ x - ref["m"]
+                row["vs_fom"] = errors(ref["reaction"].ravel(), drive*experiment.applied.ravel(),
+                                       ref["m"] @ weighted_ref,
+                                       field[:, sub] @ x - ref["reaction"].ravel(),
+                                       delta @ (weighted[:, sub] @ x - weighted_ref))
+            baselines[index, rank] = row
+            states[index, rank] = (start, x, weighted_ref)
+    eligible = [rank for rank in range(1, basis.shape[1]+1)
+                if all(max(baselines[i, rank].get("vs_fom", {"failed": np.inf}).values())
+                       <= RANK_THRESHOLD for i in HOLDOUT)]
+    ranks = [4, 5]
+    if basis.shape[1] < max(ranks):
+        raise RuntimeError("Family-c basis has fewer than five directions")
+    print("Selected ranks", ranks, flush=True)
+    sweep = []
+    for rank in ranks:
+        sub = slice(rank)
+        sets, unmet = sample_sets(training_matrix(experiment, samples[..., sub], hosts, references))
+        for item in sets:
+            factors = np.zeros(experiment.mesh.ne)
+            factors[item["elements"]] = item["weights"]
+            selected = factors[hosts] > 0
+            selected_weights = q.weights[selected]*factors[hosts[selected]]
+            selected_samples = samples[selected, :, sub]
+            item["sample_count"] = len(item["elements"])
+            item["holdouts"] = {}
+            for i in HOLDOUT:
+                start, baseline, weighted_ref = states[i, rank]
+                drive = DRIVES[i]
+                x, row = solve(selected_samples, selected_weights, q.laws[0],
+                               demag[sub, sub], drive*load[sub], start)
+                if x is not None:
+                    ref = references[i]
+                    applied = drive*experiment.applied.ravel()
+                    delta = basis[:, sub] @ x - ref["m"]
+                    row["vs_fom"] = errors(ref["reaction"].ravel(), applied,
+                                           ref["m"] @ weighted_ref,
+                                           field[:, sub] @ x - ref["reaction"].ravel(),
+                                           delta @ (weighted[:, sub] @ x - weighted_ref))
+                    if baseline is not None:
+                        delta = x - baseline
+                        row["vs_unsampled"] = errors(field[:, sub] @ baseline, applied,
+                                                     baseline @ metric[sub, sub] @ baseline,
+                                                     field[:, sub] @ delta,
+                                                     delta @ metric[sub, sub] @ delta)
+                item["holdouts"][i] = row
+        sweep.append(dict(rank=rank, sets=sets, unmet_tolerances=unmet))
+    return dict(ranks=ranks, joint_threshold_ranks=eligible, sweep=sweep, baselines=[
+        dict(index=i, rank=rank, **row) for (i, rank), row in baselines.items()])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scratch", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--threads", type=int, default=6, choices=range(1, 7))
+    args = parser.parse_args()
+    args.stage, args.maxh = "mesh", 0.08
+    ng.SetNumThreads(args.threads)
+    with ng.TaskManager():
+        existing_run(args)
+        mesh_path = args.scratch / "iron.vol"
+        from radia import _radia_pybind
+
+        runtime = dict(radia=radia.__version__, netgen=netgen.__version__,
+                       ngsolve=ng.__version__, threads=args.threads,
+                       native_sha256=digest(Path(_radia_pybind.__file__)),
+                       mesh_sha256=digest(mesh_path), maxh=args.maxh,
+                       reference_newton_tolerance=REFERENCE_NEWTON_TOL,
+                       netgen_distribution=version("netgen-mesher-radia"),
+                       ngsolve_distribution=version("ngsolve-radia"))
+        manifest = args.scratch / "ecsw-inputs.json"
+        if manifest.exists():
+            if json.loads(manifest.read_text(encoding="utf-8")) != runtime:
+                raise RuntimeError("ECSW checkpoint inputs changed")
+        else:
+            if any(args.scratch.glob("reference-*.npz")) or (args.scratch / "basis-c.npz").exists():
+                raise RuntimeError("ECSW checkpoints require a matching input manifest")
+            write_json(manifest, runtime)
+        experiment = ECSWExperiment(ng.Mesh(str(mesh_path)), args.scratch)
+        print("Linear setup seconds", experiment.setup_seconds, flush=True)
+        references = {i: checkpoint(args.scratch / f"reference-{i}.npz",
+                                    lambda: experiment.reference(DRIVES[i]))
+                      for i in sorted((*TRAIN, *HOLDOUT))}
+        if experiment.nonlinear_cache is None:
+            experiment.reference(DRIVES[0])
+        basis = checkpoint(args.scratch / "basis-c.npz", lambda: {
+            "basis": energy_basis(experiment.linear,
+                                  np.column_stack([references[i]["m"] for i in TRAIN]),
+                                  experiment.metric)})["basis"]
+        results = measure(experiment, references, basis)
+        write_json(args.output, dict(schema=1, runtime=runtime, elements=experiment.mesh.ne,
+                                    dofs=experiment.space.ndof, training=list(TRAIN),
+                                    holdouts=list(HOLDOUT), drives=list(DRIVES),
+                                    newton_tolerance=NEWTON_TOL, rank_threshold=RANK_THRESHOLD,
+                                    tolerances=TOLERANCES, budget_fractions=FRACTIONS,
+                                    reference_residuals={i: float(ref["residual"])
+                                                         for i, ref in references.items()},
+                                    **results))
+
+
+if __name__ == "__main__":
+    main()
