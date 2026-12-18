@@ -165,7 +165,7 @@ Lowest-training-residual sets from the R and F+R sweeps.
 | 10 | 5 | R | 43 | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 2.378 / 2.378 / 2.378 | 0.768 / 1.05 / 7.67 | 3/3 | 1.033 |
 | 10 | 5 | F+R | 84 | 7.04e-07 | 0.0917 / 0.0993 / 0.104 | 2.378 / 2.378 / 2.378 | 0.731 / 1.06 / 7.8 | 3/3 | 1.032 |
 
-With ten drives, R reduced the worst magnetization-energy error at equal element counts from 0.765% to 0.241% at rank 4 (34 elements) and from 0.819% to 0.177% at rank 5 (43 elements). The element sets differ; only the counts are equal. The worst drive remained 2.378. In the stored matching, ten-drive R is also lower than F in every pair with 12 or more elements at both ranks, so the difference exceeds the scatter of about 0.3% seen in the earlier sweeps. This supports training-state mismatch as a contributor in this case. With five drives the result is mixed: at rank 4 R was worse than F at the three largest supports (2.88% against 1.50% at 18 and 20 elements), and at rank 5 it was better (0.781% against 1.07% at 24 and 22 elements). Five lifted states are therefore not sufficient here; whether this is a matter of drive coverage was not tested. The F+R rows in the matched table are intermediate-tolerance sets with training residuals near 1e-3, because F+R has twice the training rows and needs 66 and 84 elements to reach 1e-6 with ten drives. They compare F+R at nearby element counts; the second table gives the F+R sets that reached the tightest training tolerance. All ten-drive R and F+R sweeps ended because no positive correlation remained; the five-drive R sweeps ended at a roundoff residual. Errors against the full-order model still include the ROM truncation error and change little.
+With ten drives, R reduced the worst magnetization-energy error at equal element counts from 0.765% to 0.241% at rank 4 (34 elements) and from 0.819% to 0.177% at rank 5 (43 elements). The element sets differ; only the counts are equal. The worst drive remained 2.378. In the stored matching, ten-drive R is also lower than F in every pair with 12 or more elements at both ranks, so the difference exceeds the scatter of about 0.3% seen in the earlier sweeps. This supports training-state mismatch as a contributor on this mesh; the finer levels below do not show it consistently. With five drives the result is mixed: at rank 4 R was worse than F at the three largest supports (2.88% against 1.50% at 18 and 20 elements), and at rank 5 it was better (0.781% against 1.07% at 24 and 22 elements). Five lifted states are therefore not sufficient here; whether this is a matter of drive coverage was not tested. The F+R rows in the matched table are intermediate-tolerance sets with training residuals near 1e-3, because F+R has twice the training rows and needs 66 and 84 elements to reach 1e-6 with ten drives. They compare F+R at nearby element counts; the second table gives the F+R sets that reached the tightest training tolerance. All ten-drive R and F+R sweeps ended because no positive correlation remained; the five-drive R sweeps ended at a roundoff residual. Errors against the full-order model still include the ROM truncation error and change little.
 
 ## Mesh refinement at fixed rank and training drives
 
@@ -175,8 +175,7 @@ At ranks 4 and 5, F and R use the same ten training drives and three
 holdouts as the coarse experiment. The 13 references per finer mesh
 use the 1e-7 internal Newton tolerance and 1e-6 true-residual guard.
 The 0.06 m and 0.04 m probes reproduced the 0.08 m mesh byte for byte.
-The 0.03 m probe (1,716 elements) also gave a distinct mesh. The tables
-compare the two finer levels with the coarse baseline.
+The 0.03 m probe (1,716 elements) also gave a distinct mesh; it was generated only and no ECSW run was made on it. The tables compare the two finer levels with the coarse baseline. The 0.08 m mesh is limited by the geometry, so the three levels differ by only 6% and 27% in element count.
 
 Each row uses the smallest recorded relative NNLS residual for that
 level, rank and training variant. Error triples give worst total-field,
@@ -205,14 +204,7 @@ magnetization-energy errors were as follows.
 - R, rank 4 (row bound 40): 34, 35, 35 elements; 0.241%, 0.542%, 0.349%.
 - R, rank 5 (row bound 50): 43, 43, 44 elements; 0.177%, 0.104%, 0.394%.
 
-Across these meshes, rank 4 used 34–35 of the 40-row bound and rank 5
-used 43–47 of the 50-row bound as the mesh grew from 1,686 to 2,141
-elements. The absolute sample counts stayed close to the row bounds
-and the sampled fractions declined. The worst extra
-magnetization-energy error varied with mesh and training variant.
-The rank-5 F value declined across the three meshes; rank-5 R reached
-its lowest value at the intermediate mesh. These levels show similar
-absolute support sizes and no common trend in holdout error.
+Across these meshes, rank 4 used 34–35 of the 40-row bound and rank 5 used 43–47 of the 50-row bound as the mesh grew from 1,686 to 2,141 elements. The counts stayed close to the row bounds, which is consistent with the support being set by the training rows. The element range is a factor of 1.27, so this does not establish independence of the sample count from the mesh. Each level has its own POD basis and its own selected elements, so differences between levels mix mesh, basis and selection effects. The worst extra magnetization-energy error varied with mesh and training variant and shows no common trend. Neighbouring sets within one sweep differ by 0.2–0.3%. Against that scatter, R was clearly lower than F on the coarse mesh at both ranks and at 0.025 m at rank 5 (0.104% against 0.768%), and indistinguishable from F in the other three cases (0.542% against 0.492%, 0.349% against 0.513%, 0.394% against 0.46%). The advantage of lifted-state training found on the coarse mesh is therefore not consistent across these levels. The F error at rank 4 was about 0.5% on both finer meshes at the same element count, so the earlier value near 0.8% is specific to the coarse mesh.
 
 ## ACA tolerance in the projected demagnetization operator
 
