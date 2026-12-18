@@ -54,9 +54,24 @@ def test_nonlinear_pod_metric_topic_matches_public_record():
 
 def test_hdiv_mmm_pod_scope_identifies_unmeasured_claims():
     text = server.cln_knowledge("input_ports", "hdiv_mmm_pod_scope")
-    assert "not measured" in text.splitlines()[0]
-    assert "nonlinear_pod_inner_product" in text
-    assert "pod_passivity" in text
+    reasoning, measured = text.split("\nMeasured ESRF ECSW result\n")
+    assert "reasoning, not measured" in reasoning.splitlines()[0]
+    assert "nonlinear_pod_inner_product" in reasoning
+    assert "pod_passivity" in reasoning
+
+    source = "research/energy_pod_nonlinear_mmm/esrf_ecsw"
+    assert source in measured
+    assert "remain unmeasured" in measured
+    number = r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?![\w])"
+    actual = re.findall(number, measured)
+    assert actual == [
+        "1,686", "4", "5", "34", "43", "0.765", "0.819", "0.167",
+        "0.765", "0.241", "0.819", "0.177", "8.8", "7.8", "5",
+    ]
+    record = Path(__file__).resolve().parents[1] / source
+    published = record.with_suffix(".md").read_text(encoding="utf-8")
+    expected = set(re.findall(number, published))
+    assert set(actual) - expected == set()
 
 
 REMOVED_TOPICS = ("high_frequency_code", "nonlinear_code", "fp_cln_code",

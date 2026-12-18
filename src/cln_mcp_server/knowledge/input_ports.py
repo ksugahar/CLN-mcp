@@ -330,7 +330,7 @@ on the metric through the retained basis. Accuracy conclusions are specific to t
 
 Source: research/energy_pod_nonlinear_inner_product (README.md and results.json).
 """,
-    "hdiv_mmm_pod_scope": """Scope reasoning for HDiv-MMM POD (not measured).
+    "hdiv_mmm_pod_scope": """HDiv-MMM POD scope (reasoning, not measured).
 Convex material energy plus the charge energy q^T G q / 2 is convex when
 the charge Gram matrix G is symmetric positive semidefinite. The convexity part of the
 Galerkin argument in nonlinear_pod_inner_product then applies: the restricted
@@ -349,8 +349,35 @@ less advantage and nonlinear Newton and adjoint solves remain. POD fits
 operating points, excitation sweeps and control plants after the design is fixed.
 
 POD inherits the full model's Gram quadrature and provides no correction for
-its accuracy limits. ECSW accuracy and sample count for a three-dimensional
-HDiv-MMM case remain unmeasured.
+its accuracy limits.
+
+Measured ESRF ECSW result
+On one coarse order-one ESRF HDiv-MMM mesh with 1,686 elements, the study
+tested ranks 4 and 5. The reduced demagnetization operator was applied
+exactly, and each nonnegative element weight scaled the material energy,
+residual and tangent together. All sampled holdout solves converged, and
+the weighted reduced tangents stayed positive definite.
+
+With full-order training at ten drives, the lowest-residual fits used 34
+and 43 elements at the respective ranks, a few percent of the mesh. The
+worst extra magnetization-energy errors against the same-rank unsampled
+models were 0.765% and 0.819%. The worst field errors, including the
+reaction field, were at most 0.167%. The positive-weight support is bounded
+by the number of training rows (rank times states). In the full-order
+training sweeps, holdout error generally tracked the size of the support.
+More training states helped by allowing a larger support.
+
+At equal element counts with ten drives, training on lifted reduced-model
+states lowered the worst magnetization-energy error from 0.765% to 0.241%
+and from 0.819% to 0.177%, respectively. Results with five drives were mixed.
+POD truncation dominates the error against the full model. The unsampled
+magnetization-energy errors were 8.8% and 7.8%, and the unsampled models
+missed the study's joint 5% rule. ECSW samples the reduced equations and
+cannot recover the discarded POD directions.
+
+Source: research/energy_pod_nonlinear_mmm/esrf_ecsw (Markdown and JSON).
+The measurements cover one coarse mesh and two ranks. Finer meshes, other
+load paths and other material laws remain unmeasured.
 """,
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
