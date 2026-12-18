@@ -310,9 +310,9 @@ Error triples are the worst total-field, reaction-field and magnetization-energy
 | 0.006 | 15395 | 104625 | 4 | R | 36 | 0.234% | 40 | 5.37e-07 | 0.116 / 0.126 / 0.407 | 1.98 / 2.14 / 8.2 | 3/3 | 1.0161 | no positive correlation |
 | 0.006 | 15395 | 104625 | 5 | R | 44 | 0.286% | 50 | 8.78e-07 | 0.234 / 0.254 / 0.337 | 2.08 / 2.25 / 8.39 | 3/3 | 1.0097 | no positive correlation |
 
-Across the 9.13× element range, rank 4 used 85%–92% of its row bound and rank 5 used 86%–96% of its row bound. The bases and selected elements vary with mesh, so the comparison combines mesh, basis and sampling effects.
+Across the 9.13× element range, from 1,686 to 15,395 elements, rank 4 used 85%–92% of its row bound and rank 5 used 86%–96% of its row bound. The counts stayed nearly constant while the sampled fraction fell from 2.0%–2.6% to 0.23%–0.29%. For this model this is consistent with the support being set by the training rows and not by the mesh. The bases and selected elements vary with mesh, so the comparison combines mesh, basis and sampling effects. On the two finer levels the worst extra magnetization-energy error was 0.413%–0.669% for F and 0.229%–0.407% for R. R was lower than F in all four cases, by 0.09 to 0.33 percentage points, against a scatter of 0.2–0.3% between neighbouring sets. Within those sweeps R was also lower than F at every comparable count of 17 or more elements. Over all five levels R was lower than F in nine of ten cases at the lowest-residual set, by 0.3 percentage points or more in five; the one reversal (0.542% against 0.492%) is within the scatter.
 
-The two finer sweeps used the pinned x86-64 CPU wheels and six solver threads.
+The two finer sweeps ran on Linux with the pinned x86-64 CPU wheels of the same versions and six solver threads; the three smaller levels ran on Windows. No level was run on both platforms, so platform and mesh effects are not separated. The largest full-order reference residual on the two finer levels was 1.28e-07.
 Wall time covers setup, all 13 references and the ECSW evaluation.
 
 | maxh [m] | Wall time | Peak process RSS [GiB] |
