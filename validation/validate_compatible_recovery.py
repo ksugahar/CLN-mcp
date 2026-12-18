@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from historical_sources import check_sources
 
 import numpy as np
 
@@ -11,8 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def sources(data):
-    for name,digest in data['source_sha256_lf'].items():
-        assert hashlib.sha256((ROOT/name).read_text(encoding='utf-8-sig').encode()).hexdigest()==digest,name
+    check_sources(ROOT, data)
 
 
 def recovery(info):

@@ -1,4 +1,6 @@
 {
+  "source_revision": "c18840af58cf83c672fadfba292c9aaaf1020117",
+  "source_revision_recovered": true,
   "complete": true,
   "source_sha256_lf": {
     "validation/cln3d/general_shape.py": "993b7eeda32be120c60ae520137bedd1f7af38e97ee41a5b59b80b1ab3ef478a",

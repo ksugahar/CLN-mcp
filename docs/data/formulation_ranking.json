@@ -1,4 +1,6 @@
 {
+  "source_revision": "868fc2fdaee81a4557b98567538049ad071322d0",
+  "source_revision_recovered": true,
   "schema_version": 1,
   "scope": "3D internal round wire; zero-shift Type2; matched meshes, p and metric windows",
   "parameters": {
@@ -14,7 +16,6 @@
   "boundary": "n x A=0 on entire surface; voltage drive E_z=1; conductor internal energy only",
   "normalization": "baseline coefficients per metre divided by length; terminal coefficients multiply length^2",
   "runtime": {
-    "host": "CPU reference system",
     "python": "3.12.10",
     "ngsolve": "6.2.2607",
     "radia": "5.2.3",

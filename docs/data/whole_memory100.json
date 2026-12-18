@@ -1,7 +1,9 @@
 {
+  "source_revision": "0c76c3c07d98e14b2a1b3e9b2380d34faab5d4ae",
+  "source_revision_recovered": true,
   "schema": 1,
   "complete": true,
-  "host": "T7920",
+  "host": "Windows reference system",
   "host_role": "100",
   "python": "3.12.10",
   "ngsolve": "6.2.2607",

@@ -1,6 +1,6 @@
 # Whole-method CLN memory on 100
 
-This completes the memory follow-up to [notebook 26](26_compact_cln.ipynb) using 100 (T7920), as requested. [Notebook 27](27_whole_memory100.ipynb) compares original A-T, condensed A-T, cached V/Phi CPU/mexcuda and compact V/Phi CPU/mexcuda in four curved-mesh cohorts, three stages and seven field modes. Each of the 24 cases uses a fresh Python process and, for mexcuda, a fresh operation-owned MATLAB Engine session.
+This completes the memory follow-up to [notebook 26](26_compact_cln.ipynb) using 100 (Windows reference system), as requested. [Notebook 27](27_whole_memory100.ipynb) compares original A-T, condensed A-T, cached V/Phi CPU/mexcuda and compact V/Phi CPU/mexcuda in four curved-mesh cohorts, three stages and seven field modes. Each of the 24 cases uses a fresh Python process and, for mexcuda, a fresh operation-owned MATLAB Engine session.
 
 ## Measurement boundary
 

@@ -6,6 +6,7 @@ stored evidence, not rerun by this validator. No analytic 3D oracle exists.
 import hashlib
 import json
 from pathlib import Path
+from historical_sources import check_sources
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,8 +194,7 @@ def main():
             check_small(data)
     checks=json.loads((ROOT/"docs/data/general_3d_cln_checks.json").read_text())
     assert checks["complete"]
-    for name,identity in checks["source_sha256_lf"].items():
-        assert hashlib.sha256((ROOT/name).read_text(encoding="utf-8-sig").encode()).hexdigest()==identity
+    check_sources(ROOT, checks)
     assert max(value for rows in checks["quadrature_element_relative_changes"].values() for value in rows)<1e-8
     assert max(checks["iccg_LU_dc_field_relative"],checks["iccg_LU_magnetic_field_relative"])<1e-8
     for info in [checks["iccg_phi"],checks["iccg_A"]]:

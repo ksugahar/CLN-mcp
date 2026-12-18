@@ -94,7 +94,7 @@ if __name__=='__main__':
     memory=json.loads((ROOT/'docs/data/compact_cln_memory.json').read_text())
     assert memory['complete'] is False and memory['status']=='interrupted_by_user_shutdown'
     assert memory['host']==data['runtime']['host']
-    sources({'source_sha256_lf':memory['planned_source_sha256_lf']},27)
+    sources({**memory, 'source_sha256_lf': memory['planned_source_sha256_lf']},27)
     assert len(memory['observed_console_peaks'])==6
     assert all(math.isfinite(r['peak_working_set_mib']) and r['peak_working_set_mib']>0 for r in memory['observed_console_peaks'])
     assert memory['pending'] and 'not recovered' in memory['provenance']

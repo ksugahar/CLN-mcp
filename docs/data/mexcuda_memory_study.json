@@ -1,7 +1,9 @@
 {
+  "source_revision": "86a442758ae63d7df8da95235a0212c9a948a0a3",
+  "source_revision_recovered": true,
   "schema": 1,
   "complete": true,
-  "host": "T7920",
+  "host": "Windows reference system",
   "source_sha256_lf": {
     "validation/element_cln_study.py": "184c3fa20cbef031dcbc8292e3b615a146735199be3524c817b2831ef59ea2f4",
     "validation/cln3d/element_recovery.py": "e11e119d622dd04bf9f3959748b91cdbaab2b8ef09fb0496d15f4f3aee44e785",

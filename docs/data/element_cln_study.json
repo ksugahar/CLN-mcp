@@ -1,4 +1,6 @@
 {
+  "source_revision": "838db567ec73de2dbdad1ec514ec4163c83253f2",
+  "source_revision_recovered": true,
   "schema": 1,
   "source_sha256_lf": {
     "validation/element_cln_study.py": "184c3fa20cbef031dcbc8292e3b615a146735199be3524c817b2831ef59ea2f4",

@@ -7,10 +7,12 @@ for p in (ROOT/'validation').rglob('*.py'):
     ast.parse(p.read_text(encoding='utf-8-sig'))
 record=json.loads((ROOT/'docs/data/three_dimensional.json').read_text(encoding='utf-8-sig'))
 for name,digest in record['source_sha256'].items():
-    assert hashlib.sha256((ROOT/'validation'/name).read_text(encoding='utf-8-sig').encode()).hexdigest()==digest,name
+    assert hashlib.sha256((ROOT/name).read_text(encoding='utf-8-sig').encode()).hexdigest()==digest,name
 gauge=json.loads((ROOT/'docs/data/three_dimensional_gauge.json').read_text(encoding='utf-8-sig'))
 for name,digest in gauge['provenance']['source_sha256_lf'].items():
-    assert hashlib.sha256((ROOT/'validation/cln3d'/name).read_text(encoding='utf-8-sig').encode()).hexdigest()==digest,name
+    # The gauge producer records module basenames, including the shared field solver.
+    source_dir = ROOT / ('src/cln' if name == '_field_solve.py' else 'validation/cln3d')
+    assert hashlib.sha256((source_dir/name).read_text(encoding='utf-8-sig').encode()).hexdigest()==digest,name
 for p in (ROOT/'docs').glob('*.ipynb'):
     notebook=nbformat.read(p,as_version=4);nbformat.validate(notebook)
     for cell in notebook.cells:

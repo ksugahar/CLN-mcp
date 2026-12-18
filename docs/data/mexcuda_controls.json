@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "complete": true,
-  "host": "T7920",
+  "host": "Windows reference system",
   "cases": [
     {
       "control": "foreign_handle",

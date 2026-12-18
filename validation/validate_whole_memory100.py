@@ -3,14 +3,16 @@ import copy,hashlib,json,math
 from pathlib import Path
 import numpy as np
 from validate_scalar_cln import sources
+from historical_sources import file_at_revision
 ROOT=Path(__file__).resolve().parents[1]
 ROUTES=('original','condensed','scalar-cached','scalar-compact','scalar-cached-mexcuda','scalar-compact-mexcuda')
 
 def check(data,mdx):
-    assert data['complete'] is True and data['host_role']=='100' and data['host']=='T7920'
+    assert data['complete'] is True and data['host_role']=='100' and data['host']=='Windows reference system'
     sources(data,29)
     # Raw host-local JSON byte identity; Git normalizes CRLF on Linux checkout.
-    text=(ROOT/'docs/data/compact_cln_timing.json').read_text(encoding='utf8')
+    text=file_at_revision(ROOT,data['source_revision'],'docs/data/compact_cln_timing.json').decode('utf8').replace('\r\n','\n')
+    assert {k:v for k,v in mdx.items() if k not in {'source_revision','source_revision_recovered'}}==json.loads(text)
     assert data['mdx_timing_sha256'] in {hashlib.sha256(t.encode()).hexdigest() for t in (text,text.replace('\n','\r\n'))}
     assert data['binary_sha256']==mdx['matlab_engine']['binary_sha256']
     expected={(c['maxh'],c['order'],route) for c in mdx['cohorts'] for route in ROUTES}

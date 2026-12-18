@@ -1,4 +1,6 @@
 {
+  "source_revision": "868fc2fdaee81a4557b98567538049ad071322d0",
+  "source_revision_recovered": true,
   "schema_version": 1,
   "scope": "Independent full 3D FE response/Taylor oracle; five elements; zero and positive real shifts",
   "source_sha256_lf": {

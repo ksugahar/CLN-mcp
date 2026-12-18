@@ -339,7 +339,7 @@ The accepted integration retains a global trace system; it is distinct from
 Biro/Koster's scalar-potential construction. Positive shifts, nonlinear/air
 models, topology and a generally compatible one-pass algorithm remain open.
 
-LAB/CPU reference system native evidence, source hashes, complete timings, raw fields and
+CPU reference system native evidence, source hashes, complete timings, raw fields and
 five corruption controls are saved. Existing documentation CI executes the
 portable gate. These additions are Codex self-review, without a new external
 scientific acceptance claim. Raw failed-run diagnostics are recovered outside
@@ -378,7 +378,7 @@ This is not a speed improvement. Original / condensed / iterative warmed
 median full-run seconds are 0.836 / 0.665 / 5.190 (p=2, 3 mm),
 2.022 / 1.551 / 9.205 (p=3, 3 mm), 6.071 / 4.648 / 37.486 (p=3, 2 mm),
 and 5.944 / 3.302 / 18.635 (p=4, 3 mm). Setup and verification are included;
-three warmed observations on LAB/CPU reference system do not establish general scaling.
+three warmed observations on CPU reference system do not establish general scaling.
 
 The global physical A-T trace solve remains. The full V/Phi scalar route,
 positive shifts, air/material interfaces and nontrivial topology remain open.
@@ -489,7 +489,7 @@ The user shut down the metered VM after formal timing completed, during the sepa
 
 ### Whole-method memory completed on 100 (2026-10-11)
 
-[Notebook 27](27_whole_memory100.ipynb) and [the memory contract](WHOLE_MEMORY100.md) complete 24 fresh-process full-CLN memory/accuracy cases on 100 (T7920). MATLAB startup, observed owned descendants and actual session exit are included in requested 20 ms process-family RSS/private sampling; native per-process lifetime peaks are separate. Existing user sessions remain untouched. All original precision gates pass, with same-mesh seven-mode samples/energies checked against the saved mdx A-T reference. Six corruptions reject residual, field, memory, ownership, accidental timing and source-identity errors.
+[Notebook 27](27_whole_memory100.ipynb) and [the memory contract](WHOLE_MEMORY100.md) complete 24 fresh-process full-CLN memory/accuracy cases on 100 (Windows reference system). MATLAB startup, observed owned descendants and actual session exit are included in requested 20 ms process-family RSS/private sampling; native per-process lifetime peaks are separate. Existing user sessions remain untouched. All original precision gates pass, with same-mesh seven-mode samples/energies checked against the saved mdx A-T reference. Six corruptions reject residual, field, memory, ownership, accidental timing and source-identity errors.
 
 Compared with previous cached V/Phi, compact CPU simultaneous sampled peak RSS falls 8.1–28.7%, and compact mexcuda 0.8–9.1%. Compact CPU uses 171–660 MiB versus original A-T 164–317 MiB: original A-T is lower in every cohort. Compact mexcuda uses 2,178–2,665 MiB including owned MATLAB processes. Extra CSR arrays still fall 55.8–57.0%, but whole-method memory savings are smaller. Local projection arrays, scalar factors and runtime overhead remain; element-local recovery alone does not establish a global memory advantage. Known owned GPU operator bytes are separate from unmeasured whole-device VRAM peak.
 

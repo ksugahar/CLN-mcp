@@ -1,5 +1,5 @@
 {
-  "host": "T7920",
+  "host": "Windows reference system",
   "engine_start_seconds": 9.525582099999156,
   "source_sha256_lf": "f20f006f21b1e8dee47da21e4782db7707c8b81653a63eb1fc962450ab90de2c",
   "matlab": "26.1.0.3346908 (R2026a) Update 5",

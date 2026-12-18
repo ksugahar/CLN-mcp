@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "complete": true,
-  "host": "A100",
+  "host": "GPU reference system",
   "cases": [
     {
       "control": "foreign_handle",
