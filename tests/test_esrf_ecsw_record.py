@@ -56,6 +56,16 @@ def test_esrf_ecsw_record():
         assert measured["matched_support"] == expected_matches
 
 
+    ten_drive_r = data["rom_training"][1]["variants"]["rom"]
+    for full, lifted in zip(extended["sweep"], ten_drive_r, strict=True):
+        assert full["rank"] == lifted["rank"]
+        f, r = full["sets"][-1], lifted["sets"][-1]
+        assert r["sample_count"] == f["sample_count"]
+        assert max(row["vs_unsampled"]["M_energy"] for row in r["holdouts"].values()) < max(
+            row["vs_unsampled"]["M_energy"] for row in f["holdouts"].values()
+        )
+
+
 def check_variant(data, training_count):
     assert data["schema"] == 1
     holdouts = {str(index) for index in data["holdouts"]}

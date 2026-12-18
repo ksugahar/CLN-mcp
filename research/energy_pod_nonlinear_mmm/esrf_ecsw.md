@@ -129,7 +129,7 @@ unsampled ROM at the same training drives and lifts the converged states
 into full-order coefficient space. F+R stacks the two sets of force rows. The
 mesh, rank-specific basis, holdouts, tolerances and candidate budgets
 are shared. The unsampled holdout errors reproduce the archived baseline.
-This comparison reuses the archived full-order states.
+This comparison reuses the archived full-order states. The script writes the `rom_training` block of the results JSON and carries the two earlier blocks over unchanged.
 
 The table matches each lowest-training-residual F set to the R and
 F+R sets with the nearest positive-weight support count. Ties use the
@@ -165,14 +165,4 @@ Lowest-training-residual sets from the R and F+R sweeps.
 | 10 | 5 | R | 43 | 8.49e-07 | 0.0426 / 0.0462 / 0.177 | 2.378 / 2.378 / 2.378 | 0.768 / 1.05 / 7.67 | 3/3 | 1.033 |
 | 10 | 5 | F+R | 84 | 7.04e-07 | 0.0917 / 0.0993 / 0.104 | 2.378 / 2.378 / 2.378 | 0.731 / 1.06 / 7.8 | 3/3 | 1.032 |
 
-With ten drives, R reduced the worst magnetization-energy error at
-exactly matched supports from 0.765% to 0.241% at rank 4 (34 elements)
-and from 0.819% to 0.177% at rank 5 (43 elements). The worst drive
-remained 2.378. The earlier approximately 0.8% error therefore drops
-at the same element count when the fit uses states on the ROM
-trajectory. This supports training-state mismatch as a contributor
-in this case. Five-drive R was worse at rank 4 with the nearest
-support, so the improvement depends on drive coverage. The smallest
-errors for F+R in the lowest-residual fits used larger supports.
-Errors against the full-order model still include the ROM truncation
-error.
+With ten drives, R reduced the worst magnetization-energy error at equal element counts from 0.765% to 0.241% at rank 4 (34 elements) and from 0.819% to 0.177% at rank 5 (43 elements). The element sets differ; only the counts are equal. The worst drive remained 2.378. In the stored matching, ten-drive R is also lower than F in every pair with 12 or more elements at both ranks, so the difference exceeds the scatter of about 0.3% seen in the earlier sweeps. This supports training-state mismatch as a contributor in this case. With five drives the result is mixed: at rank 4 R was worse than F at the three largest supports (2.88% against 1.50% at 18 and 20 elements), and at rank 5 it was better (0.781% against 1.07% at 24 and 22 elements). Five lifted states are therefore not sufficient here; whether this is a matter of drive coverage was not tested. The F+R rows in the matched table are intermediate-tolerance sets with training residuals near 1e-3, because F+R has twice the training rows and needs 66 and 84 elements to reach 1e-6 with ten drives. They compare F+R at nearby element counts; the second table gives the F+R sets that reached the tightest training tolerance. All ten-drive R and F+R sweeps ended because no positive correlation remained; the five-drive R sweeps ended at a roundoff residual. Errors against the full-order model still include the ROM truncation error and change little.
