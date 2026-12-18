@@ -302,6 +302,52 @@ basis gives Re Z_r < 0: K = M = I_2, b = (1,-1), trial v = (1,0), test
 w = (1,2) give Z_r(s) = -1/(1+s). Petrov-Galerkin uses right-hand side W^T b
 and output b^T V x_r. Sampled positivity is a check, not a proof.
 """,
+    "nonlinear_pod_inner_product": """# POD metrics for nonlinear stored energy
+Measured on a single one-dimensional magnetic slab. The nonlinear stored
+energy is a convex functional with state-dependent curvature. The POD inner
+product determines how to weight snapshot errors. The study used the same
+snapshots for six metrics: Euclidean, unsaturated stiffness K0, fixed tangent,
+mean tangent, conductivity mass sigma M, and a shifted stiffness-plus-mass metric.
+
+Galerkin restriction of the convex backward Euler incremental functional to a
+fixed trial space preserves convexity. The exact minimizer satisfies the
+discrete dissipation inequality for any of these metrics: test stationarity
+with the time increment in that trial space and use convexity to bound the
+stored-energy change. The signed balance residual checks the numerical solve
+and cannot rank metrics. That guarantee requires convex storage and Galerkin
+testing. The dynamic concave-storage control gave a positive maximum balance
+residual of 4.73e+03. See pod_passivity for the Petrov-Galerkin counterexample
+and the conditions on hyper-reduction.
+
+At full snapshot rank all metrics span the same trial space and give the same
+minimizers. Truncation is where the metric changes the retained directions.
+Errors were broadly similar at most ranks of the slab holdout, and K0 was a
+reasonable state-independent default for this example. The K0 field norm favors
+the objective of K0 POD. The surface flux and cycle loss are scalar observables
+independent of the POD metric. Accuracy conclusions are specific to this slab.
+
+Source: research/energy_pod_nonlinear_inner_product (README.md and results.json).
+""",
+    "hdiv_mmm_pod_scope": """Scope reasoning for HDiv-MMM POD (not measured).
+Convex material energy plus the charge energy q^T G q / 2 is convex when
+the charge Gram matrix G is symmetric positive semidefinite. The Galerkin
+argument in nonlinear_pod_inner_product then applies.
+
+For fixed geometry, the charge Gram operator is linear and state independent.
+For a reduced charge basis V, form V^T G V once offline. The
+material nonlinearity is element-local, so ECSW with nonnegative weights
+can be used under the conditions in pod_passivity.
+
+Geometry changes require rebuilding the Gram operator and its projection.
+Snapshots from one design may miss important directions in the next. On a
+fixed regular lattice with FFT application of G, offline projection offers
+less advantage and nonlinear Newton and adjoint solves remain. POD fits
+operating points, excitation sweeps and control plants after the design is fixed.
+
+POD inherits the full model's Gram quadrature and provides no correction for
+its accuracy limits. ECSW accuracy and sample count for a three-dimensional
+HDiv-MMM case remain unmeasured.
+""",
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
 the continued-fraction convergent: the remainder is shorted after a series R
@@ -381,6 +427,8 @@ def get_input_port_documentation(topic: str = "all") -> str:
       shifted_energy - Z/s, shifted branches, Type1 as a flux port, analytic-transfer caveats
       lanczos_passivity - two-sided Lanczos vs congruence; why CLN is passive
       pod_passivity - Galerkin energy-based POD as a congruence; conditions
+      nonlinear_pod_inner_product - Measured nonlinear slab POD metric comparison
+      hdiv_mmm_pod_scope - HDiv-MMM POD scope reasoning (unmeasured)
       truncation_sign - alternating bracket of truncated passive ladders
       moment_fields - power-series coefficient fields and their Krylov/Lanczos link
       wire - E-H/A/T correspondence and Bessel oracle, as JSON

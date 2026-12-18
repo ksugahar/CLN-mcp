@@ -6,6 +6,7 @@ and the SIBC terminology contract that came over from radia-mcp.
 """
 import importlib
 import re
+from pathlib import Path
 import pytest
 from cln_mcp_server import server
 
@@ -33,6 +34,29 @@ def test_documented_topics_exist_and_vice_versa(area):
         assert len(server.cln_knowledge(area, topic)) > 100, (area, topic)
     with pytest.raises(ValueError, match="Available:"):
         server.cln_knowledge(area, "no_such_topic")
+
+
+def test_nonlinear_pod_metric_topic_matches_public_record():
+    text = server.cln_knowledge("input_ports", "nonlinear_pod_inner_product")
+    source = "research/energy_pod_nonlinear_inner_product"
+    assert source in text
+    assert "pod_passivity" in text
+
+    # Match quantitative literals, excluding digits inside identifiers such as K0.
+    quoted = re.findall(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w])", text)
+    assert quoted == ["4.73e+03"]
+    record = Path(__file__).resolve().parents[1] / source
+    readme = (record / "README.md").read_text(encoding="utf-8")
+    expected = re.search(r"balance residual of (\S+)\.", readme)
+    assert expected is not None
+    assert quoted == [expected.group(1)]
+
+
+def test_hdiv_mmm_pod_scope_identifies_unmeasured_claims():
+    text = server.cln_knowledge("input_ports", "hdiv_mmm_pod_scope")
+    assert "not measured" in text.splitlines()[0]
+    assert "nonlinear_pod_inner_product" in text
+    assert "pod_passivity" in text
 
 
 REMOVED_TOPICS = ("high_frequency_code", "nonlinear_code", "fp_cln_code",
