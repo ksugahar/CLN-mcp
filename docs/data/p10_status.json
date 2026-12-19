@@ -1,0 +1,2991 @@
+{
+  "source_commit": "43a796fc13098e895b5e9a2595ef783f019662a2",
+  "items": [
+    {
+      "id": "verified-foster",
+      "computation": "Continuum Foster moments, quotient-difference ladder and rigorous interval propagation",
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_foster_reference/verified.py"
+      ],
+      "wolfram": [
+        "research/cln_foster_reference/verified.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_foster_reference/verified.json",
+        "research/cln_foster_reference/verified_python.json",
+        "research/cln_foster_reference/verified_100.json",
+        "research/cln_foster_reference/verified_python_100.json"
+      ],
+      "ci": "Hosted paired record test in tests/test_cln_foster_verified_record.py",
+      "reference": "Exact slab Taylor series, cylinder Bessel ratio and square mass identity",
+      "mutation": "Slab residual omission and square cutoff-tail removal",
+      "provenance": "Separate interval backends and shared derivation in VERIFIED.md. P10 adoption identifies this as the reference implementation.",
+      "notes": ""
+    },
+    {
+      "id": "foster-predecessor",
+      "computation": "Finite-cutoff continuum Foster reconstruction",
+      "status": [
+        "candidate for retirement",
+        "missing Python",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [],
+      "wolfram": [
+        "research/cln_foster_reference/reference.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_foster_reference/results.json"
+      ],
+      "ci": "",
+      "reference": "Slab and cylinder analytic controls",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Retain historical evidence. Verified interval driver supersedes the uncertified estimates."
+    },
+    {
+      "id": "rl-response",
+      "computation": "Shifted RL continued fraction, termination and equivalent circuit evaluation",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln/ladder.py",
+        "src/cln/tiles.py",
+        "validation/reference_oracles.py",
+        "validation/surface_hybrid/ladder_eval.py"
+      ],
+      "wolfram": [
+        "mathematica/derive_type2_same_circuit.wls",
+        "src/cln_mcp_server/resources/SymbolicCLN.wl",
+        "validation/symbolic_cln.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/symbolic_cln.json"
+      ],
+      "ci": "Hosted exact-source symbolic contracts",
+      "reference": "Exact rational series and handwritten circuit equations",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Tile layout, SVG and integer Euclidean tiling are presentation. Symbolic examples cover selected circuits."
+    },
+    {
+      "id": "rc-response",
+      "computation": "RC ladder termination and impedance evaluation",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln/diffusion.py",
+        "validation/validate_slab_cauer_transform.py"
+      ],
+      "wolfram": [
+        "mathematica/verify_slab_cauer_transform.wls",
+        "src/cln_mcp_server/resources/DiffusionCLN.wl"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/slab_cauer_transform.json"
+      ],
+      "ci": "Hosted slab transform validator",
+      "reference": "Analytic slab and single-stage RC response",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "DiffusionCLN also contains FE assembly and Poisson solves. Compare scalar recursions on a fixed pencil."
+    },
+    {
+      "id": "wire-reference",
+      "computation": "Round-wire Bessel impedance, zero-shift coefficients and expansion-point moments",
+      "status": [
+        "missing record"
+      ],
+      "python": [
+        "src/cln/analytic.py",
+        "validation/reference_oracles.py"
+      ],
+      "wolfram": [
+        "mathematica/derive_round_wire_three_stages.wls",
+        "src/cln_mcp_server/resources/RoundWireMaxwell.wl",
+        "validation/round_wire_maxwell.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/round_wire_maxwell.json",
+        "docs/data/round_wire_three_stages.json"
+      ],
+      "ci": "Hosted migration test uses exact rational oracle",
+      "reference": "Independent rational Bessel series",
+      "mutation": "Changed ladder element rejected by Bessel-series test",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Check same-input records for each user-facing analytic function."
+    },
+    {
+      "id": "energy-recursion",
+      "computation": "Bounded energy CLN, projected prefix, field reconstruction and balance",
+      "status": [
+        "missing record"
+      ],
+      "python": [
+        "src/cln/energy.py",
+        "src/cln_mcp_server/energy_tools.py",
+        "validation/reference_oracles.py"
+      ],
+      "wolfram": [
+        "mathematica/derive_energy_recursion.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/energy_recursion.json"
+      ],
+      "ci": "Hosted migration test exercises exact truncation oracle",
+      "reference": "Exact rational finite-pencil moments",
+      "mutation": "Negative control in tests/test_reference_migration.py",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "MCP delegates to the package. Symbolic reference covers selected cases."
+    },
+    {
+      "id": "state-space",
+      "computation": "RL and RC state-space assembly, response and initial projection",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln/export.py",
+        "src/cln/initial.py",
+        "src/cln/magnetic.py",
+        "src/cln_mcp_server/export_tools.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "Circuit impedance and metric residual checks in package tests",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "File and netlist serialization are plumbing."
+    },
+    {
+      "id": "ports",
+      "computation": "Exact multiport input and passivity controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/input_ports_exact.py"
+      ],
+      "wolfram": [
+        "research/energy_pod_wls/passivity.wl"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/input_ports_exact.json"
+      ],
+      "ci": "Hosted exact Python check",
+      "reference": "Exact rational small-pencil control",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Related passivity script covers a different experiment."
+    },
+    {
+      "id": "moment-conversion",
+      "computation": "Hankel-Pade, quotient-difference and Foster-Cauer ladder synthesis",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln_mcp_server/knowledge/cln_3d.py",
+        "validation/surface_hybrid/positive_foster.py",
+        "validation/validate_foster_cauer.py"
+      ],
+      "wolfram": [
+        "src/cln_mcp_server/knowledge/qd_cauer_ladder.wls"
+      ],
+      "other": [],
+      "records": [],
+      "ci": "Hosted conversion validator",
+      "reference": "Finite positive modal measures and reconstructed transfer",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Knowledge module also includes prose. The verified Foster row covers its own interval driver."
+    },
+    {
+      "id": "shifted-field",
+      "computation": "Shifted magnetic CLN stage recursions and direct-solve moment checks",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln/t_omega.py",
+        "validation/cln3d/c2_current.py",
+        "validation/cln3d/current_cln.py",
+        "validation/cln3d/general_shape.py",
+        "validation/cln3d/general_shape_air.py",
+        "validation/cln3d/general_shape_air_controls.py",
+        "validation/cln3d/general_shape_air_environment.py",
+        "validation/cln3d/general_shape_air_feasible_study.py",
+        "validation/cln3d/general_shape_air_shell.py",
+        "validation/cln3d/general_shape_air_study.py",
+        "validation/cln3d/general_shape_air_t.py",
+        "validation/cln3d/general_shape_checks.py",
+        "validation/cln3d/general_shape_t.py",
+        "validation/cln3d/impedance_taylor.py",
+        "validation/cln3d/surface_cln.py",
+        "validation/cln3d/tomega_air.py",
+        "validation/type1_ngsolve.py"
+      ],
+      "wolfram": [
+        "mathematica/derive_type1_same_circuit.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/type1_radia_ngsolve.json",
+        "docs/data/general_3d_cln_checks.json",
+        "docs/data/general_3d_air.json"
+      ],
+      "ci": "Hosted evidence validators for selected studies",
+      "reference": "Direct field response and Taylor moments",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Extract small-pencilled stage algebra from FE assembly. Symbolic one-circuit derivation is partial coverage."
+    },
+    {
+      "id": "coax",
+      "computation": "Coaxial impedance, field reference, Taylor expansion and ladder extraction",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cln3d/coax_field_oracle.py",
+        "validation/cln3d/coax_oracle.py"
+      ],
+      "wolfram": [
+        "mathematica/derive_coax_enclosure.wls",
+        "validation/cln3d/derive_c2_solid_cylinder.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/general_3d_air_oracle.json"
+      ],
+      "ci": "Hosted 3D air record validation",
+      "reference": "Closed-form coax solution and direct FE comparison",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": ""
+    },
+    {
+      "id": "reorthogonalization",
+      "computation": "Reorthogonalized ladder, round-off and analytic square/radial benchmarks",
+      "status": [
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "research/cln_reorth_analytic/analytic.py",
+        "research/cln_reorth_analytic/at.py",
+        "research/cln_reorth_analytic/radial.py",
+        "research/cln_reorth_analytic/reference_errors.py",
+        "research/cln_reorth_analytic/scalar.py",
+        "research/cln_reorth_analytic/symmetry.py"
+      ],
+      "wolfram": [
+        "research/cln_reorth_analytic/square.wls",
+        "research/cln_reorthogonalization/reorth_cln.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_reorthogonalization/results.json",
+        "research/cln_reorth_analytic/results.json"
+      ],
+      "ci": "",
+      "reference": "Square series and radial analytic controls",
+      "mutation": "Plain recurrence used as a stability comparison",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Programs cover related but different pencils and reference constructions."
+    },
+    {
+      "id": "energy-pod",
+      "computation": "Energy POD, Krylov and shifted moment/ladder equivalence, surface envelopes and adaptive sampling",
+      "status": [
+        "missing record"
+      ],
+      "python": [
+        "research/energy_pod_cln_equivalence/run.py",
+        "research/energy_pod_cln_equivalence/skin_band.py",
+        "research/energy_pod_surface/pencil.py",
+        "research/energy_pod_surface/render.py",
+        "research/energy_pod_surface/run.py",
+        "research/energy_pod_surface/time_domain.py",
+        "research/energy_pod_wls/export.py"
+      ],
+      "wolfram": [
+        "mathematica/energy_pod_surface_checks.wls",
+        "mathematica/energy_pod_surface_reference.wls",
+        "mathematica/energy_pod_surface_step.wls",
+        "mathematica/verify_energy_pod_cln_equivalence.wls",
+        "research/energy_pod_wls/bayesian.wl",
+        "research/energy_pod_wls/passivity.wl",
+        "research/energy_pod_wls/shifted_equivalence.wl",
+        "research/energy_pod_wls/study.wls"
+      ],
+      "other": [],
+      "records": [
+        "docs/data/energy_pod_cln_equivalence.json",
+        "docs/data/energy_pod_surface_results.json",
+        "research/energy_pod_wls/data/python.json",
+        "research/energy_pod_wls/data/wolfram.json",
+        "research/energy_pod_wls/data/shifted.json"
+      ],
+      "ci": "",
+      "reference": "Full-pencil moments and direct responses",
+      "mutation": "Drop a snapshot or mode, double mass, use multipoint sampling or truncate in the Euclidean metric",
+      "provenance": "467f697 describes a port. Independence needs evidence before promotion.",
+      "notes": "Partial paired records exist. Hosted workflow does not select the dedicated POD tests. Rendering and large FE runs are excluded."
+    },
+    {
+      "id": "nonlinear-pod",
+      "computation": "Nonlinear energy metrics, reduced transient and sparse quadrature controls",
+      "status": [
+        "missing Python",
+        "missing Mathematica",
+        "missing record"
+      ],
+      "python": [
+        "research/energy_pod_nonlinear_mmm/esrf_ecsw.py",
+        "research/energy_pod_nonlinear_mmm/esrf_kh_pod.py",
+        "research/energy_pod_nonlinear_mmm/render.py",
+        "validation/surface_hybrid/fixed_point.py",
+        "validation/surface_hybrid/fp_cln_surface.py"
+      ],
+      "wolfram": [
+        "research/energy_pod_nonlinear_inner_product/study.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/energy_pod_nonlinear_inner_product/results.json",
+        "research/energy_pod_nonlinear_mmm/esrf_ecsw.json"
+      ],
+      "ci": "",
+      "reference": "Full-model holdout and independent reduced transient comparison",
+      "mutation": "Metric and support variants reported",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "The two research studies cover different models. Pair the small reduced kernels separately. Rendering is excluded."
+    },
+    {
+      "id": "drum",
+      "computation": "Spectral weights, Foster response and transplantation checks",
+      "status": [
+        "missing record"
+      ],
+      "python": [
+        "research/cln_drum_timbre/spectrum.py",
+        "research/cln_drum_timbre/summarize.py",
+        "research/cln_drum_timbre/transplant.py"
+      ],
+      "wolfram": [
+        "research/cln_drum_timbre/driver.wls",
+        "research/cln_drum_timbre/transplant.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_drum_timbre/results.json",
+        "research/cln_drum_timbre/transplantation.json"
+      ],
+      "ci": "",
+      "reference": "Isolated-tile eigenproblem, analytic disk and published reflections",
+      "mutation": "Selecting a different tile breaks the one-tile weight identity",
+      "provenance": "README describes shared exported matrices and an independent assembly control.",
+      "notes": "FE mesh eigenproblems are excluded. Hosted workflow does not select the dedicated record test."
+    },
+    {
+      "id": "surface-foster",
+      "computation": "Surface-mode reduced response, information budgets and same-excitation comparisons",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/surface_hybrid/compare_3d.py",
+        "validation/surface_hybrid/compare_circle.py",
+        "validation/surface_hybrid/compare_information_budget.py",
+        "validation/surface_hybrid/compare_nonlinear_bases.py",
+        "validation/surface_hybrid/compare_same_excitation_3d.py",
+        "validation/surface_hybrid/compare_surface_3d.py",
+        "validation/surface_hybrid/surface_modes_rod.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/foster_circle_controlled.json",
+        "docs/data/foster_3d_fine.json",
+        "docs/data/same_excitation_3d_fine.json"
+      ],
+      "ci": "Hosted surface evidence and same-excitation validators",
+      "reference": "Direct response and circular analytic comparison",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope is reduction and circuit response. Exclude full FE solves and visualization."
+    },
+    {
+      "id": "fe-variant-recursions",
+      "computation": "Alternative field formulations and scalar, bulk and compact stage recursions",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_2D.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_APhi.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_AT.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_T_Omega.py",
+        "validation/cln3d/CLN_APhi.py",
+        "validation/cln3d/CLN_AT.py",
+        "validation/cln3d/CLN_T_Omega.py",
+        "validation/cln3d/CLN_VPhi.py",
+        "validation/cln3d/CLN_VPhi_bulk.py",
+        "validation/cln3d/CLN_VPhi_cached.py",
+        "validation/cln3d/CLN_VPhi_compact.py",
+        "validation/cln3d/CLN_VPhi_fast.py",
+        "validation/cln3d/bulk_scalar.py",
+        "validation/cln3d/scalar_potentials.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/scalar_cln_study.json",
+        "docs/data/bulk_cln_study.json",
+        "docs/data/compact_cln_controls.json"
+      ],
+      "ci": "",
+      "reference": "Cross-formulation and direct-response evidence",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Core stage updates only. Mesh assembly, sparse solves and performance variants are excluded."
+    },
+    {
+      "id": "package-infrastructure",
+      "computation": "Mesh construction, field solve and integration support, netlist text and package metadata",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "src/cln/__init__.py",
+        "src/cln/_ams.py",
+        "src/cln/_field_solve.py",
+        "src/cln/_integration.py",
+        "src/cln/_version.py",
+        "src/cln/geometry.py",
+        "src/cln/reference.py",
+        "src/cln/spice.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": ""
+    },
+    {
+      "id": "mcp-infrastructure",
+      "computation": "Tool registration, argument plumbing, knowledge retrieval and FE examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "src/cln_mcp_server/__init__.py",
+        "src/cln_mcp_server/core_knowledge.py",
+        "src/cln_mcp_server/diffusion_tools.py",
+        "src/cln_mcp_server/knowledge/__init__.py",
+        "src/cln_mcp_server/knowledge/bem_cln.py",
+        "src/cln_mcp_server/knowledge/cln_3d.py",
+        "src/cln_mcp_server/knowledge/cln_advanced_knowledge.py",
+        "src/cln_mcp_server/knowledge/cln_knowledge.py",
+        "src/cln_mcp_server/knowledge/cln_multiport_knowledge.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/A_ams_production.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_2D.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_APhi.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_AT.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/CLN_T_Omega.py",
+        "src/cln_mcp_server/knowledge/cln_notebooks/__init__.py",
+        "src/cln_mcp_server/knowledge/cln_sibc_orthogonal.py",
+        "src/cln_mcp_server/knowledge/cln_specialty_knowledge.py",
+        "src/cln_mcp_server/knowledge/cln_sphere_dd.py",
+        "src/cln_mcp_server/knowledge/from_radia_mcp.py",
+        "src/cln_mcp_server/knowledge/input_ports.py",
+        "src/cln_mcp_server/resources/__init__.py",
+        "src/cln_mcp_server/server.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "The diffusion tool delegates symbolic work to the bundled resource. Moment routines in the knowledge module are inventoried separately."
+    },
+    {
+      "id": "docs/00_what_is_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/00_what_is_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/01_expansion_and_energy.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/01_expansion_and_energy.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. Script references: validation/ac_axis_study.py"
+    },
+    {
+      "id": "docs/01_round_wire.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/01_round_wire.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/02_diffusion_rc.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/02_diffusion_rc.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. Script references: src/cln/diffusion.py"
+    },
+    {
+      "id": "docs/02_formulations_gauge_boundary.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/02_formulations_gauge_boundary.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/reference_records.py"
+    },
+    {
+      "id": "docs/03_nonlinear_fp_surface_modes.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/03_nonlinear_fp_surface_modes.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/04_termination_conversion_tiles.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/04_termination_conversion_tiles.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/reference_records.py"
+    },
+    {
+      "id": "docs/05_multiport.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/05_multiport.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/06_3d_round_wire.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/06_3d_round_wire.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/07_surface_hybrid_foster.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/07_surface_hybrid_foster.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/08_3d_surface_pod_foster.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/08_3d_surface_pod_foster.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/09_foster_cauer_conversion_error.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/09_foster_cauer_conversion_error.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/reference_records.py, validation/surface_hybrid/ladder_eval.py"
+    },
+    {
+      "id": "docs/10_research_followup.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/10_research_followup.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/11_team28_force.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/11_team28_force.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/validate_team28.py"
+    },
+    {
+      "id": "docs/12_general_3d_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/12_general_3d_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/13_general_3d_air.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/13_general_3d_air.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/14_surface_modes_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/14_surface_modes_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/15_air_cohomology_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/15_air_cohomology_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/cln3d/coax_oracle.py, validation/cohomology_matrix_check.py, validation/validate_general_3d_air.py, validation/validate_tomega_air.py"
+    },
+    {
+      "id": "docs/16_coil_washer_type1.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/16_coil_washer_type1.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/16_input_ports_and_passivity.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/16_input_ports_and_passivity.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: validation/input_ports_exact.py"
+    },
+    {
+      "id": "docs/17_formulation_ranking.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/17_formulation_ranking.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/18_element_curl_recovery.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/18_element_curl_recovery.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/19_element_cln_integration.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/19_element_cln_integration.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/20_compatible_element_recovery.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/20_compatible_element_recovery.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/21_scalar_potential_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/21_scalar_potential_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "No explicit script reference detected."
+    },
+    {
+      "id": "docs/22_batched_scalar_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/22_batched_scalar_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/23_bulk_scalar_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/23_bulk_scalar_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/24_mexcuda_timing.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/24_mexcuda_timing.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/25_cached_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/25_cached_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/26_compact_cln.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/26_compact_cln.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/27_whole_memory100.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/27_whole_memory100.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Includes local functions. No explicit script reference detected."
+    },
+    {
+      "id": "docs/figures/make_tiles.py",
+      "computation": "make tiles",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "docs/figures/make_tiles.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "docs/type1_same_circuit.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/type1_same_circuit.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: mathematica/derive_type1_same_circuit.wls, validation/type1_ngsolve.py"
+    },
+    {
+      "id": "docs/type2_same_circuit.ipynb",
+      "computation": "Executed tutorial, recorded outputs and inline examples",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "docs/type2_same_circuit.ipynb"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Script references: mathematica/derive_type2_same_circuit.wls"
+    },
+    {
+      "id": "tools/policy_lint.py",
+      "computation": "policy lint",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "tools/policy_lint.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "tools/replay_symbolic_notebooks.py",
+      "computation": "replay symbolic notebooks",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "tools/replay_symbolic_notebooks.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "tools/verify_package_artifacts.py",
+      "computation": "verify package artifacts",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "tools/verify_package_artifacts.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/ac_axis_study.py",
+      "computation": "ac axis study",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/ac_axis_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/ac_axis_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/batched_cln_study.py",
+      "computation": "batched cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/batched_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/batched_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/batched_curl_controls.py",
+      "computation": "batched curl controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/batched_curl_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/batched_curl_controls.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/build_mexcuda.py",
+      "computation": "build mexcuda",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/build_mexcuda.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/bulk_cln_study.py",
+      "computation": "bulk cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/bulk_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/bulk_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/bulk_controls.py",
+      "computation": "bulk controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/bulk_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/bulk_controls.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/bulk_environment.py",
+      "computation": "bulk environment",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/bulk_environment.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/bulk_environment.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/bulk_memory_study.py",
+      "computation": "bulk memory study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/bulk_memory_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/bulk_memory_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cached_cln_study.py",
+      "computation": "cached cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cached_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cached_controls.py",
+      "computation": "cached controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cached_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/cached_host_timing.py",
+      "computation": "cached host timing",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cached_host_timing.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/air_cohomology.py",
+      "computation": "air cohomology",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/air_cohomology.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/air_subcomplex.py",
+      "computation": "air subcomplex",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/air_subcomplex.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/batched_curl.py",
+      "computation": "batched curl",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/batched_curl.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/bulk_curl.py",
+      "computation": "bulk curl",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/bulk_curl.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/c2_axisymmetric.py",
+      "computation": "c2 axisymmetric",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/c2_axisymmetric.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/c2_rank_controls.py",
+      "computation": "c2 rank controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cln3d/c2_rank_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/c2_rank_controls.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/cln3d/c2_representatives.py",
+      "computation": "c2 representatives",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/c2_representatives.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/c2_representatives.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/c2_study.py",
+      "computation": "c2 study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/c2_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/c2_topology_temporary.py",
+      "computation": "c2 topology temporary",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/c2_topology_temporary.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/c2_washer.py",
+      "computation": "c2 washer",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/c2_washer.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/c2_washer.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/cached_checks.py",
+      "computation": "cached checks",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cln3d/cached_checks.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/cln3d/collect_tomega_air.py",
+      "computation": "Collect recorded output for tomega air",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/collect_tomega_air.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/compact_checks.py",
+      "computation": "compact checks",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cln3d/compact_checks.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/cln3d/compatible_curl.py",
+      "computation": "compatible curl",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/compatible_curl.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/element_recovery.py",
+      "computation": "element recovery",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/element_recovery.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/gpu_curl.py",
+      "computation": "gpu curl",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/gpu_curl.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/mex_curl.py",
+      "computation": "mex curl",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/mex_curl.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/mexcuda/colored_projection.cu",
+      "computation": "colored projection",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [
+        "validation/cln3d/mexcuda/colored_projection.cu"
+      ],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/surface_air.py",
+      "computation": "surface air",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/surface_air.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/surface_air.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/surface_air_study.py",
+      "computation": "surface air study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/surface_air_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/tomega_air_study.py",
+      "computation": "tomega air study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/tomega_air_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/tomega_cross_forms.py",
+      "computation": "tomega cross forms",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/tomega_cross_forms.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/tomega_representative_controls.py",
+      "computation": "tomega representative controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cln3d/tomega_representative_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/tomega_representative_controls.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/cln3d/verify_gauge.py",
+      "computation": "verify gauge",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/verify_gauge.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cln3d/wire_pencils.py",
+      "computation": "wire pencils",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/cln3d/wire_pencils.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/cohomology_matrix_check.py",
+      "computation": "cohomology matrix check",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/cohomology_matrix_check.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/compact_cln_study.py",
+      "computation": "compact cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/compact_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/compact_controls.py",
+      "computation": "compact controls",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/compact_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/compact_host_timing.py",
+      "computation": "compact host timing",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/compact_host_timing.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/compact_memory_study.py",
+      "computation": "compact memory study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/compact_memory_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/compatible_recovery_study.py",
+      "computation": "compatible recovery study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/compatible_recovery_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/compatible_recovery_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/curl_sweep_diagnosis.py",
+      "computation": "curl sweep diagnosis",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/curl_sweep_diagnosis.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/curl_sweep_diagnosis.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/element_cln_study.py",
+      "computation": "element cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/element_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/element_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/element_curl_recovery.py",
+      "computation": "element curl recovery",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/element_curl_recovery.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/element_curl_recovery.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/formulation_ranking.py",
+      "computation": "formulation ranking",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/formulation_ranking.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/formulation_ranking.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/general_3d_air_matrix_check.py",
+      "computation": "general 3d air matrix check",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/general_3d_air_matrix_check.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/gpu_cln_study.py",
+      "computation": "gpu cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/gpu_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/gpu_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/historical_sources.py",
+      "computation": "historical sources",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/historical_sources.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_cln_study.py",
+      "computation": "mexcuda cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_cln_verify.py",
+      "computation": "mexcuda cln verify",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_cln_verify.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/mexcuda_cln_verify.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_controls.py",
+      "computation": "mexcuda controls",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_controls.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/mexcuda_controls.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_host_timing.py",
+      "computation": "mexcuda host timing",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_host_timing.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_initialization.py",
+      "computation": "mexcuda initialization",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_initialization.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/mexcuda_initialization.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/mexcuda_memory_study.py",
+      "computation": "mexcuda memory study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/mexcuda_memory_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/mexcuda_memory_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/prepare_symbolic_record.py",
+      "computation": "prepare symbolic record",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/prepare_symbolic_record.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/reference_records.py",
+      "computation": "reference records",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/reference_records.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/scalar_cln_study.py",
+      "computation": "scalar cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/scalar_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/scalar_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/scalar_nodal_control.py",
+      "computation": "scalar nodal control",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/scalar_nodal_control.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/scalar_nodal_control.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/shifted_formulation_ranking.py",
+      "computation": "shifted formulation ranking",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/shifted_formulation_ranking.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/shifted_formulation_ranking.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/surface_hybrid/mesh_reference.py",
+      "computation": "mesh reference",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/surface_hybrid/mesh_reference.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/mesh_reference.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/surface_hybrid/surface_3d_model.py",
+      "computation": "surface 3d model",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/surface_hybrid/surface_3d_model.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/surface_hybrid/validate_evidence.py",
+      "computation": "Check stored evidence for evidence",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/surface_hybrid/validate_evidence.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/surface_hybrid/validate_same_excitation_3d.py",
+      "computation": "Check stored evidence for same excitation 3d",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/surface_hybrid/validate_same_excitation_3d.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/surface_hybrid/validate_surface_3d.py",
+      "computation": "Check stored evidence for surface 3d",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/surface_hybrid/validate_surface_3d.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/team28_cln.py",
+      "computation": "team28 cln",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/team28_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/team28_cln.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/team28_refine_equilibrium.py",
+      "computation": "team28 refine equilibrium",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/team28_refine_equilibrium.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_3d.py",
+      "computation": "Check stored evidence for 3d",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/validate_3d.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/validate_ac_axis.py",
+      "computation": "Check stored evidence for ac axis",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/validate_ac_axis.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/validate_batched_cln.py",
+      "computation": "Check stored evidence for batched cln",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_batched_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_bulk_cln.py",
+      "computation": "Check stored evidence for bulk cln",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_bulk_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_c2_washer.py",
+      "computation": "Check stored evidence for c2 washer",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_c2_washer.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/c2_washer.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_cached_cln.py",
+      "computation": "Check stored evidence for cached cln",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_cached_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_compact_cln.py",
+      "computation": "Check stored evidence for compact cln",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_compact_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_compatible_recovery.py",
+      "computation": "Check stored evidence for compatible recovery",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_compatible_recovery.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_element_cln_study.py",
+      "computation": "Check stored evidence for element cln study",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_element_cln_study.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/element_cln_study.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_element_curl_recovery.py",
+      "computation": "Check stored evidence for element curl recovery",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_element_curl_recovery.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/element_curl_recovery.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_formulation_ranking.py",
+      "computation": "Check stored evidence for formulation ranking",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_formulation_ranking.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/formulation_ranking.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_general_3d.py",
+      "computation": "Check stored evidence for general 3d",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_general_3d.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_general_3d_air.py",
+      "computation": "Check stored evidence for general 3d air",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_general_3d_air.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/general_3d_air.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_higher_stages.py",
+      "computation": "Check stored evidence for higher stages",
+      "status": [
+        "missing Mathematica",
+        "missing record",
+        "missing mutation"
+      ],
+      "python": [
+        "validation/validate_higher_stages.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/higher_stages.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "Independent authorship unconfirmed.",
+      "notes": "Scope covers the reduced numerical control only."
+    },
+    {
+      "id": "validation/validate_mexcuda_evidence.py",
+      "computation": "Check stored evidence for mexcuda evidence",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_mexcuda_evidence.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_mexcuda_timing.py",
+      "computation": "Check stored evidence for mexcuda timing",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_mexcuda_timing.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_notebooks.py",
+      "computation": "Check stored evidence for notebooks",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_notebooks.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_research.py",
+      "computation": "Check stored evidence for research",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_research.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_scalar_cln.py",
+      "computation": "Check stored evidence for scalar cln",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_scalar_cln.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_surface_air.py",
+      "computation": "Check stored evidence for surface air",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_surface_air.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/surface_air.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_team28.py",
+      "computation": "Check stored evidence for team28",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_team28.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_tomega_air.py",
+      "computation": "Check stored evidence for tomega air",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_tomega_air.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/tomega_air.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/validate_whole_memory100.py",
+      "computation": "Check stored evidence for whole memory100",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/validate_whole_memory100.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/whole_memory100.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "validation/whole_memory100.py",
+      "computation": "whole memory100",
+      "status": [
+        "out of scope"
+      ],
+      "python": [
+        "validation/whole_memory100.py"
+      ],
+      "wolfram": [],
+      "other": [],
+      "records": [
+        "docs/data/whole_memory100.json"
+      ],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
+    },
+    {
+      "id": "mathematica/CylinderCLN.wl",
+      "computation": "Untracked material excluded by scope",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Untracked. Excluded from inspection."
+    },
+    {
+      "id": "research/wire_six_formulations/",
+      "computation": "Untracked material excluded by scope",
+      "status": [
+        "out of scope"
+      ],
+      "python": [],
+      "wolfram": [],
+      "other": [],
+      "records": [],
+      "ci": "",
+      "reference": "",
+      "mutation": "",
+      "provenance": "",
+      "notes": "Untracked. Excluded from inspection."
+    }
+  ]
+}
