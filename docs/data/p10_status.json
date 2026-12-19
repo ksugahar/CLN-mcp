@@ -30,15 +30,10 @@
       "id": "foster-predecessor",
       "computation": "Finite-cutoff continuum Foster reconstruction",
       "status": [
-        "candidate for retirement",
-        "missing Python",
-        "missing record",
-        "missing mutation"
+        "retired"
       ],
       "python": [],
-      "wolfram": [
-        "research/cln_foster_reference/reference.wls"
-      ],
+      "wolfram": [],
       "other": [],
       "records": [
         "research/cln_foster_reference/results.json"
@@ -47,7 +42,7 @@
       "reference": "Slab and cylinder analytic controls",
       "mutation": "",
       "provenance": "Independent authorship unconfirmed.",
-      "notes": "Retain historical evidence. Verified interval driver supersedes the uncertified estimates."
+      "notes": "The primary driver was retired. The archived results remain inputs to the verified pair and record test."
     },
     {
       "id": "rl-response",

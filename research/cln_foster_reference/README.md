@@ -1,8 +1,9 @@
 # Continuum Foster references
 
-The Wolfram Language driver reconstructs 40 paired elements from each
-positive discrete Foster measure. Run `wolframscript -file reference.wls
-results.json`. The intermediate exports share the output filename prefix.
+The retired finite-cutoff driver reconstructed 40 paired elements from each
+positive discrete Foster measure. Its archived results remain an input to the
+verified drivers and the record test. See [VERIFIED.md](VERIFIED.md) for the
+maintained drivers.
 Each element row contains normalized resistance and inductance in that
 order. One-based row j contains R_(2j-2) and L_(2j-1).
 
