@@ -44,3 +44,30 @@ The JSON records the worker count used for each holdout evaluation. A checkpoint
 ![Holdout errors versus basis rank](rank-error.png)
 
 ![Holdout errors versus nonlinear training solves](solves-error.png)
+
+## FFAG full-yoke remesh
+
+The canonical annulus was remeshed into 179 affine tetrahedra with 1,341 order-1 HDiv degrees of freedom. Netgen used a maximum element size of 0.65 m. The mesh passed the mesh-quality check with a minimum scaled Jacobian of 0.247. A drive factor of 0.5–32 scales the prescribed 300 A/m azimuthal field.
+
+The material calculation gave α = 0.864290. The bound covered all 30 checks across ten holdout points and ranks 2, 4 and 8. Effectivity ranged from 1.181 to 53.766.
+
+Each method used twelve nonlinear training solves and the same thirty holdouts. The errors below are maxima over those holdouts. D added one drive sensitivity per chosen point. Recorded solve times include reused checkpoints at their original cost.
+Across the holdouts, the reference reaction-field norm was 0.506–8.330% of the applied-field norm at the observation points. Reaction-field percentages use that smaller reference norm.
+
+| Method | Metric | Rank (solves) at 5% | Rank (solves) at 2% | Rank (solves) at 1% |
+|---|---|---:|---:|---:|
+| A | Total field | 6 (5) | 7 (6) | 7 (6) |
+| A | Reaction field | – | – | – |
+| A | Magnetization energy | 6 (5) | 7 (6) | 7 (6) |
+| C | Total field | 5 (4) | 7 (6) | 12 (11) |
+| C | Reaction field | – | – | – |
+| C | Magnetization energy | 2 (1) | 3 (2) | 4 (3) |
+| D | Total field | 5 (2) | 9 (4) | 17 (8) |
+| D | Reaction field | – | – | – |
+| D | Magnetization energy | 3 (1) | 3 (1) | 5 (2) |
+
+| Method | Final rank | Total field | Reaction field | Magnetization energy | Full solves (s) | Tangents (s) | Sweeps (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A | 13 | 0.262% | 28.572% | 0.092% | 28.43 | 0.00 | 0.00 |
+| C | 13 | 0.882% | 108.484% | 0.156% | 36.32 | 0.00 | 312.35 |
+| D | 25 | 0.372% | 46.012% | 0.065% | 36.31 | 2.58 | 436.27 |
