@@ -136,24 +136,28 @@
       "id": "energy-recursion",
       "computation": "Bounded energy CLN, projected prefix, field reconstruction and balance",
       "status": [
-        "missing record"
+        "compliant"
       ],
       "python": [
         "src/cln/energy.py",
         "src/cln_mcp_server/energy_tools.py",
-        "validation/reference_oracles.py"
+        "validation/reference_oracles.py",
+        "validation/p10_energy/response.py"
       ],
       "wolfram": [
-        "mathematica/derive_energy_recursion.wls"
+        "mathematica/derive_energy_recursion.wls",
+        "validation/p10_energy/response.wls"
       ],
       "other": [],
       "records": [
-        "docs/data/energy_recursion.json"
+        "docs/data/energy_recursion.json",
+        "validation/p10_energy/python.json",
+        "validation/p10_energy/mathematica.json"
       ],
-      "ci": "Hosted migration test exercises exact truncation oracle",
-      "reference": "Exact rational finite-pencil moments",
-      "mutation": "Negative control in tests/test_reference_migration.py",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "Hosted migration test exercises exact truncation oracle; tests/test_p10_energy.py",
+      "reference": "Exact two-state resolvent and moments",
+      "mutation": "Omitted shift changes the expansion-point resistance",
+      "provenance": "Independent small-input implementations from validation/p10_energy/EQUATIONS.md.",
       "notes": "MCP delegates to the package. Symbolic reference covers selected cases."
     },
     {
@@ -235,8 +239,7 @@
       "id": "shifted-field",
       "computation": "Shifted magnetic CLN stage recursions and direct-solve moment checks",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "src/cln/t_omega.py",
@@ -255,21 +258,25 @@
         "validation/cln3d/impedance_taylor.py",
         "validation/cln3d/surface_cln.py",
         "validation/cln3d/tomega_air.py",
-        "validation/type1_ngsolve.py"
+        "validation/type1_ngsolve.py",
+        "validation/p10_energy/response.py"
       ],
       "wolfram": [
-        "mathematica/derive_type1_same_circuit.wls"
+        "mathematica/derive_type1_same_circuit.wls",
+        "validation/p10_energy/response.wls"
       ],
       "other": [],
       "records": [
         "docs/data/type1_radia_ngsolve.json",
         "docs/data/general_3d_cln_checks.json",
-        "docs/data/general_3d_air.json"
+        "docs/data/general_3d_air.json",
+        "validation/p10_energy/python.json",
+        "validation/p10_energy/mathematica.json"
       ],
-      "ci": "Hosted evidence validators for selected studies",
-      "reference": "Direct field response and Taylor moments",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "Hosted evidence validators for selected studies; tests/test_p10_energy.py",
+      "reference": "Exact two-state resolvent and moments",
+      "mutation": "Omitted shift changes the expansion-point resistance",
+      "provenance": "Independent small-input implementations from validation/p10_energy/EQUATIONS.md.",
       "notes": "Extract small-pencilled stage algebra from FE assembly. Symbolic one-circuit derivation is partial coverage."
     },
     {
