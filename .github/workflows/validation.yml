@@ -53,6 +53,7 @@ jobs:
           tests/test_spice.py tests/test_version_metadata.py
           tests/test_backend_admissibility.py tests/test_slab_knowledge.py
           tests/test_artifact_contract.py tests/test_reference_migration.py
+          tests/test_cln_foster_verified_record.py
           -k 'not diffusion_derive_cylinder and not wheel_contains'
       - name: Required wheel and sdist checks
         run: |
