@@ -108,7 +108,7 @@
       "id": "wire-reference",
       "computation": "Round-wire Bessel impedance, zero-shift coefficients and expansion-point moments",
       "status": [
-        "missing record"
+        "compliant"
       ],
       "python": [
         "src/cln/analytic.py",
@@ -116,19 +116,21 @@
       ],
       "wolfram": [
         "mathematica/derive_round_wire_three_stages.wls",
-        "src/cln_mcp_server/resources/RoundWireMaxwell.wl",
-        "validation/round_wire_maxwell.wls"
+        "validation/round_wire_maxwell.wls",
+        "validation/p10_round_wire/response.wls"
       ],
       "other": [],
       "records": [
         "docs/data/round_wire_maxwell.json",
-        "docs/data/round_wire_three_stages.json"
+        "docs/data/round_wire_three_stages.json",
+        "validation/p10_round_wire/python.json",
+        "validation/p10_round_wire/mathematica.json"
       ],
-      "ci": "Hosted migration test uses exact rational oracle",
-      "reference": "Independent rational Bessel series",
-      "mutation": "Changed ladder element rejected by Bessel-series test",
-      "provenance": "Independent authorship unconfirmed.",
-      "notes": "Check same-input records for each user-facing analytic function."
+      "ci": "Hosted migration test uses exact rational oracle; tests/test_p10_round_wire.py",
+      "reference": "Independent rational Bessel series; exact low-frequency coefficients",
+      "mutation": "Changed ladder element rejected by Bessel-series test; doubled low-frequency term rejected",
+      "provenance": "Existing Python analytic APIs; independent Mathematica driver from validation/p10_round_wire/EQUATIONS.md.",
+      "notes": "Paired scope covers physical impedance and zero-shift elements. Expansion-point moments and Maxwell fields retain their existing coverage in validation/round_wire_maxwell.wls and the RoundWireMaxwell package."
     },
     {
       "id": "energy-recursion",
