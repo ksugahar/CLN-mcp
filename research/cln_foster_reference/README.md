@@ -147,3 +147,35 @@ default run uses odd cutoff 1023 and precisions of 300 and 600 decimal
 digits. Each square enclosure intersects the corresponding Mathematica
 enclosure. The Python driver also checks the full slab and cylinder
 ladders against their closed forms.
+
+### 100-stage records
+
+The 100-stage records use 200 moments per geometry. Generate them
+with the same odd cutoff and precision pair.
+
+```sh
+python verified.py verified_python_100.json 1023 --stages 100 --digits 1000 2000
+wolframscript -file verified.wls verified_100.json 1023 100 1000
+```
+
+The table rounds the 2000-digit Arb relative width bounds upward.
+Both implementations use the cutoff and working precision shown.
+
+| Stage | R relative width | L relative width | Digits | Odd cutoff |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 1.82E-321 | 2000 | 1023 |
+| 10 | 1.05E-315 | 1.50E-315 | 2000 | 1023 |
+| 20 | 8.06E-314 | 9.52E-314 | 2000 | 1023 |
+| 40 | 1.28E-311 | 1.44E-311 | 2000 | 1023 |
+| 60 | 1.97E-309 | 2.22E-309 | 2000 | 1023 |
+| 80 | 5.89E-307 | 6.76E-307 | 2000 | 1023 |
+| 100 | 3.03E-304 | 3.57E-304 | 2000 | 1023 |
+
+The quotient-difference recurrence amplifies the square tail bounds
+as the stage increases. At cutoff 1023, doubling working precision
+has little effect on the square widths because the tail bound dominates.
+In the Arb analytic checks, the observed precision threshold rose from
+253 digits at 40 stages to 601 at 80 and 790 at 100. At 790 digits,
+cutoff 125 stopped the square at stage 99 and cutoff 127 reached stage
+100 with a relative width of about 1.79 for its inductance. The records
+use cutoff 1023 to retain narrow enclosures through stage 100.

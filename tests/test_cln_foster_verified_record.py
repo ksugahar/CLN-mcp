@@ -24,35 +24,49 @@ def load_record(filename):
 
 
 def test_verified_foster_record():
-    check_record(load_record("verified.json"), "Interval")
-
-
-def test_python_verified_foster_record():
-    python = load_record("verified_python.json")
     mathematica = load_record("verified.json")
-    check_record(python, "Arb")
+    python = load_record("verified_python.json")
+    check_record(mathematica, "Interval", 40, [300, 600])
+    check_record(python, "Arb", 40, [300, 600])
+    check_intersections(python, mathematica)
+
+
+def test_verified_foster_100_stage_record():
+    mathematica = load_record("verified_100.json")
+    python = load_record("verified_python_100.json")
+    check_record(mathematica, "Interval", 100, [1000, 2000])
+    check_record(python, "Arb", 100, [1000, 2000])
+    check_intersections(python, mathematica)
+
+
+def check_intersections(python, mathematica):
     for run, reference in zip(python["runs"], mathematica["runs"], strict=True):
-        assert run["cutoff"] == reference["cutoff"]
+        assert run["cutoff"] == reference["cutoff"] == 1023
         assert all(item["relation"] == "inside" for item in run["memo"])
-        for stage, pairs in enumerate(zip(run["square"], reference["square"], strict=True), 1):
-            for enclosure, independent in zip(*pairs, strict=True):
-                lo, hi = endpoints(enclosure)
-                left, right = endpoints(independent)
-                assert max(lo, left) <= min(hi, right), (run["precision"], stage)
+        assert all(item["relation"] == "inside" for item in reference["memo"])
+        for case in ("square", "slab", "cylinder"):
+            pairs = zip(run[case], reference[case], strict=True)
+            for stage, pair in enumerate(pairs, 1):
+                for enclosure, independent in zip(*pair, strict=True):
+                    lo, hi = endpoints(enclosure)
+                    left, right = endpoints(independent)
+                    assert max(lo, left) <= min(hi, right), (case, run["precision"], stage)
 
 
-def check_record(record, arithmetic):
+def check_record(record, arithmetic, stages, precisions):
     memo = json.loads(
         (RESEARCH / "cln_reorth_analytic/memo-reference.json").read_text(),
         parse_float=Fraction,
     )["intervals"]
     assert record["schema_version"] == 2
     assert record["arithmetic"] == arithmetic
-    assert [run["precision"] for run in record["runs"]] == [300, 600]
+    assert record["stage_limit"] == stages
+    assert [run["precision"] for run in record["runs"]] == precisions
     low, high = record["runs"]
     assert low["cutoff"] == high["cutoff"] > 0
     for run in record["runs"]:
-        assert len(run["square"]) == record["stage_limit"]
+        assert len(run["square"]) == stages
+        assert len(run["archived_point_comparison"]) == min(stages, 40)
         assert len(run["scaled_square_tail_upper"]) == 2 * record["stage_limit"] - 1
         assert all(Fraction(tail) > 0 for tail in run["scaled_square_tail_upper"])
         for case in ("square", "slab", "cylinder"):

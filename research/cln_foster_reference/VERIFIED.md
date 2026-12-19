@@ -107,11 +107,13 @@ and checks that R₀ fails before restoring the residual.
 
 Intervals are propagated from the moments to the elements. A stage
 requires strictly positive divisors and a strictly positive pivot.
-The two runs use the same odd-index cutoff and 300 and 600 digits. Decimal
+The default runs use the same odd-index cutoff and 300 and 600 digits.
+The 100-stage records use 1000 and 2000 digits at cutoff 1023. Decimal
 endpoints use exact arithmetic on the binary endpoints with floor
 for the lower bound and ceiling for the upper bound. Relative width
 uses the exported width divided by its positive lower endpoint.
 The memo comparison uses the printed endpoints from equation (17).
-The archived point comparison uses the stored cutoff-change estimate
+The archived point comparison covers the 40 archived stages and uses
+the stored cutoff-change estimate
 divided by 31, the arithmetic estimate, and a relative allowance of
 2^(-52) for the machine-rounded archived values.

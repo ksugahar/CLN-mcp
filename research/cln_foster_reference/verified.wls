@@ -1,4 +1,5 @@
 $IterationLimit = Infinity;
+SetSystemOptions["ParallelOptions" -> "ParallelThreadNumber" -> 1];
 bounds[Interval[{a_, b_}]] := {SetPrecision[a, Infinity], SetPrecision[b, Infinity]};
 point[x_, p_] := N[Interval[{x, x}], p];
 positive[x_] := TrueQ[First[bounds[x]] > 0];
@@ -61,7 +62,7 @@ oddZeta[s_, p_] := Module[{n = 256, order = 256, integral, terms, error},
     N[Interval[{-error,error}],p])
 ];
 
-square[p_, cutoff_, stages_] := Module[
+square[p_, cutoff_, stages_, tailFactor_:1] := Module[
  {pi, scale, count, sqrtCoeffs, inverseCoeffs, correction, tail, moments},
   pi = point[Pi,p];
   scale = 2 pi^2;
@@ -74,7 +75,7 @@ square[p_, cutoff_, stages_] := Module[
   moments = Prepend[Table[
     64 2^k/pi^4 (pi^2/8 oddZeta[2 k+2,p] -
       pi/4 inverseCoeffs[[k]] oddZeta[2 k+3,p] + pi/2 correction[[k]]) +
-      Interval[{-tail[[k]],tail[[k]]}], {k,1,count-1}], Interval[{1,1}]];
+      tailFactor Interval[{-tail[[k]],tail[[k]]}], {k,1,count-1}], Interval[{1,1}]];
   {ladder[moments,scale], tail, moments}
 ];
 contains[outer_, inner_] := With[{a = bounds[outer], b = bounds[inner]},
@@ -132,11 +133,13 @@ Do[
 require[Together[1/(1+a t/(1+b t/(1+c t))) -
   1/(1+a t-a b t^2/(1+(b+c)t))] == 0, "S-fraction contraction"];
 
-stages = 40;
+stages = If[Length[$ScriptCommandLine] >= 4, FromDigits[$ScriptCommandLine[[4]]], 40];
+digits = If[Length[$ScriptCommandLine] >= 5, FromDigits[$ScriptCommandLine[[5]]], 300];
+require[stages >= 10 && digits > 0, "stage limit and precision"];
 cutoff = If[Length[$ScriptCommandLine] >= 3, FromDigits[$ScriptCommandLine[[3]]], 1023];
 require[OddQ[cutoff] && cutoff > 0, "positive odd cutoff"];
-slabExact = Table[(-1)^k SeriesCoefficient[Tanh[Sqrt[s]]/Sqrt[s], {s,0,k}],
-  {k,0,2 stages-1}];
+slabExact = Table[(-1)^(n-1) 2^(2 n) (2^(2 n)-1) BernoulliB[2 n]/(2 n)!,
+  {n,1,2 stages}];
 cylinderExact = cylinderMoments[2 stages];
 require[Take[cylinderExact, 3] ==
   Table[(-1)^k SeriesCoefficient[2 BesselI[1,Sqrt[s]]/(Sqrt[s] BesselI[0,Sqrt[s]]),
@@ -148,6 +151,17 @@ slabTail = Table[point[slabExact[[k]] -
 require[!contains[ladder[slabFinite, 1][[1,1]], Interval[{1,1}]] &&
   contains[ladder[slabFinite+slabTail, 1][[1,1]], Interval[{1,1}]],
   "slab tail removal fails at R0 and restoration passes"];
+
+overlaps[one_, two_] := With[{a = bounds[one], b = bounds[two]},
+  Max[First[a], First[b]] <= Min[Last[a], Last[b]]];
+{squareTailReference, squareTailRestored, squareTailRemoved} =
+  {square[150,401,6], square[150,9,6], square[150,9,6,0]};
+require[And @@ MapThread[contains, {squareTailRestored[[3]], squareTailReference[[3]]}] &&
+  !And @@ MapThread[overlaps, {squareTailRemoved[[3]], squareTailReference[[3]]}],
+  "square tail mutation at the moment level"];
+require[contains[squareTailRestored[[1,1,2]], squareTailReference[[1,1,2]]] &&
+  !overlaps[squareTailRemoved[[1,1,2]], squareTailReference[[1,1,2]]],
+  "square tail mutation at L_1"];
 
 analytic[name_, data_, expected_, p_] := Module[{rows},
   rows = ladder[point[#,p]& /@ data, 1];
@@ -176,21 +190,23 @@ compareMemo[rows_] := KeyValueMap[Function[{name, limits}, Module[{a,b,lo,hi,k},
 ]], memo];
 
 reference = Last[Import[FileNameJoin[{root,"results.json"}],"RawJSON"]["square"]];
-compareReference[rows_] := MapThread[Function[{interval, display, change, roundoff},
+compareReference[rows_] := Module[{count = Min[Length[rows], Length[reference["elements"]]]},
+  MapThread[Function[{interval, display, change, roundoff},
   Module[{a,b,v,estimated},
     {a,b} = bounds[interval];
     v = SetPrecision[display, Infinity];
     estimated = Abs[v] SetPrecision[change/31 + roundoff + 2^-52, Infinity];
     Which[estimated > b-a, "estimate exceeds width",
       a<=v<=b, "contains archived point", True, "archived point outside"]
-  ]], {rows, Take[reference["elements"],Length[rows]],
-    Take[reference["previous_relative"],Length[rows]],
-    Take[reference["arithmetic_relative"],Length[rows]]}, 2];
+  ]], {Take[rows,count], Take[reference["elements"],count],
+    Take[reference["previous_relative"],count],
+    Take[reference["arithmetic_relative"],count]}, 2]
+];
 
-run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, record},
+run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, record, started = AbsoluteTime[]},
   {rows, tails, moments} = square[p, cutoff, stages];
   Print["Square stages at ", p, " digits: ", Length[rows]];
-  require[Length[rows] >= 10, "square memo coverage"];
+  require[Length[rows] == stages, "complete square ladder"];
   comparisons = compareMemo[rows];
   If[MemberQ[Lookup[comparisons,"relation"],"disjoint"],
     Print["MEMO DISJOINT ", InputForm[comparisons]]; Exit[2]];
@@ -205,10 +221,11 @@ run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, re
     "memo"->comparisons, "archived_point_comparison"->compareReference[rows]|>;
   require[FreeQ[record["archived_point_comparison"],"archived point outside"],
     "archived points with estimated error within width"];
+  Print["Run seconds: ", N[AbsoluteTime[]-started], ", peak kernel bytes: ", MaxMemoryUsed[]];
   {rows, record}
 ];
-{low, lowRecord} = run[300];
-{high, highRecord} = run[600];
+{low, lowRecord} = run[digits];
+{high, highRecord} = run[2 digits];
 require[Length[high] >= Length[low] && And @@ Flatten[
   MapThread[contains, {low, Take[high,Length[low]]}, 2]], "nested square intervals"];
 json = ExportString[<|"schema_version"->2, "stage_limit"->stages,

@@ -100,11 +100,11 @@ def cylinder_moments(count):
     return [ball((-1)**k * term) for k, term in enumerate(coefficients)]
 
 
-def analytic(moments, closed_form):
+def analytic(moments, closed_form, stages):
     """Require each closed-form element to lie in its computed ball."""
     rows = ladder(moments)
-    if len(rows) != STAGES:
-        raise ValueError("incomplete analytic ladder")
+    if len(rows) != stages:
+        raise ValueError(f"incomplete analytic ladder: {len(rows)} of {stages} stages")
     for stage, pair in enumerate(rows, 1):
         for enclosure, exact in zip(pair, closed_form(stage), strict=True):
             lo, hi = bounds(enclosure)
@@ -170,7 +170,7 @@ def compare_archive(rows):
     reference = json.loads((ROOT / "results.json").read_text(encoding="utf-8"),
                            parse_float=Fraction)["square"][-1]
     results = []
-    for stage, pair in enumerate(rows):
+    for stage, pair in enumerate(rows[:len(reference["elements"])]):
         labels = []
         for element, enclosure in enumerate(pair):
             lo, hi = bounds(enclosure)
@@ -214,15 +214,16 @@ def pack(enclosure):
     return {"lower": lower, "upper": upper, "relative_width": decimal(width, up=True)}
 
 
-def run(cutoff, digits):
+def run(cutoff, digits, stages=STAGES):
     ctx.dps = digits
     started = perf_counter()
-    moments, tails, scale = square_moments(cutoff, 2*STAGES)
+    moments, tails, scale = square_moments(cutoff, 2*stages)
     square = ladder(moments, scale)
-    if len(square) < 10:
-        raise ValueError("square ladder does not cover all memo elements")
-    slab = analytic(slab_moments(2*STAGES), lambda j: (4*j-3, Fraction(1, 4*j-1)))
-    cylinder = analytic(cylinder_moments(2*STAGES), lambda j: (2*j-1, Fraction(1, 8*j)))
+    print(f"Square stages at {digits} digits: {len(square)}", flush=True)
+    if len(square) != stages:
+        raise ValueError(f"incomplete square ladder: {len(square)} of {stages} stages")
+    slab = analytic(slab_moments(2*stages), lambda j: (4*j-3, Fraction(1, 4*j-1)), stages)
+    cylinder = analytic(cylinder_moments(2*stages), lambda j: (2*j-1, Fraction(1, 8*j)), stages)
     record = {"precision": digits, "cutoff": cutoff,
               "scaled_square_tail_upper": [decimal(tail, up=True) for tail in tails],
               "centered_absolute_widths": [
@@ -232,7 +233,7 @@ def run(cutoff, digits):
     for name, rows in (("square", square), ("slab", slab), ("cylinder", cylinder)):
         record[name] = [[pack(element) for element in pair] for pair in rows]
     print(f"PASS {digits} digits: {len(square)} square stages, "
-          f"40 slab and cylinder stages each ({perf_counter() - started:.3f} s)")
+          f"{stages} slab and cylinder stages each ({perf_counter() - started:.3f} s)")
     return record
 
 
@@ -241,7 +242,10 @@ def main():
     parser.add_argument("output", type=Path, nargs="?", default=ROOT / "verified_python.json")
     parser.add_argument("cutoff", type=int, nargs="?", default=1023)
     parser.add_argument("--digits", type=int, nargs="+", default=[300, 600])
+    parser.add_argument("--stages", type=int, default=STAGES)
     args = parser.parse_args()
+    if args.stages < 10:
+        parser.error("at least ten stages are required for the memo comparison")
     if args.cutoff <= 0 or args.cutoff % 2 == 0:
         parser.error("cutoff must be positive and odd")
     if any(digits <= 0 for digits in args.digits):
@@ -250,8 +254,8 @@ def main():
     ctx.dps = 150
     check_slab_tail()
     check_square_tail()
-    runs = [run(args.cutoff, digits) for digits in args.digits]
-    record = {"schema_version": 2, "stage_limit": STAGES, "arithmetic": "Arb", "runs": runs}
+    runs = [run(args.cutoff, digits, args.stages) for digits in args.digits]
+    record = {"schema_version": 2, "stage_limit": args.stages, "arithmetic": "Arb", "runs": runs}
     args.output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
