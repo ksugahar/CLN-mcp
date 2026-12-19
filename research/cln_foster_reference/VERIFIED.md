@@ -11,25 +11,60 @@ For odd positive indices m and n, the weight is
 The odd reciprocal-square sum is `pi^2/8`, so the product of two such
 sums gives total mass 1. The driver checks this symbolic identity.
 
-Compute moments of the scaled node `y = 2/(m^2+n^2)` before converting
-inductances back to the units in the README. Sum the rectangle
-`m,n <= C` for odd C. The upper triangle uses multiplicity two off
-the diagonal. For k ≥ 1, either omitted index is greater than C. The
-sum of the two strips bounds their union, including the corner twice.
-In the strip m > C, the factor
-`m^-2 (m^2+n^2)^-k` is at most `m^(-2k-2)` by monotonicity in the
-positive base. For decreasing positive f, each term f(m) is bounded
-by half its integral on [m−2,m]. Hence
+For the scaled node `y = 2/(m^2+n^2)`, put `z=m^2(1-t)` and write
 
 ```text
-sum_(m odd, m>C) m^(-2k-2) <= 1/[2(2k+1) C^(2k+1)].
-0 <= omitted scaled moment <= 8*2^k/[pi^2 (2k+1) C^(2k+1)].
+F(z) = sum_(n odd) 1/[n^2 (n^2+z)]
+     = pi^2/(8z) - pi tanh(pi sqrt(z)/2)/(4 z^(3/2)).
 ```
 
-The second inequality uses the odd reciprocal-square sum for the
-unrestricted index and includes both strips. For k = 1 the upper
-bound is `16/(3 pi^2 C^3)`. The driver checks the derivative signs,
-the antiderivative and its limit, and the k = 1 integral.
+Use partial fractions and subtract the even terms from the
+positive-integer coth partial fraction
+`sum_(n>=1) 1/(n^2+a^2) = (pi a coth(pi a)-1)/(2 a^2)`.
+The constant terms cancel and
+`coth(x)-coth(x/2)/2=tanh(x/2)/2`.
+
+For k ≥ 1, the scaled moment is `64*2^k/pi^4` times
+`sum_(m odd) m^(-2k) [t^(k-1)] F(m^2(1-t))`. The resolvent starts at
+the first reciprocal power, so the coefficient index is k−1.
+With `A_j=(3/2)_j/j!` and `Z_odd(s)=(1-2^(-s)) zeta(s)`, the
+identity `tanh(u/2)=1-2/(1+exp(u))` gives three contributions
+before multiplication by `64*2^k/pi^4`.
+
+```text
+pi^2/8 Z_odd(2k+2)
+- pi/4 A_(k-1) Z_odd(2k+3)
++ pi/2 sum_(m odd) m^(-2k-3) [t^(k-1)]
+       (1-t)^(-3/2)/(1+exp(pi m sqrt(1-t))).
+```
+
+For the finite correction, expand `E=exp(-pi m sqrt(1-t))` by
+matching coefficients in `E'=(-pi m sqrt(1-t))' E`. Compute
+`E/(1+E)` by triangular series division and convolve with A.
+The driver checks the resulting coefficients against direct
+differentiation at three indices.
+
+On `|t|=1/2`, the principal square root obeys
+`Re sqrt(1-t) = sqrt((|1-t|+Re(1-t))/2) >= 1/sqrt(2)`.
+Thus `|(1-t)^(-3/2)| <= 2 sqrt(2)` and
+`|1/(1+exp(pi m sqrt(1-t)))| <= 1/(exp(m)-1) <= 2*2^(-m)`.
+The denominator has no zeros on or inside the disk. Cauchy's
+estimate multiplies the two bounds by `2^(k-1)` for the
+coefficient. For odd cutoff C, the sum of `2^(-m)` over odd m > C
+is `2^(-C)/3`. Bounding `m^(-2k-3)` by `(C+2)^(-2k-3)` and
+rounding the prefactor up gives the symmetric moment radius
+`16 * 4^k * 2^(-C) / (C+2)^(2k+3)`.
+
+For the power sums, apply Euler–Maclaurin at N = 256 through order
+2r = 512. Add the integral from N to infinity, half the Nth term
+and the Bernoulli corrections to the sum through N−1. The Fourier
+series gives `|B_(2r)({x})| <= |B_(2r)|`. Integrating the absolute
+`2r`th derivative of `x^(-s)` bounds the remainder by the
+magnitude of the last Bernoulli correction,
+`|B_(2r)| (s)_(2r-1) / ((2r)! N^(s+2r-1))`. The Bernoulli
+corrections and both remainder radii are exact rationals before
+conversion to intervals. The scaled ladder uses `2 pi^2` to
+convert inductances back to the normalization in the README.
 
 ## Moment-to-element map
 
@@ -72,11 +107,11 @@ and checks that R₀ fails before restoring the residual.
 
 Intervals are propagated from the moments to the elements. A stage
 requires strictly positive divisors and a strictly positive pivot.
-The two runs use the same rectangle and 150 and 300 digits. Decimal
+The two runs use the same odd-index cutoff and 300 and 600 digits. Decimal
 endpoints use exact arithmetic on the binary endpoints with floor
 for the lower bound and ceiling for the upper bound. Relative width
 uses the exported width divided by its positive lower endpoint.
 The memo comparison uses the printed endpoints from equation (17).
 The archived point comparison uses the stored cutoff-change estimate
-divided by 31 plus the arithmetic estimate and compares against the
-machine-rounded archived values.
+divided by 31, the arithmetic estimate, and a relative allowance of
+2^(-52) for the machine-rounded archived values.

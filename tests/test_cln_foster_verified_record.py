@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 RESEARCH = Path(__file__).resolve().parents[1] / "research"
-GRID = Fraction(1, 10**180)
+GRID = Fraction(1, 10**360)
 
 
 def endpoints(row):
@@ -25,17 +25,17 @@ def test_verified_foster_record():
         (RESEARCH / "cln_reorth_analytic/memo-reference.json").read_text(),
         parse_float=Fraction,
     )["intervals"]
-    assert record["schema_version"] == 1
+    assert record["schema_version"] == 2
     assert record["arithmetic"] == "Interval"
-    assert [run["precision"] for run in record["runs"]] == [150, 300]
+    assert [run["precision"] for run in record["runs"]] == [300, 600]
     low, high = record["runs"]
     assert low["cutoff"] == high["cutoff"] > 0
     for run in record["runs"]:
-        assert 10 <= len(run["square"]) <= record["stage_limit"]
+        assert len(run["square"]) == record["stage_limit"]
         assert len(run["scaled_square_tail_upper"]) == 2 * record["stage_limit"] - 1
         assert all(Fraction(tail) > 0 for tail in run["scaled_square_tail_upper"])
         for case in ("square", "slab", "cylinder"):
-            assert run[case]
+            assert len(run[case]) == record["stage_limit"]
             for stage, pair in enumerate(run[case], 1):
                 resistance, inductance = map(endpoints, pair)
                 if case == "square":

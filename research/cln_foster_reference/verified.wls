@@ -32,20 +32,50 @@ ladder[moments_, scale_] := Module[{rows, candidate},
   rows
 ];
 
-square[p_, cutoff_, stages_] := Module[{pi, scale, raw, tail, moments, terms, q},
-  pi = point[Pi, p];
+(* Taylor coefficients in t at z = m^2 (1-t). *)
+squareCorrection[m_, pi_, sqrtCoeffs_, inverseCoeffs_, count_] :=
+ Module[{expCoeffs, logistic, derivative, denominator, k},
+  derivative = -pi m Range[count-1] sqrtCoeffs;
+  expCoeffs = ConstantArray[0, count];
+  logistic = ConstantArray[0, count];
+  expCoeffs[[1]] = Exp[-pi m];
+  denominator = 1 + expCoeffs[[1]];
+  logistic[[1]] = expCoeffs[[1]]/denominator;
+  Do[
+    expCoeffs[[k+1]] = Total[Take[derivative,k] Reverse[Take[expCoeffs,k]]]/k;
+    logistic[[k+1]] = (expCoeffs[[k+1]] -
+      Total[Take[expCoeffs,{2,k+1}] Reverse[Take[logistic,k]]])/denominator,
+    {k,1,count-1}];
+  Table[Total[Take[inverseCoeffs,k+1] Reverse[Take[logistic,k+1]]]/m^(2 k+5),
+    {k,0,count-2}]
+];
+
+(* Euler-Maclaurin at N for the reciprocal-power sum. *)
+oddZeta[s_, p_] := Module[{n = 256, order = 256, integral, terms, error},
+  integral = 1/((s-1) n^(s-1));
+  terms = Table[BernoulliB[2 j] Binomial[s+2 j-2,2 j-1]/
+    (2 j n^(s+2 j-1)), {j,1,order}];
+  error = Abs[Last[terms]];
+  (1-2^-s) (Total[Table[point[1/j^s,p],{j,1,n-1}]] +
+    point[integral + 1/(2 n^s),p] + Total[point[#,p]& /@ terms] +
+    N[Interval[{-error,error}],p])
+];
+
+square[p_, cutoff_, stages_] := Module[
+ {pi, scale, count, sqrtCoeffs, inverseCoeffs, correction, tail, moments},
+  pi = point[Pi,p];
   scale = 2 pi^2;
-  terms = Flatten[Table[
-    Table[{If[m == n, 1, 2]/(m n)^2, 2/(m^2+n^2)}, {n, m, cutoff, 2}],
-    {m, 1, cutoff, 2}], 1];
-  q = point[#, p]& /@ terms[[All, 2]];
-  raw = point[#, p]& /@ terms[[All, 1]];
-  tail = Table[8 2^k/((2 k+1) cutoff^(2 k+1) pi^2), {k, 1, 2 stages-1}];
+  count = 2 stages;
+  sqrtCoeffs = Table[(-1)^k Binomial[1/2,k],{k,1,count-1}];
+  inverseCoeffs = Table[Pochhammer[3/2,k]/k!,{k,0,count-1}];
+  correction = Total[Table[squareCorrection[m,pi,sqrtCoeffs,inverseCoeffs,count],
+    {m,1,cutoff,2}]];
+  tail = Table[16 4^k 2^-cutoff/(cutoff+2)^(2 k+3),{k,1,count-1}];
   moments = Prepend[Table[
-    raw = raw q;
-    64 Total[raw]/pi^4 + Interval[{0, Last[bounds[tail[[k]]]]}],
-    {k, Length[tail]}], Interval[{1, 1}]];
-  {ladder[moments, scale], tail, moments}
+    64 2^k/pi^4 (pi^2/8 oddZeta[2 k+2,p] -
+      pi/4 inverseCoeffs[[k]] oddZeta[2 k+3,p] + pi/2 correction[[k]]) +
+      Interval[{-tail[[k]],tail[[k]]}], {k,1,count-1}], Interval[{1,1}]];
+  {ladder[moments,scale], tail, moments}
 ];
 contains[outer_, inner_] := With[{a = bounds[outer], b = bounds[inner]},
   a[[1]] <= b[[1]] && b[[2]] <= a[[2]]];
@@ -53,7 +83,7 @@ require[test_, label_] := If[TrueQ[test], Print["PASS ", label],
   Print["FAIL ", label]; Exit[1]];
 
 bounds[x_CenteredInterval] := SetPrecision[#, Infinity]& /@ Information[x, "Bounds"];
-decimal[x_, up_] := Module[{digits = 180, integer, str},
+decimal[x_, up_] := Module[{digits = 360, integer, str},
   integer = If[up, Ceiling, Floor][x 10^digits];
   str = IntegerString[Abs[integer]];
   str = StringPadLeft[str, Max[StringLength[str], digits + 1], "0"];
@@ -61,8 +91,8 @@ decimal[x_, up_] := Module[{digits = 180, integer, str},
 ];
 pack[x_] := Module[{a, b, lo, hi},
   {a, b} = bounds[x];
-  lo = Floor[10^180 a]/10^180;
-  hi = Ceiling[10^180 b]/10^180;
+  lo = Floor[10^360 a]/10^360;
+  hi = Ceiling[10^360 b]/10^360;
   <|"lower" -> decimal[lo, False], "upper" -> decimal[hi, True],
     "relative_width" -> decimal[(hi-lo)/lo, True]|>
 ];
@@ -77,20 +107,34 @@ cylinderMoments[count_] := Module[{den, num, coeff = {}},
 ];
 
 require[Sum[1/(2 k-1)^2, {k, 1, Infinity}] == Pi^2/8, "odd sum and square mass"];
-require[FullSimplify[D[x^(-2 k-2), x] < 0, x>0 && k>=1], "tail monotonicity"];
-require[FullSimplify[Integrate[x^-4, {x,c,Infinity}], c>0] == 1/(3 c^3),
-  "first tail integral"];
-require[FullSimplify[D[c^(-2 k-1)/(2 k+1), c] == -c^(-2 k-2),
-  c>0 && k>=1], "general tail integral derivative"];
-require[FullSimplify[Limit[c^(-2 k-1)/(2 k+1), c -> Infinity,
-  Assumptions -> k>=1] == 0, k>=1], "tail antiderivative vanishes"];
-require[FullSimplify[m^2 < m^2+n^2 && D[x^-k,x] < 0,
-  m>0 && n>0 && x>0 && k>=1], "strip majorant"];
+require[Together[1/(n^2 (n^2+z)) - (1/n^2-1/(n^2+z))/z] == 0,
+  "weighted resolvent partial fraction"];
+require[FullSimplify[Coth[x]-Coth[x/2]/2 == Tanh[x/2]/2, x>0],
+  "odd resolvent hyperbolic identity"];
+require[FullSimplify[Tanh[x/2] == 1-2/(1+Exp[x]), x>0],
+  "exponential correction identity"];
+require[Pi/Sqrt[2] > 1 && Exp[1] > 2 && 128 Sqrt[2]/Pi^3 < 16,
+  "Cauchy bound constants"];
+require[Sum[4^-j,{j,1,Infinity}] == 1/3, "geometric majorant"];
+require[FullSimplify[
+  D[x^(-s),{x,4}] == Pochhammer[s,4] x^(-s-4), x>0 && s>1],
+  "reciprocal-power derivative check"];
+Do[
+  trial = squareCorrection[m,point[Pi,300],
+    Table[(-1)^k Binomial[1/2,k],{k,1,4}],
+    Table[Pochhammer[3/2,k]/k!,{k,0,4}],5];
+  direct = Table[point[(D[(1-t)^(-3/2)/(1+Exp[Pi m Sqrt[1-t]]),{t,k}]
+    /. t->0)/(k! m^(2 k+5)),300],{k,0,3}];
+  require[And @@ MapThread[(Max[First[bounds[#1]],First[bounds[#2]]] <=
+    Min[Last[bounds[#1]],Last[bounds[#2]]])&,{trial,direct}],
+    "finite correction Taylor coefficients at m=" <> ToString[m]],
+  {m,{1,3,63}}];
 require[Together[1/(1+a t/(1+b t/(1+c t))) -
   1/(1+a t-a b t^2/(1+(b+c)t))] == 0, "S-fraction contraction"];
 
 stages = 40;
-cutoff = 255;
+cutoff = If[Length[$ScriptCommandLine] >= 3, FromDigits[$ScriptCommandLine[[3]]], 1023];
+require[OddQ[cutoff] && cutoff > 0, "positive odd cutoff"];
 slabExact = Table[(-1)^k SeriesCoefficient[Tanh[Sqrt[s]]/Sqrt[s], {s,0,k}],
   {k,0,2 stages-1}];
 cylinderExact = cylinderMoments[2 stages];
@@ -107,7 +151,7 @@ require[!contains[ladder[slabFinite, 1][[1,1]], Interval[{1,1}]] &&
 
 analytic[name_, data_, expected_, p_] := Module[{rows},
   rows = ladder[point[#,p]& /@ data, 1];
-  require[Length[rows] > 0 &&
+  require[Length[rows] == stages &&
     And @@ Flatten[MapThread[contains[#1, Interval[{#2,#2}]]&,
       {rows, Take[expected, Length[rows]]}, 2]], name <> " closed forms at " <> ToString[p]];
   Map[pack, rows, {2}]
@@ -136,7 +180,7 @@ compareReference[rows_] := MapThread[Function[{interval, display, change, roundo
   Module[{a,b,v,estimated},
     {a,b} = bounds[interval];
     v = SetPrecision[display, Infinity];
-    estimated = Abs[v] SetPrecision[change/31 + roundoff, Infinity];
+    estimated = Abs[v] SetPrecision[change/31 + roundoff + 2^-52, Infinity];
     Which[estimated > b-a, "estimate exceeds width",
       a<=v<=b, "contains archived point", True, "archived point outside"]
   ]], {rows, Take[reference["elements"],Length[rows]],
@@ -149,12 +193,12 @@ run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, re
   require[Length[rows] >= 10, "square memo coverage"];
   comparisons = compareMemo[rows];
   If[MemberQ[Lookup[comparisons,"relation"],"disjoint"],
-    Print["MEMO DISJOINT ", Select[comparisons,#["relation"]=="disjoint"&]]; Exit[2]];
+    Print["MEMO DISJOINT ", InputForm[comparisons]]; Exit[2]];
   centered = ladder[CenteredInterval /@ moments, CenteredInterval[point[2 Pi^2,p]]];
   Print["CenteredInterval stages at ", p, " digits: ", Length[centered]];
   centerWidths = Map[decimal[Subtract @@ Reverse[bounds[#]], True]&, centered, {2}];
   record = <|"precision"->p, "cutoff"->cutoff, "square"->Map[pack,rows,{2}],
-    "scaled_square_tail_upper"->(decimal[Last[bounds[#]],True]& /@ tails),
+    "scaled_square_tail_upper"->(decimal[#,True]& /@ tails),
     "centered_absolute_widths"->centerWidths,
     "slab"->analytic["slab", slabExact, slabExpected, p],
     "cylinder"->analytic["cylinder", cylinderExact, cylinderExpected, p],
@@ -163,11 +207,11 @@ run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, re
     "archived points with estimated error within width"];
   {rows, record}
 ];
-{low, lowRecord} = run[150];
-{high, highRecord} = run[300];
+{low, lowRecord} = run[300];
+{high, highRecord} = run[600];
 require[Length[high] >= Length[low] && And @@ Flatten[
   MapThread[contains, {low, Take[high,Length[low]]}, 2]], "nested square intervals"];
-json = ExportString[<|"schema_version"->1, "stage_limit"->stages,
+json = ExportString[<|"schema_version"->2, "stage_limit"->stages,
   "arithmetic"->"Interval", "runs"->{lowRecord,highRecord}|>, "RawJSON"];
 output = OpenWrite[$ScriptCommandLine[[2]], BinaryFormat -> True];
 BinaryWrite[output, ToCharacterCode[StringReplace[json, "\r\n" -> "\n"] <> "\n", "UTF-8"]];
