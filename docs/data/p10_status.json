@@ -272,25 +272,28 @@
       "id": "coax",
       "computation": "Coaxial impedance, field reference, Taylor expansion and ladder extraction",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "validation/cln3d/coax_field_oracle.py",
-        "validation/cln3d/coax_oracle.py"
+        "validation/cln3d/coax_oracle.py",
+        "validation/p10_coax/response.py"
       ],
       "wolfram": [
         "mathematica/derive_coax_enclosure.wls",
-        "validation/cln3d/derive_c2_solid_cylinder.wls"
+        "validation/cln3d/derive_c2_solid_cylinder.wls",
+        "validation/p10_coax/response.wls"
       ],
       "other": [],
       "records": [
-        "docs/data/general_3d_air_oracle.json"
+        "docs/data/general_3d_air_oracle.json",
+        "validation/p10_coax/python.json",
+        "validation/p10_coax/mathematica.json"
       ],
-      "ci": "Hosted 3D air record validation",
-      "reference": "Closed-form coax solution and direct FE comparison",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "Hosted 3D air record validation; tests/test_p10_coax.py",
+      "reference": "Static limit and Bessel field-energy balance",
+      "mutation": "Wall-inductance sign reversal fails field balance",
+      "provenance": "Independent small-input implementations from validation/p10_coax/EQUATIONS.md.",
       "notes": ""
     },
     {
