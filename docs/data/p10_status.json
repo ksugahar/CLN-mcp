@@ -416,35 +416,37 @@
       "id": "drum",
       "computation": "Spectral weights, Foster response and transplantation checks",
       "status": [
-        "missing record"
+        "compliant"
       ],
       "python": [
         "research/cln_drum_timbre/spectrum.py",
         "research/cln_drum_timbre/summarize.py",
-        "research/cln_drum_timbre/transplant.py"
+        "research/cln_drum_timbre/transplant.py",
+        "validation/p10_surface/response.py"
       ],
       "wolfram": [
         "research/cln_drum_timbre/driver.wls",
-        "research/cln_drum_timbre/transplant.wls"
+        "research/cln_drum_timbre/transplant.wls",
+        "validation/p10_surface/response.wls"
       ],
       "other": [],
       "records": [
         "research/cln_drum_timbre/results.json",
-        "research/cln_drum_timbre/transplantation.json"
+        "research/cln_drum_timbre/transplantation.json",
+        "validation/p10_surface/python.json",
+        "validation/p10_surface/mathematica.json"
       ],
-      "ci": "",
-      "reference": "Isolated-tile eigenproblem, analytic disk and published reflections",
-      "mutation": "Selecting a different tile breaks the one-tile weight identity",
-      "provenance": "README describes shared exported matrices and an independent assembly control.",
+      "ci": "tests/test_p10_surface.py",
+      "reference": "Circular transfer and exact isolated-tile weight",
+      "mutation": "Removed disk spectral weight fails the heat-content check",
+      "provenance": "Independent small-input implementations from validation/p10_surface/EQUATIONS.md.",
       "notes": "FE mesh eigenproblems are excluded. Hosted workflow does not select the dedicated record test."
     },
     {
       "id": "surface-foster",
       "computation": "Surface-mode reduced response, information budgets and same-excitation comparisons",
       "status": [
-        "missing Mathematica",
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "validation/surface_hybrid/compare_3d.py",
@@ -453,19 +455,24 @@
         "validation/surface_hybrid/compare_nonlinear_bases.py",
         "validation/surface_hybrid/compare_same_excitation_3d.py",
         "validation/surface_hybrid/compare_surface_3d.py",
-        "validation/surface_hybrid/surface_modes_rod.py"
+        "validation/surface_hybrid/surface_modes_rod.py",
+        "validation/p10_surface/response.py"
       ],
-      "wolfram": [],
+      "wolfram": [
+        "validation/p10_surface/response.wls"
+      ],
       "other": [],
       "records": [
         "docs/data/foster_circle_controlled.json",
         "docs/data/foster_3d_fine.json",
-        "docs/data/same_excitation_3d_fine.json"
+        "docs/data/same_excitation_3d_fine.json",
+        "validation/p10_surface/python.json",
+        "validation/p10_surface/mathematica.json"
       ],
-      "ci": "Hosted surface evidence and same-excitation validators",
-      "reference": "Direct response and circular analytic comparison",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "Hosted surface evidence and same-excitation validators; tests/test_p10_surface.py",
+      "reference": "Circular transfer and exact isolated-tile weight",
+      "mutation": "Removed disk spectral weight fails the heat-content check",
+      "provenance": "Independent small-input implementations from validation/p10_surface/EQUATIONS.md.",
       "notes": "Scope is reduction and circuit response. Exclude full FE solves and visualization."
     },
     {

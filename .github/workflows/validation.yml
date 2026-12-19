@@ -59,6 +59,7 @@ jobs:
           tests/test_p10_state_space.py
           tests/test_p10_energy.py
           tests/test_p10_moments.py
+          tests/test_p10_surface.py
           -k 'not diffusion_derive_cylinder and not wheel_contains'
       - name: Required wheel and sdist checks
         run: |
