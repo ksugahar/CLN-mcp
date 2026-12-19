@@ -138,3 +138,12 @@ See [the derivation and reproduction command](VERIFIED.md).
 | 20 | [17.202389699117695225, 17.202389699117695226] | [0.004533398128857312, 0.004533398128857313] | 8.05E-314, 9.51E-314 |
 | 30 | [19.523133496239377334, 19.523133496239377335] | [0.003638861101226301, 0.003638861101226302] | 1.18E-312, 1.33E-312 |
 | 40 | [23.138050955137829681, 23.138050955137829682] | [0.002440224315158255, 0.002440224315158256] | 1.28E-311, 1.44E-311 |
+
+### Python implementation
+
+Install `python-flint` and run `python verified.py` from this directory
+to regenerate `verified_python.json` with Arb ball arithmetic. The
+default run uses odd cutoff 1023 and precisions of 300 and 600 decimal
+digits. Each square enclosure intersects the corresponding Mathematica
+enclosure. The Python driver also checks the full slab and cylinder
+ladders against their closed forms.

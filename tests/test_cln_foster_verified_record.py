@@ -19,14 +19,35 @@ def endpoints(row):
     return lower, upper
 
 
+def load_record(filename):
+    return json.loads((RESEARCH / "cln_foster_reference" / filename).read_text())
+
+
 def test_verified_foster_record():
-    record = json.loads((RESEARCH / "cln_foster_reference/verified.json").read_text())
+    check_record(load_record("verified.json"), "Interval")
+
+
+def test_python_verified_foster_record():
+    python = load_record("verified_python.json")
+    mathematica = load_record("verified.json")
+    check_record(python, "Arb")
+    for run, reference in zip(python["runs"], mathematica["runs"], strict=True):
+        assert run["cutoff"] == reference["cutoff"]
+        assert all(item["relation"] == "inside" for item in run["memo"])
+        for stage, pairs in enumerate(zip(run["square"], reference["square"], strict=True), 1):
+            for enclosure, independent in zip(*pairs, strict=True):
+                lo, hi = endpoints(enclosure)
+                left, right = endpoints(independent)
+                assert max(lo, left) <= min(hi, right), (run["precision"], stage)
+
+
+def check_record(record, arithmetic):
     memo = json.loads(
         (RESEARCH / "cln_reorth_analytic/memo-reference.json").read_text(),
         parse_float=Fraction,
     )["intervals"]
     assert record["schema_version"] == 2
-    assert record["arithmetic"] == "Interval"
+    assert record["arithmetic"] == arithmetic
     assert [run["precision"] for run in record["runs"]] == [300, 600]
     low, high = record["runs"]
     assert low["cutoff"] == high["cutoff"] > 0
