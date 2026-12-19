@@ -47,6 +47,8 @@ The JSON records the worker count used for each holdout evaluation. A checkpoint
 
 ## FFAG full-yoke coarse check
 
+> **Limitation.** This FFAG fixture cannot rank the training methods. The yoke is a full annulus and the applied field is azimuthal with uniform magnitude, so the exact magnetization is azimuthal, tangential to every surface and divergence-free: the continuum reaction field is zero and the solution manifold is one-dimensional. The reaction fields below are flat-facet discretization error; they shrink from the coarse to the fine mesh, and their relative errors divide by a quantity that tends to zero. A comparison needs a geometry with poles or a gap.
+
 The canonical annulus was remeshed into 179 affine tetrahedra with 1,341 order-1 HDiv degrees of freedom. Netgen used a maximum element size of 0.65 m. The mesh passed the mesh-quality check with a minimum scaled Jacobian of 0.247. A drive factor of 0.5–32 scales the prescribed 300 A/m azimuthal field.
 
 The material calculation gave α = 0.864290. The bound covered all 30 checks across ten holdout points and ranks 2, 4 and 8. Effectivity ranged from 1.181 to 53.766.
