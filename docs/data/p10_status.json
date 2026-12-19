@@ -71,7 +71,7 @@
       "reference": "One- and two-stage rational impedances",
       "mutation": "Shift sign reversal rejected by the paired response test",
       "provenance": "Existing Python APIs; independently authored Mathematica nodal solver from validation/p10_response/EQUATIONS.md",
-      "notes": "Tile layout, SVG and integer Euclidean tiling are presentation. Symbolic examples cover selected circuits. Supporting Wolfram package: src/cln_mcp_server/resources/SymbolicCLN.wl."
+      "notes": "Tile layout, SVG and integer Euclidean tiling are presentation. Symbolic examples cover selected circuits. Supporting Wolfram package: src/cln_mcp_server/resources/SymbolicCLN.wl. General-shape validation uses the shared Type2 evaluator. The recorded source snapshots remain hash-verifiable."
     },
     {
       "id": "rc-response",

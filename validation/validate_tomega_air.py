@@ -4,6 +4,8 @@ from pathlib import Path
 import numpy as np
 from cohomology_matrix_check import check
 from general_3d_air_matrix_check import series,check_coefficients,dense
+from historical_sources import matches_source
+
 ROOT=Path(__file__).resolve().parents[1]
 
 
@@ -14,7 +16,7 @@ def main():
  for name,digest in d['source_sha256'].items():
   if name=='installed/radia/cohomology.py':
    assert digest=='a673df2e7632923611e1b8c4071ae1170e7f4ff82ef1cd5caf5fb67ab9131511'
-  else:assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest,name
+  else:assert matches_source(ROOT, name, digest),name
  check(json.loads(matrix.read_text()))
  assert len(d['cases'])==9 and len(d['cross_form'])==6
  for c in d['cases']:
@@ -60,7 +62,7 @@ def main():
  control=json.loads((ROOT/'docs/data/tomega_representative_controls.json').read_text())
  assert control['complete'] and control['mesh']['ne']==118
  for name,digest in control['source_sha256'].items():
-  if not name.startswith('installed/'):assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest,name
+  if not name.startswith('installed/'):assert matches_source(ROOT, name, digest),name
  original=control['original'];r,l,b,g=map(lambda key:np.array(original[key]) if key!='G' else dense(original[key]),['R','L','b','G'])
  eta=np.array(original['eta']);free=np.array(original['free_scalar'],bool);period=np.array(original['period']);fields=[]
  records=control['records'];h0,h1=[np.array(x['generator']) for x in records]

@@ -3,10 +3,9 @@
 The small assembled example is recomputed here. Refined native FEM runs are
 stored evidence, not rerun by this validator. No analytic 3D oracle exists.
 """
-import hashlib
 import json
 from pathlib import Path
-from historical_sources import check_sources
+from historical_sources import check_sources, matches_source
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,7 +168,7 @@ def main():
         data=json.loads(path.read_text())
         assert data["complete"]
         for name,identity in data["source_sha256"].items():
-            assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==identity,name
+            assert matches_source(ROOT, name, identity),name
         if "cases" in data:
             for case in data["cases"]:
                 assert case["seconds"]>0 and len(case["mesh"]["mesh_sha256"])==64

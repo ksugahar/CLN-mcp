@@ -16,6 +16,11 @@ import numpy as np
 import scipy.sparse as sp
 import scipy.sparse.linalg as sla
 
+if __package__:
+    from .general_shape_ladder import ladder
+else:
+    from general_shape_ladder import ladder
+
 SIGMA = 1e6
 MU = 4e-7 * math.pi
 HEIGHT = .015
@@ -38,8 +43,13 @@ def complex_pair(value):
 
 def source_identity():
     source = Path(__file__)
-    return {"validation/cln3d/"+p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+    sources = {"validation/cln3d/"+p.name: hashlib.sha256(p.read_bytes()).hexdigest()
             for p in [source,source.with_name("general_shape_t.py")]}
+    root = source.resolve().parents[2]
+    for relative in ("validation/cln3d/general_shape_ladder.py",
+                     "validation/surface_hybrid/ladder_eval.py"):
+        sources[relative] = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+    return sources
 
 
 class Model:
@@ -225,16 +235,6 @@ class Model:
                     geometry=self.geometry_arrays,
                     electric_representation="E=alpha*e0+N*v-grad(q)*psi; vector=[alpha,v,psi]",
                     units="SI; terminal lift 1 V; no length-squared normalization")
-
-
-def ladder(R, L, s, s0):
-    q = s-s0
-    z = q*L[-1]
-    for k in range(len(R)-1, -1, -1):
-        z = R[k]+z
-        if k:
-            z = q*L[k-1]*z/(q*L[k-1]+z)
-    return z
 
 
 def inverse_series(y):

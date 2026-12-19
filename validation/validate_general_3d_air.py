@@ -3,6 +3,8 @@ import cmath,hashlib,json,math
 from pathlib import Path
 import numpy as np
 from general_3d_air_matrix_check import check_small,check_run,dense
+from historical_sources import matches_source
+
 ROOT=Path(__file__).resolve().parents[1]
 
 def oracle(s,b=.015):
@@ -16,9 +18,9 @@ def oracle(s,b=.015):
 def main():
     data=json.loads((ROOT/'docs/data/general_3d_air.json').read_text());assert data['complete']
     for name,digest in data['source_sha256'].items():
-        assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest,name
+        assert matches_source(ROOT, name, digest),name
     environment=json.loads((ROOT/'docs/data/general_3d_air_environment.json').read_text());assert environment['complete']
-    for name,digest in environment['source_sha256'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest
+    for name,digest in environment['source_sha256'].items():assert matches_source(ROOT, name, digest)
     for key,value in data['runtime'].items():assert environment['runtime'][key]==value
     tags={c['tag']:c for c in data['cases']};assert len(tags)==11
     for c in tags.values():
@@ -82,7 +84,7 @@ def main():
             assert np.max(abs(np.array(native['oracle_'+key])/exact[key]-1))<1e-12
     assert wls['sourceSHA256']==hashlib.sha256((ROOT/'mathematica/derive_coax_enclosure.wls').read_bytes()).hexdigest()
     fields=json.loads((ROOT/'docs/data/general_3d_air_fields.json').read_text());assert fields['complete']
-    for name,digest in fields['source_sha256'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest
+    for name,digest in fields['source_sha256'].items():assert matches_source(ROOT, name, digest)
     for row in fields['cases']:
         z=oracle(2j*math.pi*row['hz'])
         power=row['unit_current_joule']+2j*math.pi*row['hz']*(row['unit_current_magnetic_conductor']+row['unit_current_magnetic_air'])
@@ -94,7 +96,7 @@ def main():
             assert np.max(abs(np.array(fe['magnetic_regions'])/current2/targets-1))<.01
             assert abs(fe['full_loss']/current2/row['unit_current_joule']-1)<.01
     shell=json.loads((ROOT/'docs/data/general_3d_air_shell.json').read_text());assert shell['complete']
-    for name,digest in shell['source_sha256'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest
+    for name,digest in shell['source_sha256'].items():assert matches_source(ROOT, name, digest)
     refined=next(r for r in shell['cases'] if r['tag']=='coax_p2_A1_DC')
     assert refined['relative_max_balance']<.01
     assert max(r['relative_current_defect'] for r in refined['ampere_midplane']['loops'])<.01

@@ -43,3 +43,21 @@ def check_sources(root, record, *, revision=None):
         raw = file_at_revision(root, revision, name) if revision else (root / name).read_bytes()
         text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
         assert hashlib.sha256(text.encode("utf-8")).hexdigest() == digest, (revision, name)
+
+
+# Last pre-consolidation source shared by the archived field records.
+_GENERAL_SHAPE_REVISION = "fbb0dc31e8f4c093c0f6d56e395458f14289e1e3"
+_GENERAL_SHAPE_SOURCES = frozenset({
+    "validation/cln3d/general_shape.py",
+    "validation/cln3d/general_shape_air.py",
+})
+
+
+def matches_source(root, name, digest):
+    """Check live bytes or the exact source of the archived general-shape records."""
+    if hashlib.sha256((root / name).read_bytes()).hexdigest() == digest:
+        return True
+    if name not in _GENERAL_SHAPE_SOURCES:
+        return False
+    old = file_at_revision(root, _GENERAL_SHAPE_REVISION, name)
+    return hashlib.sha256(old).hexdigest() == digest

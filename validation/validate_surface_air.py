@@ -1,8 +1,10 @@
 """Independent surface CLN checks using original matrices; numpy/stdlib only."""
-import json,hashlib,math
+import json,math
 from pathlib import Path
 import numpy as np
 from general_3d_air_matrix_check import dense,constrained_coefficients
+from historical_sources import matches_source
+
 ROOT=Path(__file__).resolve().parents[1]
 
 
@@ -95,7 +97,7 @@ def check_original(export):
 
 def main():
  data=json.loads((ROOT/'docs/data/surface_air.json').read_text());assert data['complete']
- for name,digest in data['source_sha256'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==digest,name
+ for name,digest in data['source_sha256'].items():assert matches_source(ROOT, name, digest),name
  assert {c['tag'] for c in data['cases']}=={'notched_p1_base','coax_p1_base','notched_p2_base'}
  for cohort in data['cases']:
   control=cohort['exact_gauge_schur_control'];assert max(control[k] for k in ['original_residual','magnetic_field_relative','compliance_relative'])<1e-8
