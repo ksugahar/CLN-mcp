@@ -183,24 +183,25 @@
       "id": "ports",
       "computation": "Exact multiport input and passivity controls",
       "status": [
-        "missing Mathematica",
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
-        "validation/input_ports_exact.py"
+        "validation/input_ports_exact.py",
+        "validation/p10_input_ports/response.py"
       ],
       "wolfram": [
-        "research/energy_pod_wls/passivity.wl"
+        "validation/p10_input_ports/response.wls"
       ],
       "other": [],
       "records": [
-        "docs/data/input_ports_exact.json"
+        "docs/data/input_ports_exact.json",
+        "validation/p10_input_ports/python.json",
+        "validation/p10_input_ports/mathematica.json"
       ],
-      "ci": "Hosted exact Python check",
-      "reference": "Exact rational small-pencil control",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "Hosted exact Python check; tests/test_p10_input_ports.py",
+      "reference": "Exact two-port pencil and boundary transfer",
+      "mutation": "Changed input vector fails the exact cross term",
+      "provenance": "Independent small-input implementations from validation/p10_input_ports/EQUATIONS.md.",
       "notes": "Related passivity script covers a different experiment."
     },
     {
@@ -481,7 +482,7 @@
       "reference": "Cross-formulation and direct-response evidence",
       "mutation": "",
       "provenance": "Independent authorship unconfirmed.",
-      "notes": "Core stage updates only. Mesh assembly, sparse solves and performance variants are excluded."
+      "notes": "Core stage updates only. Mesh assembly, sparse solves and performance variants are excluded. Retained CLN_VPhi_fast.py and CLN_VPhi_bulk.py to regenerate the recorded notebook inputs."
     },
     {
       "id": "package-infrastructure",
