@@ -1,6 +1,7 @@
 """Validate the unsampled residual bound on the Example 6 HDiv model."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
@@ -158,7 +159,8 @@ def tangent_snapshots(operator, bound, state, rhs, derivatives):
     return result
 
 
-def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path, check_time):
+def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path, check_time,
+                     workers=1):
     """Screen candidates with the mass upper bound before the Riesz solves."""
     start = perf_counter()
     elapsed = 0.0
@@ -188,23 +190,30 @@ def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path
                      seconds=elapsed + perf_counter() - start)
         sweep_path.with_suffix(".tmp").replace(sweep_path)
 
-    def residual_at(index):
-        point = candidates[index]
-        rhs = load(point)
-        if not np.isfinite(coordinates[index, 0]):
-            known = np.flatnonzero(np.isfinite(coordinates[:, 0]) & warm_start)
-            nearest = known[np.argmin(distances[index, known])] if known.size else None
-            initial = coordinates[nearest] if nearest is not None else None
-            coordinates[index] = solve(point, initial)
-        return bound.residual(basis @ coordinates[index], rhs)
+    def solve_at(index):
+        if np.isfinite(coordinates[index, 0]):
+            return coordinates[index]
+        known = np.flatnonzero(np.isfinite(coordinates[:, 0]) & warm_start)
+        nearest = known[np.argmin(distances[index, known])] if known.size else None
+        initial = coordinates[nearest] if nearest is not None else None
+        return solve(candidates[index], initial)
 
-    for i in range(len(candidates)):
-        if i in selected or np.isfinite(screen[i]):
-            continue
-        check_time()
-        residual, correction = residual_at(i)
-        screen[i] = correction + bound.mass_dual_upper(residual) / bound.alpha
-        save()
+    def residual_at(index):
+        coordinates[index] = solve_at(index)
+        return bound.residual(basis @ coordinates[index], load(candidates[index]))
+
+    pending = [i for i in range(len(candidates)) if i not in selected and not np.isfinite(screen[i])]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start_index in range(0, len(pending), workers):
+            check_time()
+            batch = pending[start_index:start_index + workers]
+            # Reduced assemblies own immutable sampled rules. Full assembly
+            # uses mutable NGSolve workspaces and runs after the batch joins.
+            coordinates[batch] = list(pool.map(solve_at, batch))
+            for i in batch:
+                residual, correction = residual_at(i)
+                screen[i] = correction + bound.mass_dual_upper(residual) / bound.alpha
+            save()
 
     for i in np.argsort(-np.nan_to_num(screen, nan=-np.inf), kind="stable"):
         if not np.isfinite(screen[i]) or screen[i] < lower.max():
@@ -373,7 +382,7 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
                 screening_started = perf_counter()
                 choice, seconds, riesz_solves = greedy_candidate(
                     candidates, selected, solve_candidate, basis, load, bound,
-                    sweep_path, check_stage_time)
+                    sweep_path, check_stage_time, workers=args.threads)
                 resumed_seconds += max(0.0, seconds - (perf_counter() - screening_started))
             sweep_seconds = perf_counter() - sweep_start + resumed_seconds
             new_snapshots, tangent_seconds = snapshots_at(choice)
@@ -386,13 +395,19 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
             projected_field = basis.shape[1] < len(holdout)
             field_basis = (np.stack([operator.Field(state, points) for state in basis.T])
                            if projected_field else None)
-            previous = None
             holdout_order = np.argsort(holdout[:, 0], kind="stable")
+            holdout_coordinates = {}
+            previous = None
+            with ThreadPoolExecutor(max_workers=args.threads) as pool:
+                for start_index in range(0, len(holdout), args.threads):
+                    batch = holdout_order[start_index:start_index + args.threads]
+                    results = list(pool.map(lambda i: coordinates(assembly, holdout[i], previous), batch))
+                    holdout_coordinates.update(zip(batch, results))
+                    previous = results[-1]
             for index in holdout_order:
                 p, full, reaction, scale = (values[index] for values in
                                              (holdout, full_states, full_fields, scales))
-                coefficients = coordinates(assembly, p, previous)
-                previous = coefficients
+                coefficients = holdout_coordinates[index]
                 state = basis @ coefficients
                 if projected_field:
                     field = np.einsum("r,rpc->pc", coefficients, field_basis)
@@ -414,10 +429,11 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
             rows.append(dict(candidate_index=choice, point=selection_points[choice].tolist(),
                              full_solves=step + 1, rank=basis.shape[1], full_seconds=full_seconds,
                              sweep_seconds=sweep_seconds, tangent_seconds=tangent_seconds,
+                             solver_threads=args.threads,
                              riesz_solves=riesz_solves,
                              predictor_elements=predictor_elements, predictor_seconds=predictor_seconds,
                              field_evaluation="projected" if projected_field else "direct",
-                             holdout_initialization="ascending-drive continuation",
+                             holdout_initialization="ascending-drive batch continuation",
                              holdout_seconds=perf_counter() - holdout_start,
                              total_field=float(maximum[0]), reaction_field=float(maximum[1]),
                              m_energy=float(maximum[2])))
