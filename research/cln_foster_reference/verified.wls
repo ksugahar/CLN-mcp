@@ -1,0 +1,174 @@
+$IterationLimit = Infinity;
+bounds[Interval[{a_, b_}]] := {SetPrecision[a, Infinity], SetPrecision[b, Infinity]};
+point[x_, p_] := N[Interval[{x, x}], p];
+positive[x_] := TrueQ[First[bounds[x]] > 0];
+divide[x_, y_] := If[positive[y], x/y, Throw[Null, "pivot"]];
+
+ladderPrefix[moments_, scale_] := Module[{q, e, r, rows = {}, next},
+  r = divide[1, First[moments]];
+  q = MapThread[divide, {Rest[moments], Most[moments]}];
+  Catch[
+    Do[
+      If[!positive[First[q]], Throw[Null, "pivot"]];
+      AppendTo[rows, {r, r First[q]/scale}];
+      If[Length[q] < 3, Break[]];
+      next = Differences[q];
+      If[j > 1, next += Rest[e]];
+      r *= divide[First[q], First[next]];
+      q = MapThread[divide, {Most[Rest[q]] Rest[next], Most[next]}];
+      e = Most[next],
+      {j, Length[moments]/2}],
+    "pivot"];
+  rows
+];
+
+ladder[moments_, scale_] := Module[{rows, candidate},
+  rows = ladderPrefix[moments, scale];
+  Do[
+    candidate = ladderPrefix[Take[moments, 2 stage], scale];
+    If[Length[candidate] < stage, Break[]];
+    AppendTo[rows, Last[candidate]],
+    {stage, Length[rows]+1, Length[moments]/2}];
+  rows
+];
+
+square[p_, cutoff_, stages_] := Module[{pi, scale, raw, tail, moments, terms, q},
+  pi = point[Pi, p];
+  scale = 2 pi^2;
+  terms = Flatten[Table[
+    Table[{If[m == n, 1, 2]/(m n)^2, 2/(m^2+n^2)}, {n, m, cutoff, 2}],
+    {m, 1, cutoff, 2}], 1];
+  q = point[#, p]& /@ terms[[All, 2]];
+  raw = point[#, p]& /@ terms[[All, 1]];
+  tail = Table[8 2^k/((2 k+1) cutoff^(2 k+1) pi^2), {k, 1, 2 stages-1}];
+  moments = Prepend[Table[
+    raw = raw q;
+    64 Total[raw]/pi^4 + Interval[{0, Last[bounds[tail[[k]]]]}],
+    {k, Length[tail]}], Interval[{1, 1}]];
+  {ladder[moments, scale], tail, moments}
+];
+contains[outer_, inner_] := With[{a = bounds[outer], b = bounds[inner]},
+  a[[1]] <= b[[1]] && b[[2]] <= a[[2]]];
+require[test_, label_] := If[TrueQ[test], Print["PASS ", label],
+  Print["FAIL ", label]; Exit[1]];
+
+bounds[x_CenteredInterval] := SetPrecision[#, Infinity]& /@ Information[x, "Bounds"];
+decimal[x_, up_] := Module[{digits = 180, integer, str},
+  integer = If[up, Ceiling, Floor][x 10^digits];
+  str = IntegerString[Abs[integer]];
+  str = StringPadLeft[str, Max[StringLength[str], digits + 1], "0"];
+  If[integer < 0, "-", ""] <> StringDrop[str, -digits] <> "." <> StringTake[str, -digits]
+];
+pack[x_] := Module[{a, b, lo, hi},
+  {a, b} = bounds[x];
+  lo = Floor[10^180 a]/10^180;
+  hi = Ceiling[10^180 b]/10^180;
+  <|"lower" -> decimal[lo, False], "upper" -> decimal[hi, True],
+    "relative_width" -> decimal[(hi-lo)/lo, True]|>
+];
+
+(* Exact coefficients of I_0(sqrt(s)) and 2 I_1(sqrt(s))/sqrt(s). *)
+cylinderMoments[count_] := Module[{den, num, coeff = {}},
+  den = Table[1/(4^k k!^2), {k, 0, count-1}];
+  num = den/Range[count];
+  Do[AppendTo[coeff, num[[k+1]] - If[k == 0, 0, Reverse[den[[2 ;; k+1]]].coeff]],
+    {k, 0, count-1}];
+  coeff (-1)^Range[0, count-1]
+];
+
+require[Sum[1/(2 k-1)^2, {k, 1, Infinity}] == Pi^2/8, "odd sum and square mass"];
+require[FullSimplify[D[x^(-2 k-2), x] < 0, x>0 && k>=1], "tail monotonicity"];
+require[FullSimplify[Integrate[x^-4, {x,c,Infinity}], c>0] == 1/(3 c^3),
+  "first tail integral"];
+require[FullSimplify[D[c^(-2 k-1)/(2 k+1), c] == -c^(-2 k-2),
+  c>0 && k>=1], "general tail integral derivative"];
+require[FullSimplify[Limit[c^(-2 k-1)/(2 k+1), c -> Infinity,
+  Assumptions -> k>=1] == 0, k>=1], "tail antiderivative vanishes"];
+require[FullSimplify[m^2 < m^2+n^2 && D[x^-k,x] < 0,
+  m>0 && n>0 && x>0 && k>=1], "strip majorant"];
+require[Together[1/(1+a t/(1+b t/(1+c t))) -
+  1/(1+a t-a b t^2/(1+(b+c)t))] == 0, "S-fraction contraction"];
+
+stages = 40;
+cutoff = 255;
+slabExact = Table[(-1)^k SeriesCoefficient[Tanh[Sqrt[s]]/Sqrt[s], {s,0,k}],
+  {k,0,2 stages-1}];
+cylinderExact = cylinderMoments[2 stages];
+require[Take[cylinderExact, 3] ==
+  Table[(-1)^k SeriesCoefficient[2 BesselI[1,Sqrt[s]]/(Sqrt[s] BesselI[0,Sqrt[s]]),
+    {s,0,k}], {k,0,2}], "cylinder series"];
+slabFinite = Table[point[Sum[2 (4/(Pi^2 (2 j-1)^2))^(k+1), {j,1,8}], 150],
+  {k,0,1}];
+slabTail = Table[point[slabExact[[k]] -
+  Sum[2 (4/(Pi^2 (2 j-1)^2))^k, {j,1,8}], 150], {k,1,2}];
+require[!contains[ladder[slabFinite, 1][[1,1]], Interval[{1,1}]] &&
+  contains[ladder[slabFinite+slabTail, 1][[1,1]], Interval[{1,1}]],
+  "slab tail removal fails at R0 and restoration passes"];
+
+analytic[name_, data_, expected_, p_] := Module[{rows},
+  rows = ladder[point[#,p]& /@ data, 1];
+  require[Length[rows] > 0 &&
+    And @@ Flatten[MapThread[contains[#1, Interval[{#2,#2}]]&,
+      {rows, Take[expected, Length[rows]]}, 2]], name <> " closed forms at " <> ToString[p]];
+  Map[pack, rows, {2}]
+];
+slabExpected = Table[{4 j-3, 1/(4 j-1)}, {j,stages}];
+cylinderExpected = Table[{2 j-1, 1/(8 j)}, {j,stages}];
+
+root = DirectoryName[$InputFileName];
+memoText = Import[FileNameJoin[{root,"..","cln_reorth_analytic","memo-reference.json"}],"Text"];
+memo = ImportString[StringReplace[memoText,
+  (prefix : RegularExpression["\"(?:lower|upper)\"\\s*:\\s*"]) ~~
+  (num : RegularExpression["[0-9.]+"]) :> prefix <> "\"" <> num <> "\""], "RawJSON"]["intervals"];
+parseDecimal[str_] := With[{parts = StringSplit[str, "."]},
+  FromDigits[StringJoin[parts]]/10^If[Length[parts]==2,StringLength[Last[parts]],0]];
+compareMemo[rows_] := KeyValueMap[Function[{name, limits}, Module[{a,b,lo,hi,k},
+  k = FromDigits[StringDrop[name,1]];
+  {a,b} = bounds[rows[[Quotient[k,2]+1, Mod[k,2]+1]]];
+  {lo,hi} = parseDecimal /@ Lookup[limits, {"lower","upper"}];
+  <|"element"->name, "relation"->Which[b<lo || hi<a,"disjoint",
+      lo<=a && b<=hi,"inside", True,"overlaps"],
+    "width_ratio_upper"->decimal[(b-a)/(hi-lo),True]|>
+]], memo];
+
+reference = Last[Import[FileNameJoin[{root,"results.json"}],"RawJSON"]["square"]];
+compareReference[rows_] := MapThread[Function[{interval, display, change, roundoff},
+  Module[{a,b,v,estimated},
+    {a,b} = bounds[interval];
+    v = SetPrecision[display, Infinity];
+    estimated = Abs[v] SetPrecision[change/31 + roundoff, Infinity];
+    Which[estimated > b-a, "estimate exceeds width",
+      a<=v<=b, "contains archived point", True, "archived point outside"]
+  ]], {rows, Take[reference["elements"],Length[rows]],
+    Take[reference["previous_relative"],Length[rows]],
+    Take[reference["arithmetic_relative"],Length[rows]]}, 2];
+
+run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, record},
+  {rows, tails, moments} = square[p, cutoff, stages];
+  Print["Square stages at ", p, " digits: ", Length[rows]];
+  require[Length[rows] >= 10, "square memo coverage"];
+  comparisons = compareMemo[rows];
+  If[MemberQ[Lookup[comparisons,"relation"],"disjoint"],
+    Print["MEMO DISJOINT ", Select[comparisons,#["relation"]=="disjoint"&]]; Exit[2]];
+  centered = ladder[CenteredInterval /@ moments, CenteredInterval[point[2 Pi^2,p]]];
+  Print["CenteredInterval stages at ", p, " digits: ", Length[centered]];
+  centerWidths = Map[decimal[Subtract @@ Reverse[bounds[#]], True]&, centered, {2}];
+  record = <|"precision"->p, "cutoff"->cutoff, "square"->Map[pack,rows,{2}],
+    "scaled_square_tail_upper"->(decimal[Last[bounds[#]],True]& /@ tails),
+    "centered_absolute_widths"->centerWidths,
+    "slab"->analytic["slab", slabExact, slabExpected, p],
+    "cylinder"->analytic["cylinder", cylinderExact, cylinderExpected, p],
+    "memo"->comparisons, "archived_point_comparison"->compareReference[rows]|>;
+  require[FreeQ[record["archived_point_comparison"],"archived point outside"],
+    "archived points with estimated error within width"];
+  {rows, record}
+];
+{low, lowRecord} = run[150];
+{high, highRecord} = run[300];
+require[Length[high] >= Length[low] && And @@ Flatten[
+  MapThread[contains, {low, Take[high,Length[low]]}, 2]], "nested square intervals"];
+json = ExportString[<|"schema_version"->1, "stage_limit"->stages,
+  "arithmetic"->"Interval", "runs"->{lowRecord,highRecord}|>, "RawJSON"];
+output = OpenWrite[$ScriptCommandLine[[2]], BinaryFormat -> True];
+BinaryWrite[output, ToCharacterCode[StringReplace[json, "\r\n" -> "\n"] <> "\n", "UTF-8"]];
+Close[output];
