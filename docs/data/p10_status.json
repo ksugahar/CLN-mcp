@@ -216,23 +216,27 @@
       "id": "moment-conversion",
       "computation": "Hankel-Pade, quotient-difference and Foster-Cauer ladder synthesis",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "src/cln_mcp_server/knowledge/cln_3d.py",
         "validation/surface_hybrid/positive_foster.py",
-        "validation/validate_foster_cauer.py"
+        "validation/validate_foster_cauer.py",
+        "validation/p10_moments/response.py"
       ],
       "wolfram": [
-        "src/cln_mcp_server/knowledge/qd_cauer_ladder.wls"
+        "src/cln_mcp_server/knowledge/qd_cauer_ladder.wls",
+        "validation/p10_moments/response.wls"
       ],
       "other": [],
-      "records": [],
-      "ci": "Hosted conversion validator",
-      "reference": "Finite positive modal measures and reconstructed transfer",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "records": [
+        "validation/p10_moments/python.json",
+        "validation/p10_moments/mathematica.json"
+      ],
+      "ci": "Hosted conversion validator; tests/test_p10_moments.py",
+      "reference": "Exact positive two-atom measure",
+      "mutation": "Removing the second reorthogonalization sweep fails the Gram check",
+      "provenance": "Independent small-input implementations from validation/p10_moments/EQUATIONS.md.",
       "notes": "Knowledge module also includes prose. The verified Foster row covers its own interval driver."
     },
     {
@@ -311,8 +315,7 @@
       "id": "reorthogonalization",
       "computation": "Reorthogonalized ladder, round-off and analytic square/radial benchmarks",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "research/cln_reorth_analytic/analytic.py",
@@ -320,21 +323,25 @@
         "research/cln_reorth_analytic/radial.py",
         "research/cln_reorth_analytic/reference_errors.py",
         "research/cln_reorth_analytic/scalar.py",
-        "research/cln_reorth_analytic/symmetry.py"
+        "research/cln_reorth_analytic/symmetry.py",
+        "validation/p10_moments/response.py"
       ],
       "wolfram": [
         "research/cln_reorth_analytic/square.wls",
-        "research/cln_reorthogonalization/reorth_cln.wls"
+        "research/cln_reorthogonalization/reorth_cln.wls",
+        "validation/p10_moments/response.wls"
       ],
       "other": [],
       "records": [
         "research/cln_reorthogonalization/results.json",
-        "research/cln_reorth_analytic/results.json"
+        "research/cln_reorth_analytic/results.json",
+        "validation/p10_moments/python.json",
+        "validation/p10_moments/mathematica.json"
       ],
-      "ci": "",
-      "reference": "Square series and radial analytic controls",
-      "mutation": "Plain recurrence used as a stability comparison",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "tests/test_p10_moments.py",
+      "reference": "Exact positive two-atom measure",
+      "mutation": "Removing the second reorthogonalization sweep fails the Gram check",
+      "provenance": "Independent small-input implementations from validation/p10_moments/EQUATIONS.md.",
       "notes": "Programs cover related but different pencils and reference constructions."
     },
     {

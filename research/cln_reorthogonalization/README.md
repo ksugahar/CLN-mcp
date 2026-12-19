@@ -34,7 +34,7 @@ and $E^Tb=e_1$. The port transfer $e_1^T(G+sM_c)^{-1}e_1$ has the scalar
 continued fraction obtained by starting at $z_{n+1}=0$ and evaluating
 $z_i=[1/R_i+(1/(sC_i)+z_{i+1})^{-1}]^{-1}$ backwards. Reciprocating the
 transfer gives the series-resistance convention of `cln.ladder` with the
-reciprocal element values $1/R_i,1/C_i$.
+series resistances $1/R_i$ and shunt impedances $s C_i$.
 
 ## Experiments
 
