@@ -53,8 +53,7 @@
       "id": "rl-response",
       "computation": "Shifted RL continued fraction, termination and equivalent circuit evaluation",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "src/cln/ladder.py",
@@ -64,25 +63,26 @@
       ],
       "wolfram": [
         "mathematica/derive_type2_same_circuit.wls",
-        "src/cln_mcp_server/resources/SymbolicCLN.wl",
-        "validation/symbolic_cln.wls"
+        "validation/symbolic_cln.wls",
+        "validation/p10_response/response.wls"
       ],
       "other": [],
       "records": [
-        "docs/data/symbolic_cln.json"
+        "docs/data/symbolic_cln.json",
+        "validation/p10_response/mathematica.json",
+        "validation/p10_response/python.json"
       ],
-      "ci": "Hosted exact-source symbolic contracts",
-      "reference": "Exact rational series and handwritten circuit equations",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
-      "notes": "Tile layout, SVG and integer Euclidean tiling are presentation. Symbolic examples cover selected circuits."
+      "ci": "Hosted exact-source symbolic contracts; tests/test_p10_response.py",
+      "reference": "One- and two-stage rational impedances",
+      "mutation": "Shift sign reversal rejected by the paired response test",
+      "provenance": "Existing Python APIs; independently authored Mathematica nodal solver from validation/p10_response/EQUATIONS.md",
+      "notes": "Tile layout, SVG and integer Euclidean tiling are presentation. Symbolic examples cover selected circuits. Supporting Wolfram package: src/cln_mcp_server/resources/SymbolicCLN.wl."
     },
     {
       "id": "rc-response",
       "computation": "RC ladder termination and impedance evaluation",
       "status": [
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "src/cln/diffusion.py",
@@ -90,17 +90,19 @@
       ],
       "wolfram": [
         "mathematica/verify_slab_cauer_transform.wls",
-        "src/cln_mcp_server/resources/DiffusionCLN.wl"
+        "validation/p10_response/response.wls"
       ],
       "other": [],
       "records": [
-        "docs/data/slab_cauer_transform.json"
+        "docs/data/slab_cauer_transform.json",
+        "validation/p10_response/mathematica.json",
+        "validation/p10_response/python.json"
       ],
-      "ci": "Hosted slab transform validator",
-      "reference": "Analytic slab and single-stage RC response",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
-      "notes": "DiffusionCLN also contains FE assembly and Poisson solves. Compare scalar recursions on a fixed pencil."
+      "ci": "Hosted slab transform validator; tests/test_p10_response.py",
+      "reference": "One- and two-stage rational impedances",
+      "mutation": "Shift sign reversal rejected by the paired response test",
+      "provenance": "Existing Python APIs; independently authored Mathematica nodal solver from validation/p10_response/EQUATIONS.md",
+      "notes": "DiffusionCLN also contains FE assembly and Poisson solves. Compare scalar recursions on a fixed pencil. Supporting Wolfram package: src/cln_mcp_server/resources/DiffusionCLN.wl."
     },
     {
       "id": "wire-reference",
