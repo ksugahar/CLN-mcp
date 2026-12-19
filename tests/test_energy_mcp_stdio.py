@@ -17,27 +17,29 @@ async def check():
     params = StdioServerParameters(command=sys.executable, args=['-m', 'cln_mcp_server.server'], env=dict(os.environ))
     async with stdio_client(params) as (read, write):
         async with ClientSession(read, write) as session:
-            await session.initialize()
+            initialized = await session.initialize()
+            assert initialized.server_info.name == 'cln'
+            assert initialized.protocol_version
             tools = await session.list_tools()
             assert 'cln_diffusion_physical_model' in [tool.name for tool in tools.tools]
             result = await session.call_tool('cln_diffusion_physical_model', {
                 'stiffness': [[2, -1], [-1, 2]], 'capacity': [[2, 0], [0, 1]],
                 'load': [1, 0], 'nstages': 2, 'nodes': [1, 0], 'drive': .5,
                 'initial_field': [.7, -.2]})
-            assert not result.isError, result
+            assert not result.is_error, result
             model = json.loads(result.content[0].text)
             assert model['certificate']['passed']
             assert abs(model['state']['balance_residual']) < 1e-12
             assert model['initial_projection']['residual_quadratic_storage'] < 1e-25
             assert 'data.x0 = [' in model['matlab_function']
             info = await session.call_tool('cln_diffusion_energy_formulation', {})
-            assert not info.isError and 'PRIMA-type real Galerkin congruence preserves positive-realness' in info.content[0].text
+            assert not info.is_error and 'PRIMA-type real Galerkin congruence preserves positive-realness' in info.content[0].text
             bad = await session.call_tool('cln_diffusion_physical_model', {
                 'stiffness': [[0]], 'capacity': [[1]], 'load': [1]})
-            assert bad.isError
+            assert bad.is_error
             exported = await session.call_tool('cln_export_lti', {
                 'resistance': [2, 3], 'storage': [0.0001, 0.0002], 'kind': 'rc', 'name': 'thermal'})
-            assert not exported.isError, exported
+            assert not exported.is_error, exported
             bundle = json.loads(exported.content[0].text)
             assert bundle['states'] == 2
             assert 'Laplace=' in bundle['files']['thermal.lib']

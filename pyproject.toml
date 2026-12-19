@@ -8,7 +8,7 @@ dynamic = ["version"]
 description = "Cauer Ladder Network (CLN) with expansion point on NGSolve / radia-ngsolve, and an MCP knowledge server."
 readme = "README.md"
 license = {text = "BSD-3-Clause"}
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 authors = [{name = "Kengo Sugahara", email = "ksugahar@ele.kindai.ac.jp"}]
 keywords = ["mcp", "cauer-ladder-network", "model-order-reduction", "eddy-current", "ngsolve", "fem"]
 classifiers = [
@@ -18,12 +18,12 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Topic :: Scientific/Engineering :: Physics",
 ]
-dependencies = ["mcp>=1.27,<2"]
+dependencies = ["mcp>=2.4.0,<3"]
 
 [project.optional-dependencies]
 energy = ["numpy"]
 solver = ["numpy", "scipy", "radia==5.6.0"]
-test = ["pytest", "tomli>=2; python_version < '3.11'"]
+test = ["pytest"]
 
 [project.scripts]
 cln-mcp = "cln_mcp_server.server:main"

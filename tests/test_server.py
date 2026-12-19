@@ -116,8 +116,8 @@ def test_symbolic_missing_runtime_and_failed_derivation_raise(monkeypatch):
     ("cln_diffusion_derive", {"nstages": True}),
 ])
 def test_invalid_requests_propagate_through_mcp_error_path(tool, arguments):
-    """Guards: FastMCP emits errors, not normal text. Assumes: in-process/no launch."""
+    """Invalid arguments and tool failures raise through the in-process MCP API."""
     import asyncio
-    from mcp.server.fastmcp.exceptions import ToolError
+    from mcp.server.mcpserver.exceptions import ToolError
     with pytest.raises(ToolError):
         asyncio.run(server.mcp.call_tool(tool, arguments))

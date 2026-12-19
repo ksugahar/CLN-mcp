@@ -1,12 +1,12 @@
 """MCP server for the Cauer Ladder Network (CLN): theory, algorithms, pitfalls, benchmarks."""
 import json
 from typing import Annotated
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 from . import core_knowledge as K
 from .diffusion_tools import MAX_SYMBOLIC_STAGES
 
-mcp = FastMCP("cln", instructions=(
+mcp = MCPServer("cln", instructions=(
     "Knowledge server for the Cauer Ladder Network (CLN) with expansion point. "
     "Start with cln_overview. The numerical implementation is the `cln` Python "
     "module (NGSolve / radia-ngsolve). cln_diffusion_physical_model derives bounded "
