@@ -56,6 +56,7 @@ jobs:
           tests/test_cln_foster_verified_record.py tests/test_p10_response.py tests/test_p10_round_wire.py
           tests/test_p10_input_ports.py
           tests/test_p10_coax.py
+          tests/test_p10_state_space.py
           -k 'not diffusion_derive_cylinder and not wheel_contains'
       - name: Required wheel and sdist checks
         run: |

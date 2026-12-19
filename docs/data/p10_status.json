@@ -160,23 +160,27 @@
       "id": "state-space",
       "computation": "RL and RC state-space assembly, response and initial projection",
       "status": [
-        "missing Mathematica",
-        "missing record",
-        "missing mutation"
+        "compliant"
       ],
       "python": [
         "src/cln/export.py",
         "src/cln/initial.py",
         "src/cln/magnetic.py",
-        "src/cln_mcp_server/export_tools.py"
+        "src/cln_mcp_server/export_tools.py",
+        "validation/p10_state_space/response.py"
       ],
-      "wolfram": [],
+      "wolfram": [
+        "validation/p10_state_space/response.wls"
+      ],
       "other": [],
-      "records": [],
-      "ci": "",
-      "reference": "Circuit impedance and metric residual checks in package tests",
-      "mutation": "",
-      "provenance": "Independent authorship unconfirmed.",
+      "records": [
+        "validation/p10_state_space/python.json",
+        "validation/p10_state_space/mathematica.json"
+      ],
+      "ci": "tests/test_p10_state_space.py",
+      "reference": "One-state transfer and exact metric projection",
+      "mutation": "Reversed conductance term fails the one-state transfer",
+      "provenance": "Independent small-input implementations from validation/p10_state_space/EQUATIONS.md.",
       "notes": "File and netlist serialization are plumbing."
     },
     {
