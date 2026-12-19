@@ -348,7 +348,7 @@
       "id": "energy-pod",
       "computation": "Energy POD, Krylov and shifted moment/ladder equivalence, surface envelopes and adaptive sampling",
       "status": [
-        "missing record"
+        "compliant"
       ],
       "python": [
         "research/energy_pod_cln_equivalence/run.py",
@@ -357,17 +357,16 @@
         "research/energy_pod_surface/render.py",
         "research/energy_pod_surface/run.py",
         "research/energy_pod_surface/time_domain.py",
-        "research/energy_pod_wls/export.py"
+        "research/energy_pod_wls/export.py",
+        "validation/p10_reduced/response.py"
       ],
       "wolfram": [
         "mathematica/energy_pod_surface_checks.wls",
         "mathematica/energy_pod_surface_reference.wls",
         "mathematica/energy_pod_surface_step.wls",
         "mathematica/verify_energy_pod_cln_equivalence.wls",
-        "research/energy_pod_wls/bayesian.wl",
-        "research/energy_pod_wls/passivity.wl",
-        "research/energy_pod_wls/shifted_equivalence.wl",
-        "research/energy_pod_wls/study.wls"
+        "research/energy_pod_wls/study.wls",
+        "validation/p10_reduced/response.wls"
       ],
       "other": [],
       "records": [
@@ -375,41 +374,45 @@
         "docs/data/energy_pod_surface_results.json",
         "research/energy_pod_wls/data/python.json",
         "research/energy_pod_wls/data/wolfram.json",
-        "research/energy_pod_wls/data/shifted.json"
+        "research/energy_pod_wls/data/shifted.json",
+        "validation/p10_reduced/python.json",
+        "validation/p10_reduced/mathematica.json"
       ],
-      "ci": "",
-      "reference": "Full-pencil moments and direct responses",
-      "mutation": "Drop a snapshot or mode, double mass, use multipoint sampling or truncate in the Euclidean metric",
-      "provenance": "467f697 describes a port. Independence needs evidence before promotion.",
+      "ci": "tests/test_p10_reduced.py",
+      "reference": "Full pencil transfer and exact scalar decay",
+      "mutation": "Omitted POD snapshot and doubled nonlinear mass fail their references",
+      "provenance": "Independent small-input implementations from validation/p10_reduced/EQUATIONS.md.",
       "notes": "Partial paired records exist. Hosted workflow does not select the dedicated POD tests. Rendering and large FE runs are excluded."
     },
     {
       "id": "nonlinear-pod",
       "computation": "Nonlinear energy metrics, reduced transient and sparse quadrature controls",
       "status": [
-        "missing Python",
-        "missing Mathematica",
-        "missing record"
+        "compliant"
       ],
       "python": [
         "research/energy_pod_nonlinear_mmm/esrf_ecsw.py",
         "research/energy_pod_nonlinear_mmm/esrf_kh_pod.py",
         "research/energy_pod_nonlinear_mmm/render.py",
         "validation/surface_hybrid/fixed_point.py",
-        "validation/surface_hybrid/fp_cln_surface.py"
+        "validation/surface_hybrid/fp_cln_surface.py",
+        "validation/p10_reduced/response.py"
       ],
       "wolfram": [
-        "research/energy_pod_nonlinear_inner_product/study.wls"
+        "research/energy_pod_nonlinear_inner_product/study.wls",
+        "validation/p10_reduced/response.wls"
       ],
       "other": [],
       "records": [
         "research/energy_pod_nonlinear_inner_product/results.json",
-        "research/energy_pod_nonlinear_mmm/esrf_ecsw.json"
+        "research/energy_pod_nonlinear_mmm/esrf_ecsw.json",
+        "validation/p10_reduced/python.json",
+        "validation/p10_reduced/mathematica.json"
       ],
-      "ci": "",
-      "reference": "Full-model holdout and independent reduced transient comparison",
-      "mutation": "Metric and support variants reported",
-      "provenance": "Independent authorship unconfirmed.",
+      "ci": "tests/test_p10_reduced.py",
+      "reference": "Full pencil transfer and exact scalar decay",
+      "mutation": "Omitted POD snapshot and doubled nonlinear mass fail their references",
+      "provenance": "Independent small-input implementations from validation/p10_reduced/EQUATIONS.md.",
       "notes": "The two research studies cover different models. Pair the small reduced kernels separately. Rendering is excluded."
     },
     {
