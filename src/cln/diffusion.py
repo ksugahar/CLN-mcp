@@ -32,15 +32,14 @@ the legacy impedance below is resistance-terminated unless explicitly changed.
 import math
 from numbers import Integral
 
-from ngsolve import (H1, BilinearForm, LinearForm, GridFunction, Integrate, grad, dx,
-                     TaskManager, CF, ET, IntegrationRule)
-
 
 class DiffusionCLN:
     def __init__(self, mesh, a, b, source, dirichlet=".*", order=3, length=1.0,
                  integration_order=None):
         """a, b: CoefficientFunction or float. source: CoefficientFunction f(r) (any scale;
         it is normalized to unit integral). dirichlet: boundary regex with u = 0."""
+        from ngsolve import H1, BilinearForm, grad, dx, TaskManager, CF, ET, IntegrationRule
+
         if not math.isfinite(length) or length <= 0:
             raise ValueError("length must be positive and finite")
         self.integration_order = 2*order + 6 if integration_order is None else integration_order
@@ -70,9 +69,13 @@ class DiffusionCLN:
         self.f = source*(1.0/total)
 
     def _integrate(self, coefficient):
+        from ngsolve import Integrate
+
         return Integrate(coefficient*self._dx, self.mesh)
 
     def _poisson(self, q):
+        from ngsolve import LinearForm, GridFunction, TaskManager
+
         v = self.fes.TestFunction()
         rhs = LinearForm(self.fes)
         rhs += q*v*self._dx
@@ -89,6 +92,8 @@ class DiffusionCLN:
         coordinates). T_even_modes reconstruct fields from node coordinates.
         Both retain the unit-depth normalization.
         """
+        from ngsolve import GridFunction, grad
+
         _stage_count(nstages)
         R, C, modes, even_modes = [], [], [], []
         q = self.f
@@ -135,6 +140,7 @@ class DiffusionCLN:
         retained subspace, not global material positivity.
         """
         import numpy as np
+        from ngsolve import GridFunction, grad
         from .energy import _certified_prefix
         out = self.run(nstages, keep_modes=True)
         E, H = out["T_even_modes"], out["T_modes"]
