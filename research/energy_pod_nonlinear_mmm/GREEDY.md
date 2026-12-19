@@ -6,9 +6,11 @@ For a feasible state $v$, let $R(v)=Dv+f_{mat}(v)-b$. The full constrained minim
 
 The public reduced solver uses a smooth continuation of the inverse law. If its lifted state (u_r) exceeds a vertex cap, uniformly contract it to a feasible (v). The bound for the unchanged reduced result is then ‖u_r-v‖_E + ‖R(v)‖_{E^{-1}}/α. For an affine tetrahedral field, checking the four vertices suffices by convexity of the Euclidean norm. Evaluate the full material residual without quadrature subsampling.
 
-For an approximate Riesz solution (z), set (d=R(v)-Ez). Since (E ≽ ν G), an upper estimate of the dual norm is √(zᵀEz) + √(dᵀG⁻¹d/ν). This estimate is conditional on the discrete demagnetization form being positive semidefinite, the mass action and solve representing the same space, and the feasibility and material bounds holding for the assembled model. Floating-point evaluation and demagnetization compression are not interval-certified.
+For an approximate Riesz solution (z), set (d=R(v)-Ez). Since (E ≽ ν G), an upper estimate of the dual norm is √(zᵀEz) + √(dᵀG⁻¹d/ν). This estimate is conditional on the discrete demagnetization form being positive semidefinite, the mass action and solve representing the same space, and the feasibility and material bounds holding for the assembled model. The numerical check uses floating-point arithmetic and a compressed demagnetization matrix.
 
 In a greedy candidate sweep, the mass norm also gives an inexpensive upper estimate before a Riesz solve. A candidate can be discarded if that estimate, including its feasibility correction, lies below the best established lower estimate of another candidate's Riesz indicator. The lower estimate uses the reverse triangle inequality with the same Riesz defect. The sweep resolves the remaining candidates with full Riesz solves.
+
+At higher ranks a positive element-weighted rule can supply starting coordinates for the reduced Newton solve. The unsampled reduced assembly determines the converged coordinates. The full, unsampled material load then enters the residual estimate.
 
 ## Example 6 bound check
 

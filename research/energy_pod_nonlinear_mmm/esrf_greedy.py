@@ -1,6 +1,7 @@
 """Validate the unsampled residual bound on the Example 6 HDiv model."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 from time import perf_counter
@@ -9,6 +10,7 @@ import ngsolve as ng
 import numpy as np
 import radia
 from scipy.linalg import solve_triangular
+from scipy.optimize import nnls
 from scipy.spatial.distance import cdist
 from scipy.sparse.linalg import LinearOperator, cg
 from scipy.stats import qmc
@@ -49,18 +51,23 @@ def mass_solver(space):
     mass = ng.BilinearForm(space, symmetric=True)
     mass += trial * test * ng.dx
     mass.Assemble()
-    inverse = mass.mat.Inverse(space.FreeDofs(), inverse="sparsecholesky")
+    return sparse_cholesky_solver(space, mass)
+
+
+def sparse_cholesky_solver(space, form):
+    matrix = form.mat
+    inverse = matrix.Inverse(space.FreeDofs(), inverse="sparsecholesky")
 
     def solve(load):
-        rhs = mass.mat.CreateColVector()
-        result = mass.mat.CreateRowVector()
+        rhs = matrix.CreateColVector()
+        result = matrix.CreateRowVector()
         rhs.FV().NumPy()[:] = load
         result.data = inverse * rhs
-        mass.mat.Mult(result, rhs)
+        matrix.Mult(result, rhs)
         defect = rhs.FV().NumPy() - load
         error = np.linalg.norm(defect)
         if not np.isfinite(error) or error > 1e-6 * np.linalg.norm(load):
-            raise RuntimeError("Mass solve failed the true residual check")
+            raise RuntimeError("Sparse Cholesky solve failed the true residual check")
         return result.FV().NumPy().copy()
 
     return solve
@@ -121,12 +128,30 @@ def tangent_snapshots(operator, bound, state, rhs, derivatives):
                     ((differential - secant) * radial)[:, None] * direction)
         return operator.ApplyDemagnetization(vector) + operator.AssembleRuleLoad(material)
 
-    jacobian = LinearOperator(bound.metric.shape, matvec=apply, dtype=float)
+    space = operator.Space
+    quadrature = operator._quadrature
+    quadrature.update(state)
+    trial, test = space.TnT()
+    material_form = ng.BilinearForm(space, symmetric=True)
+    material_form += quadrature.bilinear_integrator((quadrature.tangent * trial) * test)
+    material_form.Assemble()
+    matrix = material_form.mat
+    source = matrix.CreateRowVector()
+    target = matrix.CreateColVector()
+
+    def assembled_apply(vector):
+        source.FV().NumPy()[:] = vector
+        matrix.Mult(source, target)
+        return operator.ApplyDemagnetization(vector) + target.FV().NumPy()
+
+    jacobian = LinearOperator(bound.metric.shape, matvec=assembled_apply, dtype=float)
+    preconditioner = LinearOperator(bound.metric.shape,
+                                    matvec=sparse_cholesky_solver(space, material_form), dtype=float)
     result = []
     for derivative in derivatives:
-        tangent, status = cg(jacobian, derivative, M=bound.preconditioner,
+        tangent, status = cg(jacobian, derivative, M=preconditioner,
                              rtol=1e-8, maxiter=10000)
-        error = np.linalg.norm(jacobian @ tangent - derivative)
+        error = np.linalg.norm(apply(tangent) - derivative)
         if status or not np.isfinite(error) or error > 1e-6 * np.linalg.norm(derivative):
             raise RuntimeError("Sensitivity solve failed the true residual check")
         result.append(tangent)
@@ -141,6 +166,7 @@ def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path
     lower = np.full(len(candidates), -np.inf)
     upper = lower.copy()
     coordinates = np.full((len(candidates), basis.shape[1]), np.nan)
+    basis_sha256 = hashlib.sha256(np.ascontiguousarray(basis)).hexdigest()
     warm_start = True
     normalized = np.column_stack((np.log(candidates[:, 0] / 0.5) / np.log(64),
                                   (candidates[:, 1] - 0.8) / 0.4))
@@ -149,7 +175,7 @@ def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path
         with np.load(sweep_path) as saved:
             screen, lower, upper = (saved[key] for key in ("screen", "lower", "upper"))
             elapsed = float(saved["seconds"])
-            if "coordinates" in saved:
+            if "basis_sha256" in saved and str(saved["basis_sha256"]) == basis_sha256:
                 coordinates = saved["coordinates"]
                 warm_start = bool(saved["warm_start"])
             else:
@@ -158,7 +184,7 @@ def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path
     def save():
         with sweep_path.with_suffix(".tmp").open("wb") as handle:
             np.savez(handle, screen=screen, lower=lower, upper=upper, coordinates=coordinates,
-                     warm_start=warm_start,
+                     warm_start=warm_start, basis_sha256=basis_sha256,
                      seconds=elapsed + perf_counter() - start)
         sweep_path.with_suffix(".tmp").replace(sweep_path)
 
@@ -190,6 +216,44 @@ def greedy_candidate(candidates, selected, solve, basis, load, bound, sweep_path
         upper[i] = min(upper[i], screen[i])
         save()
     return int(np.argmax(upper)), elapsed + perf_counter() - start, int(np.isfinite(upper).sum())
+
+
+def calibrate_predictor(assembly, solve, candidates, element_count, rank):
+    """Fit a positive element rule for warm starts of the unsampled solver."""
+    normalized = np.column_stack((np.log(candidates[:, 0] / 0.5) / np.log(64),
+                                  (candidates[:, 1] - 0.8) / 0.4))
+    anchors = np.array([(drive, ratio) for drive in (0.0, 0.5, 1.0)
+                        for ratio in (0.0, 1.0)])
+    indices = np.unique(np.argmin(cdist(anchors, normalized), axis=1))
+    elements = np.arange(element_count)
+    blocks = []
+    for index in indices:
+        _, rows = assembly.EvaluateMaterialByElement(solve(candidates[index]), elements)
+        block = rows.T
+        scale = np.linalg.norm(block.sum(axis=1))
+        if not np.isfinite(scale) or scale == 0:
+            raise RuntimeError("Invalid ECSW calibration load")
+        blocks.append(block / scale)
+    matrix = np.vstack(blocks)
+    target = matrix.sum(axis=1)
+    active = []
+    residual = target.copy()
+    for _ in range(min(160, 4 * rank, element_count)):
+        scores = matrix.T @ residual
+        scores[active] = -np.inf
+        choice = int(np.argmax(scores))
+        if scores[choice] <= 0:
+            break
+        active.append(choice)
+        try:
+            weights, _ = nnls(matrix[:, active], target)
+        except RuntimeError:
+            break
+        residual = target - matrix[:, active] @ weights
+        if np.linalg.norm(residual) <= 0.01 * np.linalg.norm(target):
+            retained = weights > 0
+            return dict(elements=np.asarray(active)[retained], weights=weights[retained])
+    return dict(elements=np.empty(0, dtype=int), weights=np.empty(0))
 
 
 def compare(args, operator, bound, load, linear, holdout, reference, sources, identity,
@@ -242,12 +306,21 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
 
         def coordinates(assembly, p, initial=None):
             rhs = load(p)
-            return assembly.Solve(assembly.ProjectLoad(rhs), Initial=initial, Tolerance=1e-6)
+            projected = assembly.ProjectLoad(rhs)
+            try:
+                return assembly.Solve(projected, Initial=initial, Tolerance=1e-6)
+            except RuntimeError as error:
+                if initial is None:
+                    raise
+                print(f"Retrying reduced solve from zero after warm-start failure: {error}", flush=True)
+                return assembly.Solve(projected, Tolerance=1e-6)
 
         for step in range(len(rows), args.budget):
             check_stage_time()
             sweep_start = perf_counter()
             riesz_solves = 0
+            predictor_elements = 0
+            predictor_seconds = 0.0
             resumed_seconds = 0.0
             if method == "A":
                 choice = int(baseline[step])
@@ -264,16 +337,44 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
                     scores[selected] = -np.inf
                     choice = int(np.argmax(scores))
             else:
-                basis = energy_basis(linear, np.column_stack(snapshots) if snapshots else
-                                     np.empty((len(linear), 0)), operator.ApplyEnergyMetric)
-                assembly = operator.PrepareReducedAssembly(basis)
                 sweep_method = "C" if step == 0 else method
+                matrix = np.column_stack(snapshots) if snapshots else np.empty((len(linear), 0))
+                basis_data = checkpoint(
+                    args.scratch / f"m3-{sweep_method}-basis-{step}.npz",
+                    lambda: dict(basis=energy_basis(linear, matrix, operator.ApplyEnergyMetric)),
+                )
+                basis = basis_data["basis"]
+                assembly = operator.PrepareReducedAssembly(basis)
                 sweep_path = args.scratch / f"m3-{sweep_method}-sweep-{step}.npz"
+                predictor = None
+                if basis.shape[1] >= 7:
+                    rule_path = args.scratch / f"m3-{method}-predictor-{step}.npz"
+                    predictor_cached = rule_path.exists()
+                    rule = checkpoint(rule_path, lambda: calibrate_predictor(
+                        assembly, lambda p: coordinates(assembly, p), candidates,
+                        operator.Space.mesh.ne, basis.shape[1]))
+                    predictor_elements = len(rule["elements"])
+                    predictor_seconds = float(rule["seconds"])
+                    if predictor_cached:
+                        resumed_seconds += predictor_seconds
+                    if predictor_elements:
+                        predictor = operator.PrepareReducedAssembly(
+                            basis, Elements=rule["elements"], Weights=rule["weights"])
+
+                def solve_candidate(p, initial):
+                    if predictor is not None:
+                        projected = predictor.ProjectLoad(load(p))
+                        try:
+                            initial = predictor.Solve(projected, Initial=initial, Tolerance=1e-5)
+                        except RuntimeError as error:
+                            print(f"Using unsampled initialization after ECSW predictor: {error}", flush=True)
+                    return coordinates(assembly, p, initial)
+
                 screening_started = perf_counter()
                 choice, seconds, riesz_solves = greedy_candidate(
-                    candidates, selected, lambda p, initial: coordinates(assembly, p, initial), basis,
-                    load, bound, sweep_path, check_stage_time)
-                resumed_seconds = max(0.0, seconds - (perf_counter() - screening_started))
+                    candidates, selected, solve_candidate, basis, load, bound,
+                    sweep_path, check_stage_time)
+                resumed_seconds += max(0.0, seconds - (perf_counter() - screening_started))
             sweep_seconds = perf_counter() - sweep_start + resumed_seconds
             new_snapshots, tangent_seconds = snapshots_at(choice)
             snapshots.extend(new_snapshots)
@@ -285,14 +386,19 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
             projected_field = basis.shape[1] < len(holdout)
             field_basis = (np.stack([operator.Field(state, points) for state in basis.T])
                            if projected_field else None)
-            for index, (p, full, reaction, scale) in enumerate(zip(holdout, full_states, full_fields, scales)):
-                coefficients = coordinates(assembly, p)
+            previous = None
+            holdout_order = np.argsort(holdout[:, 0], kind="stable")
+            for index in holdout_order:
+                p, full, reaction, scale = (values[index] for values in
+                                             (holdout, full_states, full_fields, scales))
+                coefficients = coordinates(assembly, p, previous)
+                previous = coefficients
                 state = basis @ coefficients
                 if projected_field:
                     field = np.einsum("r,rpc->pc", coefficients, field_basis)
                 else:
                     field = operator.Field(state, points)
-                if projected_field and index == 0:
+                if projected_field and index == holdout_order[-1]:
                     direct_field = operator.Field(state, points)
                     if not np.allclose(field, direct_field, rtol=1e-9, atol=1e-9):
                         raise RuntimeError("Projected reaction field disagrees with direct evaluation")
@@ -309,7 +415,9 @@ def compare(args, operator, bound, load, linear, holdout, reference, sources, id
                              full_solves=step + 1, rank=basis.shape[1], full_seconds=full_seconds,
                              sweep_seconds=sweep_seconds, tangent_seconds=tangent_seconds,
                              riesz_solves=riesz_solves,
+                             predictor_elements=predictor_elements, predictor_seconds=predictor_seconds,
                              field_evaluation="projected" if projected_field else "direct",
+                             holdout_initialization="ascending-drive continuation",
                              holdout_seconds=perf_counter() - holdout_start,
                              total_field=float(maximum[0]), reaction_field=float(maximum[1]),
                              m_energy=float(maximum[2])))
