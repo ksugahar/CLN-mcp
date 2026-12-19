@@ -20,11 +20,11 @@ def ball(value):
 
 
 def odd_zeta(s):
-    """Odd reciprocal-power sum in Square Foster moments."""
+    """Evaluate the odd reciprocal-power sum (Square Foster moments)."""
     return ball(1 - Fraction(1, 2**s)) * arb(s).zeta()
 
 
-def square_moments(cutoff, count):
+def square_moments(cutoff, count, *, tail_factor=1):
     """Expand the square resolvent in t and sum the finite correction."""
     pi = arb.pi()
     ctx.cap = count - 1
@@ -42,12 +42,12 @@ def square_moments(cutoff, count):
         resolvent = (pi**2 / 8 * odd_zeta(2*k + 2)
                      - pi / 4 * inverse[k - 1] * odd_zeta(2*k + 3)
                      + pi / 2 * correction[k - 1])
-        moments.append(64 * 2**k / pi**4 * resolvent + arb(0, ball(tail)))
+        moments.append(64 * 2**k / pi**4 * resolvent + arb(0, ball(tail_factor * tail)))
     return moments, tails, 2 * pi**2
 
 
 def square_tail(k, cutoff):
-    """Cauchy radius for the omitted odd m in Square Foster moments."""
+    """Bound the omitted odd-index terms (Square Foster moments)."""
     return Fraction(16 * 4**k, 2**cutoff * (cutoff + 2)**(2*k + 3))
 
 
@@ -83,13 +83,13 @@ def ladder(moments, scale=1):
 
 
 def slab_moments(count):
-    """Sum the complete odd-mode slab measure in Checks and recorded widths."""
+    """Sum the complete odd-mode slab measure (Checks and recorded widths)."""
     node_scale = 4 / arb.pi()**2
     return [2 * node_scale**k * odd_zeta(2*k) for k in range(1, count + 1)]
 
 
 def cylinder_moments(count):
-    """Divide the exact Bessel series in Checks and recorded widths."""
+    """Divide the exact Bessel series (Checks and recorded widths)."""
     denominator = [Fraction(1)]
     for k in range(1, count):
         denominator.append(denominator[-1] / (4*k*k))
@@ -114,7 +114,7 @@ def analytic(moments, closed_form):
 
 
 def check_slab_tail():
-    """Exercise the eight-mode slab mutation in Checks and recorded widths."""
+    """Check the eight-mode slab residual (Checks and recorded widths)."""
     scale = 4 / arb.pi()**2
     finite = [sum(2 * (scale / m**2)**k for m in range(1, 16, 2)) for k in (1, 2)]
     full = slab_moments(2)
@@ -124,6 +124,28 @@ def check_slab_tail():
     if removed_lo <= 1 <= removed_hi or not restored_lo <= 1 <= restored_hi:
         raise ValueError("slab tail mutation failed")
     print("PASS slab R0 fails with tail removed and passes with tail restored")
+
+
+def check_square_tail():
+    """Check the square cutoff radius against certified cutoff-401 balls."""
+    reference, _, _ = square_moments(401, 12)
+    restored, _, scale = square_moments(9, len(reference))
+    removed, _, _ = square_moments(9, len(reference), tail_factor=0)
+    for k, (outer, inner) in enumerate(zip(restored, reference, strict=True)):
+        if not outer.contains(inner):
+            raise ValueError(f"square tail fails to contain reference M_{k}")
+    missed = [k for k, (outer, inner) in enumerate(zip(removed, reference, strict=True))
+              if not outer.overlaps(inner)]
+    if not missed:
+        raise ValueError("square moment check did not detect tail removal")
+    print(f"PASS square tail covers all moments; removal misses M_{missed[0]}")
+
+    reference_l = ladder(reference[:2], scale)[0][1]
+    restored_l = ladder(restored[:2], scale)[0][1]
+    removed_l = ladder(removed[:2], scale)[0][1]
+    if not restored_l.contains(reference_l) or removed_l.overlaps(reference_l):
+        raise ValueError("square tail mutation failed at L_1")
+    print("PASS square L_1 fails with tail removed and passes with tail restored")
 
 
 def compare_memo(rows):
@@ -227,6 +249,7 @@ def main():
     ctx.threads = 1
     ctx.dps = 150
     check_slab_tail()
+    check_square_tail()
     runs = [run(args.cutoff, digits) for digits in args.digits]
     record = {"schema_version": 2, "stage_limit": STAGES, "arithmetic": "Arb", "runs": runs}
     args.output.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
