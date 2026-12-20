@@ -1,7 +1,10 @@
 """MCP server for the Cauer Ladder Network (CLN): theory, algorithms, pitfalls, benchmarks."""
+import functools
 import json
+import subprocess
 from typing import Annotated
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 from . import core_knowledge as K
@@ -9,7 +12,7 @@ from .diffusion_tools import MAX_SYMBOLIC_STAGES
 
 mcp = MCPServer("cln", instructions=(
     "Knowledge server for the Cauer Ladder Network (CLN) with expansion point. "
-    "Start with cln_overview. The numerical implementation is the `cln` Python "
+    "Start with cln_overview (also the cln://guide resource). The numerical implementation is the `cln` Python "
     "module (NGSolve / radia-ngsolve). cln_diffusion_physical_model derives bounded "
     "matrix-based energy models; symbolic derivation uses Mathematica. "
     "Use cln_diffusion_energy_formulation for assumptions, coordinates and energy units."))
@@ -19,14 +22,72 @@ mcp = MCPServer("cln", instructions=(
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
                             idempotent_hint=True, open_world_hint=False)
 
+# Stable error ids. A failure reaches the client as isError with text
+# "<id>: <reason>"; any other exception stays a generic server-side crash.
+ERROR_IDS = (
+    ("cln.dependency_missing", (ModuleNotFoundError, ImportError),
+     "an optional extra (NumPy, NGSolve) or Mathematica is not installed"),
+    ("cln.backend_failed", (FileNotFoundError, subprocess.TimeoutExpired, subprocess.CalledProcessError),
+     "an external program (Mathematica) was missing, failed or timed out"),
+    ("cln.invalid_argument", (ValueError, TypeError, KeyError),
+     "an argument is out of range, unknown or inconsistent; fix it and retry"),
+    ("cln.computation_failed", (RuntimeError, ArithmeticError),
+     "the numerical derivation did not succeed for these inputs"),
+)
 
-@mcp.tool(annotations=READ_ONLY)
+
+def _tool(fn):
+    """Register fn as a read-only tool whose expected failures carry a stable error id."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except ToolError:
+            raise
+        except Exception as exc:
+            for code, types, _ in ERROR_IDS:
+                if isinstance(exc, types):
+                    raise _tool_error(exc, f"{code}: {exc}") from exc
+            raise
+    return mcp.tool(annotations=READ_ONLY)(wrapper)
+
+
+@functools.cache
+def _tool_error_class(kind):
+    return type(f"Tool{kind.__name__}", (ToolError, kind), {"__str__": Exception.__str__})
+
+
+def _tool_error(exc, message):
+    """A ToolError that is still an instance of the original type, so direct callers keep except ValueError."""
+    cls = _tool_error_class(type(exc))
+    err = cls.__new__(cls)
+    Exception.__init__(err, message)
+    return err
+
+
+def guide() -> str:
+    """One usage guide, served both as the cln_overview tool and the cln://guide resource."""
+    lines = [K.OVERVIEW.rstrip(), "", "Tools (all read-only; none writes files):"]
+    for tool in mcp._tool_manager.list_tools():
+        lines.append(f"  {tool.name}: {(tool.description or '').strip().splitlines()[0]}")
+    lines += ["", "Errors come back as isError with text '<id>: <reason>':"]
+    lines += [f"  {code}: {meaning}" for code, _, meaning in ERROR_IDS]
+    return "\n".join(lines) + "\n"
+
+
+@mcp.resource("cln://guide", name="cln_guide", mime_type="text/plain",
+              description="CLN-mcp usage guide; the same text as the cln_overview tool.")
+def guide_resource() -> str:
+    return guide()
+
+
+@_tool
 def cln_overview() -> str:
-    """What CLN is, the ladder form with expansion point s0, and where things live."""
-    return K.OVERVIEW
+    """Usage guide: what CLN is, the ladder with expansion point s0, every tool and the error ids."""
+    return guide()
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_algorithm(formulation: str = "T-Omega") -> str:
     """Stage-by-stage algorithm. formulation: 'T-Omega' (only one available now)."""
     if formulation.replace("_", "-").lower() not in ("t-omega", "t-ω"):
@@ -34,25 +95,25 @@ def cln_algorithm(formulation: str = "T-Omega") -> str:
     return K.ALGORITHM_T_OMEGA
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_boundary_conditions() -> str:
     """Voltage drive (Neumann) vs current drive (Dirichlet) and the matching Omega gauge."""
     return K.BOUNDARY_CONDITIONS
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_pitfalls() -> str:
     """Known implementation mistakes and their symptoms."""
     return K.PITFALLS
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_wire_benchmark() -> str:
     """Round-wire benchmark: exact elements, exact impedance, stored reference results."""
     return json.dumps(K.WIRE_BENCHMARK, ensure_ascii=False, indent=1)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_references_and_docs() -> str:
     """Literature and the tutorial notebooks shipped in docs/."""
     return json.dumps({"references": K.REFERENCES, "docs": K.DOCS}, ensure_ascii=False, indent=1)
@@ -72,7 +133,7 @@ _MODULES = {
 }
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_knowledge(area: str = "index", topic: str = "") -> str:
     """Extended CLN knowledge base (theory, lab lessons, citations).
 
@@ -93,7 +154,7 @@ def cln_knowledge(area: str = "index", topic: str = "") -> str:
     return f(topic) if topic else f()
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_notebook(name: str = "") -> str:
     """Tanimoto's CLN scripts. Empty name lists them.
 
@@ -104,7 +165,7 @@ def cln_notebook(name: str = "") -> str:
     return get_notebook(name) if name else str(list_notebooks())
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_diffusion_formulation(physics: str = "heat") -> str:
     """Physical CLN for -div(a grad u) + b du/dt = f: algorithm, circuit topology, units.
 
@@ -114,7 +175,7 @@ def cln_diffusion_formulation(physics: str = "heat") -> str:
     return formulation(physics)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_diffusion_derive(geometry: str = "cylinder",
                          nstages: Annotated[int, Field(strict=True, ge=1, le=MAX_SYMBOLIC_STAGES)] = 5) -> str:
     """Symbolic RC-CLN elements for slab/cylinder/disk/sphere; integer nstages 1..8, via Mathematica."""
@@ -122,14 +183,14 @@ def cln_diffusion_derive(geometry: str = "cylinder",
     return derive(geometry, nstages)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_diffusion_energy_formulation(physics: str = "heat") -> str:
     """Physical CLN derivation, energy identities, circuit/field coordinates and PRIMA distinction."""
     from .energy_tools import energy_formulation
     return energy_formulation(physics)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_diffusion_physical_model(stiffness: list[list[float]], capacity: list[list[float]],
                                load: list[float], nstages: int = 6, physics: str = "heat",
                                storage_integral: list[float] | None = None,
@@ -151,7 +212,7 @@ def cln_diffusion_physical_model(stiffness: list[list[float]], capacity: list[li
                           storage_integral, nodes, drive, initial_field)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_export_lti(resistance: list[float], storage: list[float], kind: str = "rc",
                    termination: str = "auto", s0: float = 0.0, length: float = 1.0,
                    quantity: str = "impedance", name: str = "cln_model") -> str:
@@ -169,7 +230,7 @@ def cln_export_lti(resistance: list[float], storage: list[float], kind: str = "r
     return export_model(resistance, storage, kind, termination, s0, length, quantity, name)
 
 
-@mcp.tool(annotations=READ_ONLY)
+@_tool
 def cln_tiles(resistance: list[float] = (), inductance: list[float] = (), s: float = 0.0, s0: float = 0.0,
               ladder: str = "type2", euclid: list[int] = (), title: str = "") -> str:
     """Tile picture (SVG text) of a ladder or of Euclid's algorithm (EMT2017-65).
