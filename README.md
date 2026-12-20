@@ -2,6 +2,10 @@
 
 **A Cauer Ladder Network (CLN) represents electromagnetic fields with a small resistor–inductor circuit.** Its stages correspond to field modes; losses and magnetic-energy integrals determine circuit elements.
 
+## Scope
+
+CLN-mcp is a formula-based repository: it states CLN theory and demonstrates it with symbolic derivations in Mathematica (`mathematica/`) and small Python/NGSolve calculations (`docs/*.ipynb`, `src/cln`). Large engineering simulations are not its purpose. The one exception is the energy-based POD study of the nonlinear H(div) magnetic moment method (`research/energy_pod_nonlinear_mmm/`), which runs full nonlinear magnet solves.
+
 Start with [What is CLN?](docs/00_what_is_cln.ipynb), then follow the [notebook reading guide](docs/README.md). The primary public material is the executed `docs/*.ipynb` notebooks.
 
 ## Derivations and learning notebooks
