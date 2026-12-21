@@ -114,3 +114,33 @@ Each entry gives the smallest measured rank and the solve count at that rank.
 | D | Reaction field | – | – | – |
 | D | Total field | 3 (1) | 3 (1) | 7 (3) |
 | D | Magnetization energy | 3 (1) | 3 (1) | 3 (1) |
+
+## FFAG DFD main bending magnet
+
+This full-cell calculation used 1,970 first-order tetrahedra and nominal excitation from the lab's design record. F and D use separate unit-current sources with one closed midline filament per coil body and opposite winding sense. The drive multiplier spans 0.01 to 16 on a logarithmic scale. The D/F ratio multiplier spans 0.5 to 1.5 about nominal. The nominal reaction/applied field norm ratio at the three midplane gap probes was 10.151, with opposite vertical field signs in F and D. The nominal check used a different native build from the comparison.
+
+The SS400 B–H data used for the poles and yokes were converted to SI.
+
+| H (A/m) | B (T) |
+|---:|---:|
+| 0 | 0 |
+| 159.99846 | 0.36 |
+| 399.99616 | 0.94 |
+| 2000.0206 | 1.54 |
+| 9999.7051 | 1.83 |
+| 20000.206 | 1.98 |
+
+All 90 residual bounds covered the measured errors at ranks 2, 4 and 8 across 30 holdouts. Effectivity ranged from 1.30 to 145.16. The comparison used the same 30 holdouts for all methods and charged each reused full state at its recorded solve time.
+
+Method D uses the original interior tangent away from the cap. For cap-affected states it differentiates the production solver's weighted vertex log-barrier energy at its final, load-dependent barrier value. The drive tangent at the first selected state differed from a two-solve central difference by 3.624e-05 relative in the magnetization energy norm. The two check solves are outside the training budget.
+
+| Method | Rank | Total field max / median | Reaction field max / median | Magnetization energy norm max / median | Full solves (s) | Tangents (s) | Sweeps (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A | 13 | 2.098% / 0.264% | 2.336% / 0.318% | 4.756% / 2.055% | 4304.75 | 0.00 | 0.00 |
+| B | 13 | 5.934% / 0.252% | 7.159% / 0.275% | 12.831% / 1.305% | 3582.42 | 0.00 | 2.27 |
+| C | 13 | 30.762% / 5.639% | 33.358% / 6.141% | 50.248% / 33.927% | 3050.06 | 0.00 | 9778.22 |
+| D | 37 | 29.531% / 6.001% | 32.023% / 6.539% | 49.970% / 32.996% | 3050.06 | 150.38 | 28679.30 |
+
+Timings reflect the settings in use when each result was measured. A and B used six configured NGSolve threads outside TaskManager. C began in the same mode and continued with 12 threads in TaskManager. D used 16 threads in TaskManager for new work and reused some full states and the first sweep at their recorded costs. The timing columns therefore describe run cost under mixed settings.
+
+A had the lowest maximum error on all three metrics, and B had the lowest median error on all three. C and D independently selected the same twelve candidates in the same order. Adding the cap-aware tangents reduced the three maxima relative to C, but D still had substantially larger errors than A and B.
