@@ -18,10 +18,13 @@ Number stages by \(k=0,\ldots,m-1\), and write \(a_k,j_k,R_k,L_k\) for
 \]
 
 The \(a_k\) are mutually \(B\)-orthogonal and the \(j_k\) are mutually
-\(N\)-orthogonal. To see the induction, use \(Ba_i=\sum_{h\le i} R_h Nj_h\).
-For \(i<k\), \(a_i^T B d_k=0\). Also \(a_k^T N j_i\) can be found
-from \(Nj_i=Bd_i/R_i\), so it is zero for \(i<k\) and equals \(L_k/R_k\)
-for \(i=k\). The update for \(j_{k+1}\) then gives the next orthogonality.
+\(N\)-orthogonal. For the induction, write \(a_i=L_i(j_i-j_{i+1})\)
+and use \(Ba_k=Ba_{k-1}+R_kNj_k\). When \(i<k-1\) both terms
+in \(a_i^TBa_k\) vanish by the previous orthogonality. For \(i=k-1\),
+the two terms are \(L_{k-1}\) and \(-L_{k-1}\). Then
+\(Nj_i=Bd_i/R_i\) gives \(a_k^TNj_i=0\) for \(i<k\) and
+\(a_k^TNj_k=L_k/R_k\). The next current update preserves
+\(N\)-orthogonality.
 Equivalently the \(a_k\) are unnormalized Lanczos vectors for \(T=B^{-1}N\):
 \[
  T a_k=L_k\{(a_k-a_{k-1})/R_k-(a_{k+1}-a_k)/R_{k+1}\}.
