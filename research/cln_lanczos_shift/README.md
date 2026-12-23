@@ -99,8 +99,10 @@ also for \(Z_{\rm phys}\) when its admittance is nonzero there.
 ## Zero pivots and waves
 
 For a real positive shift and real drive, \(B\) and \(N\) are positive
-definite. If \(j_k\ne0\), then \(R_k>0\) and
-\(a_k^TBd_k=d_k^TBd_k>0\), so \(L_k>0\). A vanished \(j_{k+1}\)
+definite. If \(j_k\ne0\), then \(R_k>0\). The identity
+\(Ba_k=\sum_{h\le k}R_hNj_h\) shows \(a_k\ne0\) because the
+nonzero \(j_h\) are mutually \(N\)-orthogonal. Hence \(L_k>0\).
+A vanished \(j_{k+1}\)
 makes the current span \(T\)-invariant by the recurrence and means
 the Krylov space is exhausted. In the complex case the bilinear
 norm can vanish for a nonzero vector. For \(K=\operatorname{diag}(1,2,3)\),
