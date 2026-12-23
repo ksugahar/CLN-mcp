@@ -90,6 +90,10 @@ temporary until the proposed Radia API is published.
 
 [Whole-method CLN memory on 100](27_whole_memory100.ipynb) completes the fresh-process CPU/mexcuda memory comparison and reuses saved mdx timings. [Contract](WHOLE_MEMORY100.md).
 
+[Verified square-prism Cauer ladder](28_square_cauer_verified.ipynb) includes the 100-stage enclosures, analytic controls and tail mutations.
+
+[P10 paired implementations](29_p10_paired_implementations.ipynb) summarizes agreement, references and mutations for every compliant inventory item.
+
 [Round-wire Python tutorial](01_round_wire.ipynb) and [diffusion tutorial](02_diffusion_rc.ipynb)
 introduce the packaged entries. [Input-port geometry and polynomial families](slab_and_cylinder_ports.md)
 explains slab sheet impedance, wire normalization and Legendre/Zernike modes.

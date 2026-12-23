@@ -177,6 +177,10 @@ The [coil-driven washer C2 candidate](docs/16_coil_washer_type1.ipynb) provides 
 
 [Whole-method memory on 100](docs/27_whole_memory100.ipynb) includes owned MATLAB subprocesses; time comparisons reuse the saved mdx results. [Measurement contract](docs/WHOLE_MEMORY100.md).
 
+[Verified square-prism Cauer ladder](docs/28_square_cauer_verified.ipynb) includes the 100-stage enclosures, analytic controls and tail mutations.
+
+[P10 paired implementations](docs/29_p10_paired_implementations.ipynb) summarizes agreement, references and mutations for every compliant inventory item.
+
 Symbolic reference generation uses Mathematica only. Run
 `wolframscript -file validation/symbolic_cln.wls symbolic_raw.json`, then
 `python validation/prepare_symbolic_record.py --raw symbolic_raw.json --output docs/data/symbolic_cln.json`.
