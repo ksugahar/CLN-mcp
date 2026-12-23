@@ -569,6 +569,26 @@ https://github.com/ksugahar/CLN-mcp/blob/main/docs/type1_same_circuit.ipynb
 """
 
 
+
+CLN_LANCZOS_SHIFT = """
+## Expansion points as shifts of Lanczos
+
+For a symmetric pencil, take B = K + s0 N and q = s - s0. The shifted
+CLN recurrence is Lanczos for B^-1 N with ordinary transposes. A single
+complex shift generally gives complex circuit elements and a response
+without conjugate symmetry. Real and imaginary Krylov vectors can be
+used together to project the original real pencil and match moments
+at both conjugate points.
+
+The branch qL = sL - s0 L includes a shift term. Element positivity
+in q alone gives no passivity guarantee in s. A zero bilinear norm
+can cause breakdown for complex shifts. The wave extension substitutes
+s^2, or s(sigma + s eps) with spatially proportional material weights.
+
+The exact small pencils, Bessel wire example and executed plots are in
+research/cln_lanczos_shift and docs/30_lanczos_shift.ipynb.
+"""
+
 def get_cln_documentation(topic: str = "all") -> str:
     """Dispatch by topic.
 
@@ -578,6 +598,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "overview"         - CLN big picture, Sugahara Lab's role
       "recursion"        - Basic A-formulation recursion + Cauer circuit
       "multiple"         - Multiple expansion points (Kuriyama 2019)
+      "lanczos_shift"    - Real and complex shifts of the Lanczos recursion
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
       "applications"     - Industrial inductors, WPT, hybrid twin
       "pgd_positioning"  - CLN as a PGD instance (Köster 2021), and
@@ -595,6 +616,8 @@ def get_cln_documentation(topic: str = "all") -> str:
         return CLN_BASIC_RECURSION
     if topic in ("multiple", "multi_expansion", "expansion_points"):
         return CLN_MULTIPLE_EXPANSION
+    if topic == "lanczos_shift":
+        return CLN_LANCZOS_SHIFT
     if topic in ("nonlinear", "hysteresis", "saturation"):
         return CLN_NONLINEAR
     if topic in ("applications", "examples", "inductor", "wpt"):
@@ -607,11 +630,12 @@ def get_cln_documentation(topic: str = "all") -> str:
     if topic == "all":
         return "\n\n".join([
             CLN_OVERVIEW, CLN_BASIC_RECURSION, CLN_MULTIPLE_EXPANSION,
+            CLN_LANCZOS_SHIFT,
             CLN_NONLINEAR, CLN_APPLICATIONS, CLN_PGD_POSITIONING,
             CLN_SURFACE_ENRICHMENT, CLN_SAME_CIRCUIT,
         ])
     raise ValueError(
         f"Unknown topic '{topic}'. Available: "
-        "all, overview, recursion, multiple, nonlinear, applications, "
+        "all, overview, recursion, multiple, lanczos_shift, nonlinear, applications, "
         "pgd_positioning, surface_enrichment, same_circuit."
     )

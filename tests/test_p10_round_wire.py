@@ -4,9 +4,14 @@ import json
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from cln.analytic import wire_cln_s0_zero, wire_internal_impedance
+from research.cln_lanczos_shift.shift import (
+    Gaussian, Q, build_record, exact_pencil, ladder_response, wire_elements,
+    wire_impedance,
+)
 
 
 RECORDS = Path(__file__).resolve().parents[1] / "validation" / "p10_round_wire"
@@ -48,3 +53,38 @@ def test_low_frequency_reference():
                 expected, rel=1e-13
             )
     assert len(small) == 2
+
+
+SHIFT_RECORDS = Path(__file__).resolve().parents[1] / "research" / "cln_lanczos_shift"
+
+
+def test_shift_record_contract():
+    actual = build_record()
+    for name in ("python", "mathematica"):
+        stored = json.loads((SHIFT_RECORDS / f"{name}.json").read_text(encoding="utf-8"))
+        assert actual["exact"] == stored["exact"]
+        assert actual["breakdown"] == stored["breakdown"]
+        for candidate, reference in zip(actual["wire"], stored["wire"], strict=True):
+            assert np.asarray(candidate["elements"]) == pytest.approx(
+                np.asarray(reference["elements"]), rel=1e-11, abs=1e-13
+            )
+            for key in ("max_error", "realness_defect"):
+                assert candidate[key] == pytest.approx(reference[key], rel=1e-9, abs=1e-12)
+        assert actual["projection"] == pytest.approx(stored["projection"], rel=1e-9, abs=1e-12)
+
+
+def test_shift_wire_closed_form():
+    elements = wire_elements(0)
+    for n, (r, l) in enumerate(elements):
+        assert r == pytest.approx((2 * n + 1) / np.pi, rel=1e-13)
+        assert l == pytest.approx(1 / (8 * np.pi * (n + 1)), rel=1e-13)
+    for center in (20, 15 + 15j):
+        assert ladder_response(center, center, wire_elements(center)) == pytest.approx(
+            wire_impedance(center), rel=1e-13
+        )
+
+
+@pytest.mark.parametrize("mutation", ["conjugate", "shift", "index"])
+def test_shift_mutated_pencil_fails(mutation):
+    with pytest.raises(AssertionError):
+        exact_pencil(Gaussian(Q(2), Q(1)), mutation)

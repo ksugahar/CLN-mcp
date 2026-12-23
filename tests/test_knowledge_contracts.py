@@ -387,3 +387,11 @@ def test_reorthogonalization_restores_ladder_accuracy():
     assert reorth < 1e-5, reorth
     text = server.cln_knowledge("input_ports", "lanczos_passivity")
     assert "2.7e-7" in text and "0.84" in text
+
+
+def test_lanczos_shift_topic():
+    topic = server.cln_knowledge("basics", "lanczos_shift")
+    for phrase in ("ordinary transposes", "real and imaginary", "ql = sl - s0 l",
+                   "spatially proportional", "docs/30_lanczos_shift.ipynb"):
+        assert phrase in topic.lower()
+    assert topic in server.cln_knowledge("basics", "all")
