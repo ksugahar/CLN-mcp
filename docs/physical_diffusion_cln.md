@@ -8,10 +8,10 @@ It is not a fitted impedance with an assumed physical interpretation.
 
 For a scalar reciprocal diffusion problem,
 
-\[
+```math
 -\nabla\cdot(a\nabla u)+b\dot u=fF,
 \qquad Ku+M\dot u=\ell F,\quad y=\ell^T u,
-\]
+```
 
 the assembled `K` and `M` must be real symmetric positive definite after fixed
 degrees of freedom are removed. The source and observation must be collocated.
@@ -29,23 +29,23 @@ of the caller's discretization.
 
 Starting with `q=load`, `h_previous=0`, each stage computes
 
-\[
+```math
 Kt_i=q_i,\quad R_i=t_i^TKt_i,\quad e_i=t_i/R_i,
 \quad h_i=h_{i-1}+e_i,\quad C_i=h_i^TMh_i,
 \quad q_{i+1}=q_i-Mh_i/C_i.
-\]
+```
 
-In the continuum, \(\widehat Q_i=-a\nabla t_i\), so
-\(R_i=\int a^{-1}|\widehat Q_i|^2\) and
-\(C_i=\int b h_i^2\). These are material-weighted norms of the flux and
+In the continuum, $`\widehat Q_i=-a\nabla t_i`$, so
+$`R_i=\int a^{-1}|\widehat Q_i|^2`$ and
+$`C_i=\int b h_i^2`$. These are material-weighted norms of the flux and
 potential modes. With `E=[e_i]`, `H=[h_i]`, and upper bidiagonal `B` having
 diagonal +1 and superdiagonal −1,
 
-\[
+```math
 E=HB,\quad E^TKE=G=\operatorname{diag}(1/R_i),\quad
 H^TMH=\operatorname{diag}(C_i),\quad
 E^TME=M_c=B^T\operatorname{diag}(C_i)B,\quad E^T\ell=e_1.
-\]
+```
 
 The volume-only flux norm above assumes no dissipative boundary form. For a
 caller-assembled Robin problem, include its surface term in K; it contributes
@@ -53,10 +53,10 @@ to R and D in addition to the volume gradient integral.
 
 The node potentials `v` and capacitor drops `w=Bv` are distinct coordinates:
 
-\[
+```math
 u=Ev=Hw,\qquad Q=\sum_i(v_i/R_i)\widehat Q_i,\qquad
 M_c\dot v+Gv=e_1F,\quad y=v_1.
-\]
+```
 
 The circuit has shunt resistors, capacitors between consecutive nodes, and
 the final capacitor to reference. It is a modal network, not a conventional
@@ -67,10 +67,10 @@ use `termination="capacitance"` or `model.impedance(s)` for this model.
 
 ## What is conserved, and in what units?
 
-\[
+```math
 W=\tfrac12u^TMu=\tfrac12\sum_i C_iw_i^2,\quad
 D=u^TKu=\sum_i v_i^2/R_i,\quad \dot W+D=Fy.
-\]
+```
 
 For heat, `u` is temperature excess, `a` is conductivity, and `b` is volumetric
 heat capacity. With a unit-integral continuum source, `F` is injected power,
@@ -78,10 +78,10 @@ heat capacity. With a unit-integral continuum source, `F` is injected power,
 **W is J K, and D and Fy are W K.** This balance is a quadratic storage law,
 not the first-law heat balance. Actual reconstructed excess heat is
 
-\[
+```math
 U=\int b u\,d\Omega=\left(E^Tg\right)^Tv,\qquad
 g_j=\int b\phi_j\,d\Omega.
-\]
+```
 
 Pass `storage_integral=g` to obtain `linear_storage_content` in joules.
 After Dirichlet elimination, `M_free @ ones` is generally **not** this vector;
@@ -91,9 +91,9 @@ temperature deviations; it is not an exact thermodynamic identity.
 
 The implementation also returns the rate-tested balance
 
-\[
+```math
 \frac{d}{dt}(\tfrac12u^TKu)+\dot u^TM\dot u=F\dot y.
-\]
+```
 
 For magnetic vector-potential diffusion, this second identity can describe
 magnetic energy and Joule loss. Physical energy must be identified using the
