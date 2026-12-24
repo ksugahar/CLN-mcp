@@ -135,6 +135,76 @@ def exact_breakdown():
     return {"j1_norm": "0", "wave_displacement_squared": "1/3"}
 
 
+def cauer_from_polynomials(numerator, denominator, stages):
+    """Zero-shift Cauer elements of Z = numerator/denominator, ascending powers of s."""
+    p, q = list(numerator), list(denominator)
+    resistances, inductances = [], []
+    for stage in range(stages + 1):
+        resistances.append(p[0] / q[0])
+        if stage == stages:
+            return resistances, inductances
+        size = max(len(p), len(q))
+        p += [0 * q[0]] * (size - len(p))
+        q += [0 * q[0]] * (size - len(q))
+        p = [a - resistances[-1] * b for a, b in zip(p, q)][1:]
+        inductances.append(p[0] / q[0])
+        q = [b - a / inductances[-1] for a, b in zip(p + [0 * q[0]], q)][1:]
+
+
+def conjugate_pair(mutation=None):
+    """One solve at s0=3j: Re and Im span the pair of snapshots at +3j and -3j."""
+    poles, drive = [Q(k) for k in (1, 2, 4, 7, 11)], [Q(k) for k in (1, 2, 1, 3, 2)]
+    s0 = Gaussian(Q(0), Q(3))
+    plus = [Gaussian(u) / (Gaussian(k) + s0) for k, u in zip(poles, drive)]
+    minus = [Gaussian(u) / (Gaussian(k) + s0.conjugate()) for k, u in zip(poles, drive)]
+    assert minus == [value.conjugate() for value in plus]
+    basis = [[v.real for v in plus], [v.imag for v in plus]]
+    # The correlation matrix of the pair is twice that of the two real snapshots.
+    assert all(plus[i] * minus[j] + minus[i] * plus[j]
+               == Gaussian(2 * sum(v[i] * v[j] for v in basis))
+               for i in range(5) for j in range(5))
+    if mutation == "real_only":
+        basis[1] = [Q(1)] * 5
+
+    def form(weight):
+        return [[sum(w * a * b for w, a, b in zip(weight, x, y)) for y in basis] for x in basis]
+
+    k, n = form(poles), form([Q(1)] * 5)
+    g = [sum(a * b for a, b in zip(x, drive)) for x in basis]
+    matched = []
+    for center in (s0, s0.conjugate()):
+        b = [[Gaussian(k[i][j]) + center * Gaussian(n[i][j]) for j in range(2)] for i in range(2)]
+        det = b[0][0] * b[1][1] - b[0][1] * b[1][0]
+        state = [Gaussian(value) for value in g]
+        count = 0
+        for degree in range(3):
+            state = [(b[1][1] * state[0] - b[0][1] * state[1]) / det,
+                     (b[0][0] * state[1] - b[1][0] * state[0]) / det]
+            reduced = dot([Gaussian(value) for value in g], state)
+            full = ZERO
+            for pole, u in zip(poles, drive):
+                term = Gaussian(u * u)
+                for _ in range(degree + 1):
+                    term = term / (Gaussian(pole) + center)
+                full = full + term
+            if reduced != full:
+                break
+            count += 1
+            state = [sum((Gaussian(n[i][j]) * state[j] for j in range(2)), ZERO) for i in range(2)]
+        matched.append(count)
+
+    det = [k[0][0]*k[1][1] - k[0][1]*k[1][0],
+           k[0][0]*n[1][1] + n[0][0]*k[1][1] - 2*k[0][1]*n[0][1],
+           n[0][0]*n[1][1] - n[0][1]*n[1][0]]
+    # g^T adj(K_r+s N_r) g, then Y = f^T f - s g^T (K_r+s N_r)^-1 g.
+    adjugate = [g[0]**2*m[1][1] - 2*g[0]*g[1]*m[0][1] + g[1]**2*m[0][0] for m in (k, n)]
+    port = sum(u * u for u in drive)
+    admittance = [port * det[0], port * det[1] - adjugate[0], port * det[2] - adjugate[1]]
+    rs, ls = cauer_from_polynomials(det, admittance, 2)
+    return {"matched_coefficients": matched,
+            "rs": [str(value) for value in rs], "ls": [str(value) for value in ls]}
+
+
 def wire_impedance(s):
     x = np.sqrt(-np.asarray(s, dtype=complex))
     if x.ndim == 0 and x == 0:
@@ -179,8 +249,8 @@ def ladder_response(s, shift, elements):
     return response
 
 
-def projected_wire(shift, s, eigenvalues):
-    """Project the original 400-mode wire admittance, retaining four real states."""
+def projected_states(shift, eigenvalues):
+    """Poles and port weights of the 400-mode wire projected onto four real states."""
     f = np.sqrt(4 * np.pi / eigenvalues)
     inverse = 1 / (eigenvalues + shift)
     powers = 2 if complex(shift).imag else 4
@@ -189,8 +259,34 @@ def projected_wire(shift, s, eigenvalues):
         snapshots = np.column_stack((snapshots.real, snapshots.imag))
     basis, _ = np.linalg.qr(snapshots)
     poles, modes = np.linalg.eigh(basis.T @ (eigenvalues[:, None] * basis))
-    weights = (modes.T @ (basis.T @ f))**2
-    return 1 / (f @ f - s * np.sum(weights / (s[..., None] + poles), axis=-1))
+    return poles, (modes.T @ (basis.T @ f))**2, f @ f
+
+
+def projected_wire(shift, s, eigenvalues):
+    """Impedance of the four-state real model."""
+    poles, weights, port = projected_states(shift, eigenvalues)
+    return 1 / (port - s * np.sum(weights / (s[..., None] + poles), axis=-1))
+
+
+def projected_ladder(shift, eigenvalues):
+    """Rewrite the four-state real model as a zero-shift Cauer ladder."""
+    poles, weights, port = projected_states(shift, eigenvalues)
+    with mp.workdps(60):
+        def product(roots):
+            out = [mp.mpf(1)]
+            for root in roots:
+                out = [root * a + b for a, b in zip(out + [0], [0] + out)]
+            return out
+
+        poles = [mp.mpf(float(value)) for value in poles]
+        impedance = product(poles)
+        admittance = [mp.mpf(float(port)) * value for value in impedance]
+        for index, weight in enumerate(weights):
+            partial = product(poles[:index] + poles[index+1:])
+            for power, value in enumerate(partial):
+                admittance[power + 1] -= mp.mpf(float(weight)) * value
+        rs, ls = cauer_from_polynomials(impedance, admittance, len(poles))
+        return [float(value) for value in rs], [float(value) for value in ls]
 
 
 def band():
@@ -217,10 +313,12 @@ def build_record():
     return {
         "exact": [exact_pencil(shift) for shift in (Gaussian(Q(2)), Gaussian(Q(2), Q(1)))],
         "breakdown": exact_breakdown(),
+        "conjugate_pair": conjugate_pair(),
         "wire": wire,
         "projection": [float(np.max(np.abs(projected_wire(shift, s, eigenvalues)
                                            / modal_reference - 1)))
                        for shift in PROJECTION_SHIFTS],
+        "pair_ladder_100j": dict(zip(("rs", "ls"), projected_ladder(100j, eigenvalues))),
     }
 
 

@@ -9,7 +9,7 @@ import pytest
 
 from cln.analytic import wire_cln_s0_zero, wire_internal_impedance
 from research.cln_lanczos_shift.shift import (
-    Gaussian, Q, build_record, exact_pencil, ladder_response, wire_elements,
+    Gaussian, Q, build_record, conjugate_pair, exact_pencil, ladder_response, wire_elements,
     wire_impedance,
 )
 
@@ -64,6 +64,11 @@ def test_shift_record_contract():
         stored = json.loads((SHIFT_RECORDS / f"{name}.json").read_text(encoding="utf-8"))
         assert actual["exact"] == stored["exact"]
         assert actual["breakdown"] == stored["breakdown"]
+        assert actual["conjugate_pair"] == stored["conjugate_pair"]
+        for key in ("rs", "ls"):
+            assert actual["pair_ladder_100j"][key] == pytest.approx(
+                stored["pair_ladder_100j"][key], rel=1e-9
+            )
         for candidate, reference in zip(actual["wire"], stored["wire"], strict=True):
             assert np.asarray(candidate["elements"]) == pytest.approx(
                 np.asarray(reference["elements"]), rel=1e-11, abs=1e-13
@@ -71,6 +76,15 @@ def test_shift_record_contract():
             for key in ("max_error", "realness_defect"):
                 assert candidate[key] == pytest.approx(reference[key], rel=1e-9, abs=1e-12)
         assert actual["projection"] == pytest.approx(stored["projection"], rel=1e-9, abs=1e-12)
+
+
+def test_conjugate_pair_needs_both_parts():
+    pair = conjugate_pair()
+    assert pair["matched_coefficients"] == [2, 2]
+    assert all(Q(value) > 0 for value in pair["rs"] + pair["ls"])
+    assert Q(pair["rs"][0]) == Q(1, 19)  # DC limit 1/(u^T u)
+    # Replacing the imaginary part by another real vector loses the contact.
+    assert conjugate_pair("real_only")["matched_coefficients"] == [0, 0]
 
 
 def test_shift_wire_closed_form():

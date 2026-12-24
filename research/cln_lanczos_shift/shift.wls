@@ -106,6 +106,49 @@ projection[center_, frequencies_, lambda_] := Module[{rows, v, k, g, f},
   (1/(f.f - # (g.LinearSolve[k + # IdentityMatrix[4], g])) &) /@ frequencies
 ];
 
+(* Peel a series resistance and a shunt inductance off an exact rational Z(s). *)
+peel[z0_, var_, stages_] := Module[{z = z0, r, l, y, rs = {}, ls = {}},
+  Do[
+    r = z /. var -> 0; AppendTo[rs, r];
+    y = Together[1/(z - r)];
+    l = 1/(Together[var y] /. var -> 0); AppendTo[ls, l];
+    z = Together[1/Together[y - 1/(var l)]],
+    {stages}];
+  assert[FreeQ[z, var]];
+  {Append[rs, z], ls}
+];
+
+conjugatePair[] := Module[{k, u, s0 = 3 I, x, v, kr, nr, g, matched, y, s, t, ladder},
+  k = DiagonalMatrix[{1, 2, 4, 7, 11}]; u = {1, 2, 1, 3, 2};
+  x = LinearSolve[k + s0 IdentityMatrix[5], u];
+  assert[LinearSolve[k - s0 IdentityMatrix[5], u] == Conjugate[x]];
+  v = {Re[x], Im[x]};
+  assert[Outer[Times, x, Conjugate[x]] + Outer[Times, Conjugate[x], x] == 2 Transpose[v].v];
+  kr = v.k.Transpose[v]; nr = v.Transpose[v]; g = v.u;
+  y[m_, n_, b_, c_] := b.LinearSolve[m + (c + t) n, b];
+  matched = Table[
+    Module[{gap = Together[y[kr, nr, g, c] - y[k, IdentityMatrix[5], u, c]]},
+      Exponent[Numerator[gap], t, Min]], {c, {s0, -s0}}];
+  ladder = peel[Together[1/(u.u - s g.LinearSolve[kr + s nr, g])], s, 2];
+  assert[Min[ladder] > 0];
+  <|"matched_coefficients" -> matched, "rs" -> (ToString[#, InputForm] & /@ ladder[[1]]),
+    "ls" -> (ToString[#, InputForm] & /@ ladder[[2]])|>
+];
+
+(* The real pencil on span{Re, Im} of two solves, as an exact rational function. *)
+pairLadder[center_, lambda_] := Module[{f, rows, v, kr, nr, g, s, ladder},
+  f = Sqrt[4 Pi/lambda];
+  rows = Table[f (lambda + center)^(-r), {r, 2}];
+  v = SetPrecision[Orthogonalize[Join[Re[rows], Im[rows]]], Infinity];
+  kr = v.(SetPrecision[lambda, Infinity] Transpose[v]);
+  nr = v.Transpose[v]; g = v.SetPrecision[f, Infinity];
+  kr = Rationalize[N[kr, 30], 10^-22]; nr = IdentityMatrix[4]; g = Rationalize[N[g, 30], 10^-22];
+  kr = (kr + Transpose[kr])/2;
+  ladder = peel[Together[1/(Rationalize[N[f.f, 30], 10^-22] - s g.LinearSolve[kr + s nr, g])], s, 4];
+  assert[Min[ladder] > 0];
+  <|"rs" -> N[ladder[[1]]], "ls" -> N[ladder[[2]]]|>
+];
+
 freq = I 10.^Subdivide[-2, 2.5, 500];
 direct = impedance /@ freq;
 wire = Table[
@@ -125,7 +168,9 @@ projected = Table[Max[Abs[projection[center, freq, lambda]/modal - 1]],
   {center, {0, 20 I, 50 I, 100 I, 20, 50, 100}}];
 
 record = <|"exact" -> (pencil /@ {2, 2 + I}), "breakdown" -> breakdown[],
-  "wire" -> wire, "projection" -> projected|>;
+  "conjugate_pair" -> conjugatePair[],
+  "wire" -> wire, "projection" -> projected,
+  "pair_ladder_100j" -> pairLadder[100 I, lambda]|>;
 out = FileNameJoin[{DirectoryName[$InputFileName], "mathematica.json"}];
 json = ExportString[record, "RawJSON"];
 If[!StringQ[json], Exit[1]];
