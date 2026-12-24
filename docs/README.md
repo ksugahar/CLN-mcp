@@ -113,3 +113,5 @@ its scope excludes general 3D FE and shifted-passivity certification.
 The ICCG measurements above were recorded before that backend was removed. To verify historical evidence against its original generator, use the source revision recorded with that evidence. The maintained round-wire and gauge scripts generate sparse Cholesky results.
 
 [Real and complex Lanczos shifts](30_lanczos_shift.ipynb) derives the shifted ladder and runs the round-wire, real-projection and wave examples.
+
+[Analytic mode ladders](31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.

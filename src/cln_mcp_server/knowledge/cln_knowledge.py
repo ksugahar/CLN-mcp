@@ -599,6 +599,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "recursion"        - Basic A-formulation recursion + Cauer circuit
       "multiple"         - Multiple expansion points (Kuriyama 2019)
       "lanczos_shift"    - Real and complex shifts of the Lanczos recursion
+      "mode_ladders"     - Analytic slab, cylinder and sphere modes
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
       "applications"     - Industrial inductors, WPT, hybrid twin
       "pgd_positioning"  - CLN as a PGD instance (Köster 2021), and
@@ -616,6 +617,16 @@ def get_cln_documentation(topic: str = "all") -> str:
         return CLN_BASIC_RECURSION
     if topic in ("multiple", "multi_expansion", "expansion_points"):
         return CLN_MULTIPLE_EXPANSION
+    if topic == "mode_ladders":
+        return (
+            "The slab E and H, cylinder E, H and Hn, and sphere Hnm modes "
+            "give alternating series resistance and shunt inductance. "
+            "The sphere impedance depends on n while m controls the angular pattern. "
+            "Adjacent cuts bracket above the shift for q = s - s0 and below it "
+            "for Type 1 in v = 1 - s0/s. The FE ladder brackets the FE impedance. "
+            "See docs/31_mode_ladders.ipynb and research/cln_mode_ladders/README.md."
+        )
+
     if topic == "lanczos_shift":
         return CLN_LANCZOS_SHIFT
     if topic in ("nonlinear", "hysteresis", "saturation"):
@@ -636,6 +647,6 @@ def get_cln_documentation(topic: str = "all") -> str:
         ])
     raise ValueError(
         f"Unknown topic '{topic}'. Available: "
-        "all, overview, recursion, multiple, lanczos_shift, nonlinear, applications, "
+        "all, overview, recursion, multiple, lanczos_shift, mode_ladders, nonlinear, applications, "
         "pgd_positioning, surface_enrichment, same_circuit."
     )

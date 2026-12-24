@@ -395,3 +395,12 @@ def test_lanczos_shift_topic():
                    "spatially proportional", "docs/30_lanczos_shift.ipynb"):
         assert phrase in topic.lower()
     assert topic in server.cln_knowledge("basics", "all")
+
+
+def test_analytic_mode_ladder_contracts():
+    from test_cln_mode_ladders import test_fe_records, test_mcp_topic, test_mode_records, test_mutations
+
+    test_mode_records()
+    test_mutations()
+    test_fe_records()
+    test_mcp_topic()

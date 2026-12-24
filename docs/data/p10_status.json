@@ -2,6 +2,20 @@
   "source_commit": "43a796fc13098e895b5e9a2595ef783f019662a2",
   "items": [
     {
+      "id": "analytic-mode-ladders",
+      "computation": "Analytic radial mode ladders, shifted fractions, energy fields and the cylinder FE split",
+      "status": ["compliant"],
+      "python": ["research/cln_mode_ladders/ladders.py", "research/cln_mode_ladders/fem_split.py"],
+      "wolfram": ["research/cln_mode_ladders/ladders.wls", "research/cln_mode_ladders/fem_split.wls"],
+      "other": [],
+      "records": ["research/cln_mode_ladders/python.json", "research/cln_mode_ladders/mathematica.json", "research/cln_mode_ladders/fem_python.json", "research/cln_mode_ladders/fem_mathematica.json"],
+      "ci": "Hosted test_analytic_mode_ladder_contracts",
+      "reference": "Regular Bessel and hypergeometric radial solutions",
+      "mutation": "Angular norm, leading Hn coefficient, element order, bracketing sign and side, FE area",
+      "provenance": "Separate implementations from the mode ladder notes",
+      "notes": ""
+    },
+    {
       "id": "verified-foster",
       "computation": "Continuum Foster moments, quotient-difference ladder and rigorous interval propagation",
       "status": [

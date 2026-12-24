@@ -199,3 +199,5 @@ rejected; the former optional rationalization path is deliberately omitted.
 The [slab Cauer conversion study](docs/slab_cauer_transform.md) verifies finite full-order equivalence, AC-axis truncation bands and reconstructed J/A/H fields.
 
 [Real and complex Lanczos shifts](docs/30_lanczos_shift.ipynb) derives the shifted ladder and runs the round-wire, real-projection and wave examples.
+
+[Analytic mode ladders](docs/31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.

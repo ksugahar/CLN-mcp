@@ -94,3 +94,5 @@ normalization, actual runtime, exact identities checked and failure outcomes.
 No saved third-party notebook output is treated as an independently executed
 validation result. Public source code and images from supplied reference
 material are not reproduced here.
+
+[Analytic mode ladders](31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.
