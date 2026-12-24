@@ -1,5 +1,15 @@
 # Notebook reading guide
 
+## Read these three first
+
+1. [Expansion points and energy](01_expansion_and_energy.ipynb): how the circuit elements and the AC error of a round wire change with the expansion point.
+2. [Expansion points as shifts of Lanczos](30_lanczos_shift.ipynb): the ladder as a Lanczos process, for real and complex expansion points.
+3. [Verified Cauer ladder for a square prism](28_square_cauer_verified.ipynb): 100 stages with rigorous error bounds, computed independently in Python and Mathematica.
+
+If CLN is new to you, read [What is CLN?](00_what_is_cln.ipynb) before them.
+
+## Full reading guide
+
 For interpreting the accuracy plots and short formulation comparisons, start with the [accuracy evidence guide](ACCURACY_REVIEW.md). It maps questions to existing producers, recorded results and validators.
 
 [Matched formulation ranking](17_formulation_ranking.ipynb) identifies the order-1, zero-shift R0/L1/R2 plot and tests common meshes at orders 1–3, three coefficient windows, one-space A-T enrichment, and independent positive-shift Type1/Type2 pencils. It distinguishes a measured A-T coefficient advantage from field accuracy and terminal truncation error.

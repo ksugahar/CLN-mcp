@@ -2,11 +2,19 @@
 
 **A Cauer Ladder Network (CLN) represents electromagnetic fields with a small resistor–inductor circuit.** Its stages correspond to field modes; losses and magnetic-energy integrals determine circuit elements.
 
+## Read these three first
+
+1. [Expansion points and energy](docs/01_expansion_and_energy.ipynb): how the circuit elements and the AC error of a round wire change with the expansion point.
+2. [Expansion points as shifts of Lanczos](docs/30_lanczos_shift.ipynb): the ladder as a Lanczos process, for real and complex expansion points.
+3. [Verified Cauer ladder for a square prism](docs/28_square_cauer_verified.ipynb): 100 stages with rigorous error bounds, computed independently in Python and Mathematica.
+
+If CLN is new to you, read [What is CLN?](docs/00_what_is_cln.ipynb) before them.
+
 ## Scope
 
 CLN-mcp is a formula-based repository: it states CLN theory and demonstrates it with symbolic derivations in Mathematica (`mathematica/`) and small Python/NGSolve calculations (`docs/*.ipynb`, `src/cln`). Large engineering simulations are not its purpose. The one exception is the energy-based POD study of the nonlinear H(div) magnetic moment method (`research/energy_pod_nonlinear_mmm/`), which runs full nonlinear magnet solves.
 
-Start with [What is CLN?](docs/00_what_is_cln.ipynb), then follow the [notebook reading guide](docs/README.md). The primary public material is the executed `docs/*.ipynb` notebooks.
+The [notebook reading guide](docs/README.md) gives the full reading order. The primary public material is the executed `docs/*.ipynb` notebooks.
 
 ## Derivations and learning notebooks
 
