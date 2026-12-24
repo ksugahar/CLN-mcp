@@ -90,9 +90,10 @@ def test_mutations():
 
 def test_fe_records():
     python = load("fem_python.json")
-    compare(python, load("fem_mathematica.json"), rtol=2e-5)
+    compare(python, load("fem_mathematica.json"), rtol=1e-8)
     coarse = record(10, False)
-    compare(coarse, python[0])
+    # Extracted high-order elements amplify platform roundoff.
+    compare(coarse, python[0], rtol=1e-8)
     assert 62000 < coarse["crossings_per_second"][0] < 65000
     assert all(not case["crossings"] for case in python if case["corrected"])
     for zh, z, cuts in coarse["values"]:

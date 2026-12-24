@@ -220,6 +220,12 @@ disk derivative 1/(8π). The area-restored
 control separates the DC area effect from the remaining spatial
 error over the measured interval.
 
+The crossing is a cancellation of two errors of opposite sign, not a point of
+high accuracy. Both errors scale with the square of the mesh size, so
+refinement reduces the error while the crossing hardly moves. On the real axis
+the FE ladder brackets the FE impedance, so its width bounds the truncation
+error only and the disk value can lie outside.
+
 ## Independent comparison
 
 The table compares the independent Python and Mathematica records.
@@ -236,9 +242,9 @@ Both values identically zero contribute zero.
 | 6 | FE moments | 1.25e-12 |
 | 6 | FE ladder coefficients | 6.32e-12 |
 | 6 | FE crossing locations | 3.82e-10 |
-| 6 | FE sample and split values, including DC zeros | 1.67 |
+| 6 | FE impedance samples | 7.41e-14 |
 
-The last relative maximum is from a difference of 2.78e-16 between
-two near-zero DC residuals of opposite sign. The absolute scale of
-the impedance and the relative scale of the root and coefficient
-comparisons provide the corresponding checks at finite response.
+Items 1 to 5 are computed with at least 60 digits in both languages, by
+different methods, and stored in double precision, so agreement shows as an
+exact zero. Item 6 runs in double precision. Its error-split values are
+differences of nearly equal numbers and agree to 1.1e-13 in absolute terms.
