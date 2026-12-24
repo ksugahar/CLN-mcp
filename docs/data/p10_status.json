@@ -2,6 +2,29 @@
   "source_commit": "43a796fc13098e895b5e9a2595ef783f019662a2",
   "items": [
     {
+      "id": "sphere-field",
+      "computation": "Conducting sphere frequency and time response",
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_sphere_field/sphere_field.py"
+      ],
+      "wolfram": [
+        "research/cln_sphere_field/sphere_field.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_sphere_field/python.json",
+        "research/cln_sphere_field/mathematica.json"
+      ],
+      "ci": "Hosted sphere field contract",
+      "reference": "Radial Bessel solution and circuit laws",
+      "mutation": "Exterior shunt, source amplitude, centre sign, corner alignment and energy factor",
+      "provenance": "Independent nodal frequency and time-domain checks",
+      "notes": ""
+    },
+    {
       "id": "analytic-mode-ladders",
       "computation": "Analytic radial mode ladders, shifted fractions, energy fields and the cylinder FE split",
       "status": ["compliant"],

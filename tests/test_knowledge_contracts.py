@@ -404,3 +404,82 @@ def test_analytic_mode_ladder_contracts():
     test_mutations()
     test_fe_records()
     test_mcp_topic()
+
+
+def test_sphere_field_contract():
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    import numpy as np
+    import pytest
+    from scipy.linalg import expm
+
+    from cln_mcp_server import server
+
+    assert "32_sphere_in_uniform_field.ipynb" in str(
+        server.cln_knowledge("basics", "sphere_field")
+    )
+    folder = Path(__file__).resolve().parents[1] / "research/cln_sphere_field"
+    spec = importlib.util.spec_from_file_location("sphere_field", folder / "sphere_field.py")
+    sphere = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(sphere)
+    python, wolfram = [
+        json.loads((folder / name).read_text(encoding="utf-8"))
+        for name in ("python.json", "mathematica.json")
+    ]
+
+    # Floating-point roundoff accumulates over the finest integration grids.
+    assert python["frequency"].keys() == wolfram["frequency"].keys()
+    for key, row in wolfram["frequency"].items():
+        np.testing.assert_allclose(python["frequency"][key], row, rtol=1e-9, atol=2e-15)
+        material, omega, stages = map(int, key.split("/"))
+        u = 1j * omega
+        actual = sphere.frequency(u, material, stages) if stages else sphere.exact(u, material)
+        np.testing.assert_allclose(actual, np.array(row) @ [1, 1j], rtol=1e-9, atol=2e-15)
+    for key in ("roots", "step", "thin_skin", "jump", "period_initial", "integrator_errors", "step_truncation", "periodic_corners"):
+        np.testing.assert_allclose(python[key], wolfram[key], rtol=1e-9, atol=2e-15)
+    work, loss, residual = python["period_energy"]
+    np.testing.assert_allclose([work, loss], wolfram["period_energy"][:2], rtol=1e-9)
+    assert abs(work - loss) < 1e-24
+    assert max(residual, wolfram["period_energy"][2]) < 1e-24
+    errors = np.array(python["integrator_errors"])
+    np.testing.assert_allclose(np.log2(errors[-2, 1:] / errors[-1, 1:]), [1, 2], atol=.08)
+    _, step = sphere.step_reference([.03, .1, .2], 12)
+    np.testing.assert_allclose(step[:, 1], [.000977684725706, .108459290407, .194551845639], atol=5e-13)
+    z = np.sqrt(60j)
+    assert sphere.exact(60j, 1)[2] == pytest.approx(z / np.sinh(z))
+    np.testing.assert_allclose(sphere.exact(0, 12), np.array([36, 11, 3]) / 14)
+
+    c, k, d, centre = sphere.system(5, 12)
+    expected = np.array(wolfram["frequency"]["12/60/5"]) @ [1, 1j]
+    for capacity, drive, weights in (
+        (c - 1 / 12, d, centre),
+        (c, d * (2 / 3), centre),
+        (c, d, centre * [1, -1, 1, 1, 1]),
+    ):
+        x = np.linalg.solve(60j * capacity + k, 60j * drive)
+        with pytest.raises(AssertionError):
+            np.testing.assert_allclose([12*x[0], (12*x[0]-1)/2, weights @ x], expected)
+
+    # Composite exponential stepping must agree with the unsplit ramp.
+    # Smearing the corner over a single step with its average slope changes it.
+    matrix = np.zeros((6, 6))
+    matrix[:5, :5] = -np.linalg.solve(c, k)
+    matrix[:5, 5] = np.linalg.solve(c, d)
+    initial = np.r_[wolfram["period_initial"], 1.]
+    flat = matrix.copy()
+    flat[:5, 5] = 0
+    h = .02 / (.01**2 * (4e-7 * np.pi) * 12 * 1e7) / 4
+    matrix[:5, 5] /= h
+    reference = expm(h * flat) @ expm(h * matrix) @ initial
+    fine = np.linalg.matrix_power(expm(h * flat / 8), 8)
+    fine = fine @ np.linalg.matrix_power(expm(h * matrix / 8), 8)
+    np.testing.assert_allclose(fine @ initial, reference, atol=2e-14, rtol=0)
+    midpoint = (flat + matrix) / 2
+    displaced = expm(.9*h*flat) @ expm(.2*h*midpoint) @ expm(.9*h*matrix)
+    with pytest.raises(AssertionError):
+        np.testing.assert_allclose(displaced @ initial, reference, atol=2e-14, rtol=0)
+
+    with pytest.raises(AssertionError):
+        np.testing.assert_allclose(work * 3 / 2, wolfram["period_energy"][0], atol=0, rtol=1e-9)

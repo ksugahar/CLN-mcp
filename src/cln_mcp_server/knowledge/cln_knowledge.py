@@ -600,6 +600,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "multiple"         - Multiple expansion points (Kuriyama 2019)
       "lanczos_shift"    - Real and complex shifts of the Lanczos recursion
       "mode_ladders"     - Analytic slab, cylinder and sphere modes
+      "sphere_field"     - Conducting sphere in a uniform field
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
       "applications"     - Industrial inductors, WPT, hybrid twin
       "pgd_positioning"  - CLN as a PGD instance (Köster 2021), and
@@ -617,6 +618,15 @@ def get_cln_documentation(topic: str = "all") -> str:
         return CLN_BASIC_RECURSION
     if topic in ("multiple", "multi_expansion", "expansion_points"):
         return CLN_MULTIPLE_EXPANSION
+    if topic == "sphere_field":
+        return (
+            "A uniform field drives the conducting sphere ladder through a "
+            "Norton source 3 H0 / 2 and an exterior shunt inductor mu0 a. "
+            "Mean induction uses the first interior shunt current, while the "
+            "centre field uses all interior shunts and needs its own convergence check. "
+            "See docs/32_sphere_in_uniform_field.ipynb and "
+            "research/cln_sphere_field/README.md."
+        )
     if topic == "mode_ladders":
         return (
             "The slab E and H, cylinder E, H and Hn, and sphere Hnm modes "
@@ -647,6 +657,6 @@ def get_cln_documentation(topic: str = "all") -> str:
         ])
     raise ValueError(
         f"Unknown topic '{topic}'. Available: "
-        "all, overview, recursion, multiple, lanczos_shift, mode_ladders, nonlinear, applications, "
+        "all, overview, recursion, multiple, lanczos_shift, mode_ladders, sphere_field, nonlinear, applications, "
         "pgd_positioning, surface_enrichment, same_circuit."
     )
