@@ -220,9 +220,10 @@ disk derivative 1/(8π). The area-restored
 control separates the DC area effect from the remaining spatial
 error over the measured interval.
 
-The crossing is a cancellation of two errors of opposite sign, not a point of
-high accuracy. Both errors scale with the square of the mesh size, so
-refinement reduces the error while the crossing hardly moves. On the real axis
+The crossing is a cancellation of two errors of opposite sign. The scalar
+impedance agrees there by construction, which says nothing about the fields or
+about other frequencies. On these meshes the spatial residual falls by about
+four when the element size is halved, and the crossing moves by less than 1 %. On the real axis
 the FE ladder brackets the FE impedance, so its width bounds the truncation
 error only and the disk value can lie outside.
 

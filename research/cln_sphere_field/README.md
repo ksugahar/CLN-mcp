@@ -69,11 +69,25 @@ $`f(y)=\mu_r j_1(y)+(yj_1(y))'`$. Inverting the step transform,
 the pole at zero gives the static value. At a positive root $`y_k`$
 the change of variable $`u=-y^2`$ gives the centre and mean residues
 $`2/f'(y_k)`$ and $`6\mu_r j_1(y_k)/(y_k f'(y_k))`$ respectively.
-Multiply each residue by $`\exp(-y_k^2 t/(a^2\mu\sigma))`$ and sum
-over positive roots. The records use the first 64 roots for
+Multiply each residue by $`\exp(-y_k^2 t/(a^2\mu\sigma))`$ and over positive roots. The records use the first 256 roots for
 $`t/(a^2\mu\sigma)\ge 0.03`$. At earlier times the high modes
-decay more slowly over the sampled interval, and cancellations
+decay less over the sampled interval, and cancellations
 near zero require checking the number of retained roots.
+The first root lies between $`\pi`$ and $`2\pi`$ for $`\mu_r>1`$, at
+$`\pi`$ for $`\mu_r=1`$ and below $`\pi`$ for $`\mu_r<1`$.
+
+For a periodic piecewise linear drive the response on each ramp is the
+static value times $`H_0`$, plus the first Taylor coefficient of the transfer
+at $`u=0`$ times $`H_0'`$, plus a sum of modes $`w_k\exp(-y_k^2t)`$ that
+carries the memory of earlier corners. The coefficients are
+$`-S_{\rm mean}/(5(\mu_r+2))`$ and $`-S_c(\mu_r+4)/(10(\mu_r+2))`$, with the static
+values $`S_{\rm mean}`$ and $`S_c`$. They replace the full sums of $`w_k/y_k^2`$,
+whose centre weights $`w_k`$ do not decay: cutting that sum at 256 roots would
+leave an error of 1e-5. This solution is the reference for the ladder. A Fourier series is a
+poor reference here: the slope jumps leave algebraic tails, and with 512
+harmonics its own error in the mean induction reaches 4e-4 at a corner, where
+the five-shunt ladder is within 1e-7. The largest ladder error over the period,
+3.2e-4, follows shortly after a corner.
 
 Measure time in units of $`a^2\mu\sigma`$ and inductances in units
 of $`\mu a`$. Let $`x`$ collect shunt currents, $`e`$ be the vector of ones,
@@ -99,18 +113,20 @@ U'+x^TKx=\tfrac32 H_0 L_0 x_0'.
 ```
 Multiplying the loop equations by the currents gives this identity,
 using $`q'/\mu_r=L_0x_0'`$ from the common surface voltage. The
-right-hand side is the source current times that voltage.
+right-hand side is the source current times that voltage. In physical units
+multiply the circuit power by $`8\pi a^2/3`$, obtained from the integral of
+$`\sin^2\theta`$ on the sphere.
 
-The stored energy uses both the interior shunt currents and
-the exterior current, with the latter weighted by its own
-inductance. The normalized Joule rate is $`x^TKx`$. Multiply the
-circuit power in physical units by $`8\pi a^2/3`$, obtained from
-the integral of $`\sin^2\theta`$ on the sphere. Integrating the
-exterior dipole field energy gives the same exterior inductor term.
-The uniform field is the imposed background and its own energy
-is excluded from the balance. The exterior angular integral of
-the cross term between the uniform and dipole fields vanishes
-on each concentric shell.
+$`U`$ is the storage of the circuit. It is not the energy of the scattered
+field. The exterior shunt carries $`q=(1/2+D)H_0`$ and stores
+$`(4\pi/3)\mu_0a^3q^2`$, whereas the dipole field outside the sphere stores
+$`(4\pi/3)\mu_0a^3(DH_0)^2`$. For $`\mu_r=1`$ at DC the dipole vanishes and
+the shunt still stores energy. The difference depends only on the
+instantaneous values of $`DH_0`$ and $`H_0`$, so it returns to its initial value
+after a period. The Joule loss $`x^TKx`$ is the physical one at every instant,
+and the work over a period equals the loss. The loss also follows from the
+dipole moment $`m`$ as $`-\mu_0\oint m\,dH_0`$, which the contract test uses as
+an independent check.
 
 For the planar approximation use $`Z_{\rm plane}=z/(\sigma a)`$
 with $`z=(1+j)a/\delta`$. Substituting $`M_{\rm plane}=\mu_r/z`$
@@ -124,15 +140,15 @@ and integrates energy with Gaussian quadrature. The Wolfram script uses
 the hyperbolic solution, nodal admittance for frequency, and a matrix
 exponential of the quadratic moments for energy.
 
-| Statement | Compared values | Maximum relative difference |
+| Section | Compared values | Maximum relative difference |
 | --- | --- | ---: |
-| 1–3, 6, 8 | Exact and finite harmonic transfers | 1.56e-13 |
-| 4 | First four roots and centre and mean step values | 9.05e-13 |
-| 5–6 | Periodic initial state and step jump | 3.06e-13 |
-| 5–6 | Exact continuum and finite ladder at the 50 Hz waveform corners | 6.06e-15 |
-| 5–6 | Backward Euler and trapezoidal errors | 3.96e-10 |
-| 7 | Period source work and Joule loss | 2.02e-14 |
-| 8 | Planar impedance and mean induction errors | 4.47e-13 |
+| Frequency response | Exact and finite harmonic transfers | 1.56e-13 |
+| Step response | First four roots and centre and mean step values | 9.05e-13 |
+| Time stepping | Periodic initial state and step jump | 3.06e-13 |
+| Time stepping | Exact sphere and finite ladder at the 50 Hz waveform corners | 6.06e-15 |
+| Time stepping | Backward Euler and trapezoidal errors | 3.96e-10 |
+| Energy | Period source work and Joule loss | 2.02e-14 |
+| Thin skin | Planar impedance and mean induction errors | 4.47e-13 |
 
 The maximum individual step energy residual is 5.26e-27 J. Roundoff-size
 residuals use absolute units. Paired recurrence checks allow 1e-9
@@ -167,5 +183,5 @@ At high frequency the exact radial solution varies over the skin
 depth. Resolving that layer with the global polynomial stages requires
 more terms as the depth decreases. At fixed normalized frequency,
 permeability also changes the exterior matching and hence the transfer
-errors. The planar comparison in the records measures relative error
-in the complex impedance and in the complex mean induction.
+errors. The planar comparison in the records gives the error of the complex
+impedance and of the complex mean induction, each relative to the exact value.

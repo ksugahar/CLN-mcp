@@ -45,18 +45,56 @@ def frequency(u, permeability, stages):
     return np.array([mean, (mean - 1) / 2, centre @ currents])
 
 
-def step_reference(times, permeability, roots=64):
+def diffusion_modes(permeability, roots=256):
+    """Return decay roots and the mean and centre weights of the unit step."""
     def boundary(y):
         return y * spherical_jn(0, y) + (permeability - 1) * spherical_jn(1, y)
 
-    y = np.array([brentq(boundary, k * np.pi, (k + 1) * np.pi)
-                  for k in range(1, roots + 1)]) if permeability != 1 else np.pi * np.arange(1, roots + 1)
+    # Below unit permeability each root lies under k pi, above it over k pi.
+    first = 1 if permeability > 1 else 0
+    y = np.array([brentq(boundary, max(k * np.pi, 1e-3), (k + 1) * np.pi)
+                  for k in range(first, first + roots)]) if permeability != 1 else np.pi * np.arange(1, roots + 1)
     j = spherical_jn(1, y)
     derivative = (permeability * spherical_jn(1, y, derivative=True)
                   + (2 / y - y) * j)
     weights = np.array([6 * permeability * j / y, 2 * np.ones_like(y)]) / derivative
+    return y, weights
+
+
+def step_reference(times, permeability, roots=256):
+    y, weights = diffusion_modes(permeability, roots)
     static = exact(0, permeability)[[0, 2]]
     return y, static + np.exp(-np.outer(times, y*y)) @ weights.T
+
+
+def periodic_reference(samples, period, permeability, values=(0., 1., 1., -1., 0.)):
+    """Exact mean and centre field for a periodic piecewise linear drive.
+
+    Each segment is sampled at `samples` equal steps. On a ramp the response is
+    static * H + lag * H' plus the decaying memory of the earlier corners.
+    The lag is the first Taylor coefficient of the transfer, the full sum of
+    weight / rate, so that only exponentially small terms are summed.
+    """
+    y, weights = diffusion_modes(permeability)
+    rate, h = y*y, period / (len(values) - 1)
+    slopes = np.diff(values) / h
+    static = exact(0, permeability)[[0, 2]]
+    lag = -static * np.array([2, permeability + 4]) / (10 * (permeability + 2))
+    # memory = q - H' / rate, continuous q, just before the first corner
+    memory = np.zeros_like(rate)
+    for before, slope in zip(np.roll(slopes, 1), slopes):
+        memory = (memory + (before - slope) / rate) * np.exp(-rate * h)
+    memory = memory / -np.expm1(-rate * period)
+    result = []
+    for start, before, slope in zip(values, np.roll(slopes, 1), slopes):
+        result.append(start * static + before * lag + memory @ weights.T)
+        memory = memory + (before - slope) / rate
+        for t in np.arange(1, samples) * h / samples:
+            result.append((start + slope * t) * static + slope * lag
+                          + (memory * np.exp(-rate * t)) @ weights.T)
+        memory = memory * np.exp(-rate * h)
+    result.append(values[-1] * static + slopes[-1] * lag + memory @ weights.T)
+    return np.array(result)
 
 
 def time_record():
@@ -133,14 +171,7 @@ def time_record():
     finite_step = coordinate @ step_state
     exact_step = step_reference([.03], permeability)[1][0]
     truncation = np.stack((exact_step, finite_step, abs(finite_step - exact_step)))
-    modes = np.arange(1, 513)
-    omega = 2 * np.pi * modes / period
-    phases = np.exp(2j * np.pi * np.outer(fractions, modes))
-    changes = slopes - np.roll(slopes, 1)
-    coefficients = -(phases[:-1].conj().T @ changes) / (period * omega**2)
-    response = np.array([exact(1j * w, permeability)[[0, 2]] for w in omega])
-    dc = np.mean(values[:-1]) * exact(0, permeability)[[0, 2]]
-    reference = dc + 2 * np.real(phases @ (coefficients[:, None] * response))
+    reference = periodic_reference(1, period, permeability, values)
     corners = [initial]
     for slope in slopes:
         transition, offset = exact_map(h, slope)
@@ -161,7 +192,7 @@ def thin_skin():
             derivative = i + z * spherical_in(1, z, derivative=True)
             planar = m / z
             mean = exact(z*z, m)[0]
-            result.append([m, depth, abs(derivative / (z * i) - 1),
+            result.append([m, depth, abs(z * i / derivative - 1),
                            abs(3 * planar / (1 + planar) / mean - 1)])
     return result
 

@@ -18,7 +18,7 @@ ladder[u_, m_, n_] := Module[{l, r, nodes, y, voltages, currents, weights},
 ];
 boundary[y_] := 12 SphericalBesselJ[1, y] + D[v SphericalBesselJ[1, v], v] /. v -> y;
 roots = Table[y /. FindRoot[boundary[y] == 0,
-    {y, (k + 1/4) Pi, k Pi, (k + 1) Pi}, WorkingPrecision -> 45], {k, 1, 64}];
+    {y, (k + 1/4) Pi, k Pi, (k + 1) Pi}, WorkingPrecision -> 45], {k, 1, 256}];
 slope = D[boundary[y], y];
 weights = Table[{72 SphericalBesselJ[1, r]/r, 2}/(slope /. y -> r), {r, roots}];
 steps = Table[{36, 3}/14 + Exp[-roots^2 t].weights, {t, {3/100, 1/10, 1/5}}];
@@ -28,7 +28,7 @@ frequency = Association[Flatten[Table[
     {m, {1, 12, 500}}, {w, {5, 60}}, {n, {0, 2, 5, 8}}]]];
 timeData = Module[{n = 5, m = 12, l, k, c, drive, g, b, h, vals, slopes,
     advance, state, fixed, init, outputs, errors, dt, old, states, peak, loss,
-    work, residual, energy, powerScale, portion, x, source, left, right, dx, id, harmonic, changes, corners, continuum},
+    work, residual, energy, powerScale, portion, x, source, left, right, dx, id, corners, continuum, rate, q, lag, changes},
   l = DiagonalMatrix[1/{2, 7, 11, 15, 19}];
   k = Sum[(4 j + 1) Outer[Times, UnitStep[Range[n] - j - 1],
        UnitStep[Range[n] - j - 1]], {j, 1, n - 1}];
@@ -83,12 +83,18 @@ timeData = Module[{n = 5, m = 12, l, k, c, drive, g, b, h, vals, slopes,
       {i,0,63}], {seg,4}];
   powerScale = (8 Pi (1/100)^2/3) 4 Pi 10^-7 m/100;
   corners = FoldList[advance[N[h,30], #1, #2] &, init, N[slopes,30]];
-  changes = slopes - RotateRight[slopes];
-  harmonic = Table[Module[{w = N[Pi i/(2 h), 30]},
-    -Sum[changes[[j+1]] (-I)^(i j), {j,0,3}] *
-      transfer[I w, m][[{1,3}]]/(4 h w^2)], {i,512}];
-  continuum = Table[{3 m,3}/(4 (m+2)) + 2 Re[
-    Sum[I^(i j) harmonic[[i]], {i,512}]], {j,0,4}];
+  (* On a ramp the response is static H + lag H' plus the memory of earlier
+     corners. The lag comes from the Taylor series of the transfer, because
+     the centre weights do not decay and their root sum converges slowly. *)
+  rate = roots^2;
+  lag = Module[{e, series},
+    series = Series[{3 m regular[e], e}/((D[v regular[v], v] /. v -> e) + m regular[e]), {e, 0, 2}];
+    SeriesCoefficient[#, 2] & /@ series];
+  changes = RotateRight[slopes] - slopes;
+  q = Fold[(#1 + #2/rate) Exp[-rate h] &, 0 rate, changes]/(1 - Exp[-4 h rate]);
+  continuum = vals Table[{3 m, 3}/(m + 2), {5}] +
+    Outer[Times, Prepend[slopes, Last[slopes]], lag] +
+    FoldList[(#1 + #2/rate) Exp[-rate h] &, q, changes].weights;
   state = outputs.MatrixExp[N[(3/100) g, 30]].b;
   <|"periodic_corners" -> {continuum, corners.Transpose[outputs]},
     "step_truncation" -> {First[steps], state, Abs[state - First[steps]]},
@@ -98,7 +104,7 @@ timeData = Module[{n = 5, m = 12, l, k, c, drive, g, b, h, vals, slopes,
 thinSkin = Flatten[Table[Module[{z = (1+I) depth, exactMean, q},
   exactMean = First[transfer[z^2, m]];
   q = (D[v regular[v], v] /. v -> z)/(z regular[z]);
-  {m, depth, Abs[q-1], Abs[(3 m/(z+m))/exactMean-1]}
+  {m, depth, Abs[1/q-1], Abs[(3 m/(z+m))/exactMean-1]}
 ], {m,{1,100}}, {depth,{3/2,5,15}}],1];
 record = N[Join[<|"frequency" -> frequency, "roots" -> Take[roots, 4], "step" -> steps,
     "thin_skin" -> thinSkin|>, timeData], MachinePrecision];

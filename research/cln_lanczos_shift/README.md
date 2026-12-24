@@ -97,8 +97,9 @@ contains both moment sequences. The same Galerkin argument gives
 contact through degree $`2m-1`$ for $`Y_{\rm phys}`$ at both centers,
 also for $`Z_{\rm phys}`$ when its admittance is nonzero there.
 
-Both signs of the imaginary part are therefore needed in the basis, but only
-one is solved. For real $`K,N,f`$ the solution at $`\bar s_0`$ is the
+A real model that interpolates at $`s_0`$ also interpolates at $`\bar s_0`$.
+Matching both by projection takes both snapshots in the complexified span of
+the real basis, but only one of them is solved. For real $`K,N,f`$ the solution at $`\bar s_0`$ is the
 conjugate $`\bar x`$ of the solution $`x`$ at $`s_0`$, and
 
 ```math
@@ -107,13 +108,18 @@ conjugate $`\bar x`$ of the solution $`x`$ at $`s_0`$, and
  x\bar x^T+\bar x x^T=2\left(\operatorname{Re}x\operatorname{Re}x^T+\operatorname{Im}x\operatorname{Im}x^T\right).
 ```
 
+The spans are over the complex numbers. The two real vectors are independent
+unless $`x`$ is a complex multiple of a real vector, as for a single mode or for
+$`K`$ proportional to $`N`$; then the pair adds one real state.
+
 The second identity says that a POD of the pair of snapshots and a POD of the
 two real vectors have the same modes. The real model has
 $`Y(s)=f^Tf-s\,g^T(K_r+sN_r)^{-1}g`$ with $`N=I`$ and $`g=V^Tf`$. Its poles
 $`-p_i`$ are negative and
 $`Y=(f^Tf-g^Tg)+\sum_i w_ip_i/(s+p_i)`$ with $`w_i\ge0`$ and
 $`f^Tf\ge g^Tg`$, so its Cauer expansion at $`s=0`$ has positive elements
-only. The drivers extract that ladder for an exact five-mode example and for
+only, once modes with $`w_i=0`$ are left out and the expansion stops when the
+remaining modes are used up. The drivers extract that ladder for an exact five-mode example and for
 the wire at $`s_0=100j`$.
 
 In the lossless wave pencil the shift enters as $`s_0^2=-\omega_0^2`$, which

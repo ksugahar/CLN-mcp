@@ -439,7 +439,15 @@ def test_sphere_field_contract():
         np.testing.assert_allclose(actual, np.array(row) @ [1, 1j], rtol=1e-9, atol=2e-15)
     for key in ("roots", "step", "thin_skin", "jump", "period_initial", "integrator_errors", "step_truncation", "periodic_corners"):
         np.testing.assert_allclose(python[key], wolfram[key], rtol=1e-9, atol=2e-15)
-    work, loss, residual = python["period_energy"]
+    # Regenerate the records, so that a later change of either routine is seen.
+    live = sphere.time_record()
+    for key, value in live.items():
+        if key != "period_energy":
+            np.testing.assert_allclose(value, wolfram[key], rtol=1e-9, atol=2e-15)
+    np.testing.assert_allclose(sphere.thin_skin(), wolfram["thin_skin"], rtol=1e-9)
+    # Below unit permeability the slowest root lies under pi.
+    assert sphere.step_reference([.03], .5)[0][0] == pytest.approx(2.9646350077681163)
+    work, loss, residual = live["period_energy"]
     np.testing.assert_allclose([work, loss], wolfram["period_energy"][:2], rtol=1e-9)
     assert abs(work - loss) < 1e-24
     assert max(residual, wolfram["period_energy"][2]) < 1e-24
@@ -481,5 +489,22 @@ def test_sphere_field_contract():
     with pytest.raises(AssertionError):
         np.testing.assert_allclose(displaced @ initial, reference, atol=2e-14, rtol=0)
 
-    with pytest.raises(AssertionError):
-        np.testing.assert_allclose(work * 3 / 2, wolfram["period_energy"][0], atol=0, rtol=1e-9)
+    # The loss also follows from the exact dipole moment, without the circuit.
+    period = 4 * h
+    k = np.arange(1, 2001)
+    omega = 2 * np.pi * k / period
+    slopes = np.array([1, 0, -2, 1]) / h
+    changes = slopes - np.roll(slopes, 1)
+    drive = -(np.exp(-2j * np.pi * np.outer(k, np.arange(4) / 4)) @ changes) / (period * omega**2)
+    dipole = np.array([sphere.exact(1j * w, 12)[1] for w in omega])
+    moment_loss = -2 * period * np.sum(omega * dipole.imag * abs(drive)**2)
+    moment_loss *= 4 * np.pi * .01**3 * (4e-7 * np.pi)
+    # A Fourier series, extrapolated in its cutoff, checks the periodic reference.
+    response = np.array([sphere.exact(1j * w, 12)[[0, 2]] for w in omega])
+    phases = np.exp(2j * np.pi * np.outer(np.arange(4) / 4, k))
+    partial = [.25 * np.array([36, 3]) / 14 + 2 * np.real(
+        phases[:, :n] @ (drive[:n, None] * response[:n])) for n in (500, 2000)]
+    fourier = partial[1] + (partial[1] - partial[0]) / 7
+    np.testing.assert_allclose(live["periodic_corners"][0][:4], fourier, atol=3e-6, rtol=0)
+    assert loss == pytest.approx(moment_loss, rel=1e-6)
+    assert loss * 3 / 2 != pytest.approx(moment_loss, rel=1e-6)
