@@ -121,3 +121,5 @@ The ICCG measurements above were recorded before that backend was removed. To ve
 [Conducting sphere in a uniform field](32_sphere_in_uniform_field.ipynb) covers exterior matching, transient integration and energy balance.
 
 [Bundles of round wires](33_round_wire_bundle.ipynb) covers skin and proximity effects with one ladder per wire and mode, including magnetic wires.
+
+[First stage and inner product](../research/cln_first_stage/README.md) shows which energy product makes a heat conduction circuit physical, and how convection and radiation are connected to it. The [notebook](34_first_stage_and_heat_transfer.ipynb) runs the examples.

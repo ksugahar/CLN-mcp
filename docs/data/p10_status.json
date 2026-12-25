@@ -25,6 +25,35 @@
       "notes": ""
     },
     {
+      "id": "first-stage",
+      "computation": "First stage, energy product and surface heat transfer",
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_first_stage/first_stage.py",
+        "research/cln_first_stage/radiation.py"
+      ],
+      "wolfram": [
+        "research/cln_first_stage/first_stage.wls",
+        "research/cln_first_stage/radiation.wls",
+        "research/cln_first_stage/billet.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_first_stage/python.json",
+        "research/cln_first_stage/mathematica.json",
+        "research/cln_first_stage/radiation_python.json",
+        "research/cln_first_stage/radiation_mathematica.json",
+        "research/cln_first_stage/billet_mathematica.json"
+      ],
+      "ci": "Hosted first stage contract",
+      "reference": "Exact rational matrices, Bessel series and control volumes",
+      "mutation": "Weight, surface term, emissivity and surface area",
+      "provenance": "Continued fraction, radial adaptive ODE and finite cylinder midpoint ring cells",
+      "notes": "Radial and finite cylinders have separate Mathematica solutions; reduced finite cylinder errors refer to the same mesh"
+    },
+    {
       "id": "wire-bundle",
       "computation": "Mode ladders and coupling of parallel round wires",
       "status": [

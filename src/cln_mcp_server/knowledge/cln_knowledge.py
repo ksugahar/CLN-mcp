@@ -626,6 +626,50 @@ research/cln_snapshot_order/README.md. The common Krylov space is derived in
 docs/ENERGY_POD_CLN_EQUIVALENCE.md.
 """
 
+CLN_FIRST_STAGE = """
+# First stage and K product
+
+Heat conduction with port load l: K T + M dT/dt = l F, y = l^T T.
+The choice of the first stage x0 and of the product decides whether a
+snapshot basis gives a physical circuit.
+
+- For a positive definite K take x0 = K^-1 l, the steady temperature of unit heating. Then the K product
+  of x0 with ANY temperature is the port temperature: x0^T K T = l^T T. With
+  x0 itself it is the steady thermal resistance R0, with K^-1 M x0 it is
+  the storage R0^2 C1.
+- A basis that starts with x0 and is orthogonal in one fixed product W puts the
+  heat input into the first mode for every load only if W is a multiple of K.
+- Build x0 and K from the same material constants and boundary terms.
+- Keep x0, then take the SVD of the remaining snapshots in the K product. The
+  recursion on the reduced matrices gives positive R and C with the units
+  K/W and J/K. A plain SVD spreads the port over several modes.
+- T^T K T is dissipation in W K (T0^2 times the entropy production rate near T0),
+  not energy in J. For eddy currents the resistivity form in T or J is the
+  Joule loss. The usual stiffness form of A is twice the magnetic energy.
+
+Convection and radiation:
+- Convection inside K adds the surface dissipation. The resistance integral
+  needs the volume part AND the surface part |Qn|^2/h.
+- Better for a variable or nonlinear surface law: keep the body insulated. First
+  stage = uniform temperature (measured with M: total heat capacity), then
+  the K-orthogonal shapes of heating and of surface cooling. Apply h and
+  radiation to the surface temperature outside the body. The body circuit does
+  not change with h. Check the accuracy again for a new surface law.
+- Energy view: F y = conduction dissipation + integral of T q(T) over the
+  surface + d/dt (T^T M T / 2). Radiation enters only the surface term. The
+  reduced model keeps this balance, and the K product stays fixed. This is a
+  port-Hamiltonian form with storage T^T M T / 2 (J K, not the heat content),
+  no oscillating part, and radiation as a passive element at the surface port.
+- Uniform cylinder, g = k/(h a): closed forms of all elements are in the
+  README, with a proof for every stage.
+- Keeping h as a parameter in reduced thermal models is known: Feng, Rudnyi
+  and Korvink, IEEE TCAD 24(12), 2005. Constant material properties only here.
+
+Derivation, records and limits: research/cln_first_stage/README.md and
+docs/34_first_stage_and_heat_transfer.ipynb. Thermal ladder: Tanimoto, Sugahara,
+Takahashi and Matsuo, IEEJ SA-25-014/RM-25-014 (2025).
+"""
+
 def get_cln_documentation(topic: str = "all") -> str:
     """Dispatch by topic.
 
@@ -637,6 +681,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "multiple"         - Multiple expansion points (Kuriyama 2019)
       "lanczos_shift"    - Real and complex shifts of the Lanczos recursion
       "snapshot_order"   - Snapshot choice and order: POD against the CLN basis
+      "first_stage"      - First stage, K product, convection and radiation
       "mode_ladders"     - Analytic slab, cylinder and sphere modes
       "sphere_field"     - Conducting sphere in a uniform field
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
@@ -677,6 +722,8 @@ def get_cln_documentation(topic: str = "all") -> str:
 
     if topic in ("snapshot_order", "snapshots", "euclid", "greedy"):
         return CLN_SNAPSHOT_ORDER
+    if topic in ("first_stage", "k_product", "convection", "radiation"):
+        return CLN_FIRST_STAGE
     if topic == "lanczos_shift":
         return CLN_LANCZOS_SHIFT
     if topic in ("nonlinear", "hysteresis", "saturation"):
@@ -691,12 +738,12 @@ def get_cln_documentation(topic: str = "all") -> str:
     if topic == "all":
         return "\n\n".join([
             CLN_OVERVIEW, CLN_BASIC_RECURSION, CLN_MULTIPLE_EXPANSION,
-            CLN_LANCZOS_SHIFT, CLN_SNAPSHOT_ORDER,
+            CLN_LANCZOS_SHIFT, CLN_SNAPSHOT_ORDER, CLN_FIRST_STAGE,
             CLN_NONLINEAR, CLN_APPLICATIONS, CLN_PGD_POSITIONING,
             CLN_SURFACE_ENRICHMENT, CLN_SAME_CIRCUIT,
         ])
     raise ValueError(
         f"Unknown topic '{topic}'. Available: "
-        "all, overview, recursion, multiple, lanczos_shift, snapshot_order, mode_ladders, sphere_field, nonlinear, applications, "
+        "all, overview, recursion, multiple, lanczos_shift, snapshot_order, first_stage, mode_ladders, sphere_field, nonlinear, applications, "
         "pgd_positioning, surface_enrichment, same_circuit."
     )

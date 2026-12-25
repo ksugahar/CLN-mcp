@@ -406,6 +406,20 @@ def test_analytic_mode_ladder_contracts():
     test_mcp_topic()
 
 
+def test_first_stage_contract():
+    from test_cln_first_stage import (
+        test_billet_geometry_and_independent_solution, test_cooling_outside_the_body, test_programs_agree, test_radiation_matches_control_volumes,
+        test_reduced_billet, test_topic, test_wrong_choices_are_visible)
+
+    test_programs_agree()
+    test_wrong_choices_are_visible()
+    test_cooling_outside_the_body()
+    test_radiation_matches_control_volumes()
+    test_billet_geometry_and_independent_solution()
+    test_reduced_billet()
+    test_topic()
+
+
 def test_wire_bundle_contract():
     from test_cln_wire_bundle import (
         test_bundle_matches_surface_solution, test_elements_and_impedance,
