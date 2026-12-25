@@ -19,8 +19,8 @@
         "research/cln_snapshot_order/mathematica.json"
       ],
       "ci": "Hosted test_snapshot_order_contract",
-      "reference": "Closed first-mode tilt and moment determinants",
-      "mutation": "Plain inner product, unit-length snapshots, reverse order",
+      "reference": "First-mode tilt formula (symbolic for two frequencies), snapshot residual and moment determinants",
+      "mutation": "Plain inner product; unit-length and reversed arrangements evaluated as contrasts",
       "provenance": "Field recursion in Python, three-term recursion in Mathematica",
       "notes": ""
     },

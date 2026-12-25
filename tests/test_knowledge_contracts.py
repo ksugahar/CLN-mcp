@@ -511,10 +511,11 @@ def test_sphere_field_contract():
 
 
 def test_snapshot_order_contract():
-    """Guards: energy product, snapshot scaling and order, ladder numbers.
+    """Guards: energy product, snapshot equation and phase, scaling and order, ladder numbers.
     Assumes: a linear pencil; the Mathematica record is rerun locally."""
     import importlib.util
     import json
+    from fractions import Fraction
     from pathlib import Path
 
     import numpy as np
@@ -522,7 +523,7 @@ def test_snapshot_order_contract():
     from cln_mcp_server import server
 
     topic = server.cln_knowledge("basics", "snapshot_order")
-    assert "never" in topic and "research/cln_snapshot_order/README.md" in topic
+    assert "never equal" in topic and "min(g, 2r+1)" in topic and "research/cln_snapshot_order/README.md" in topic
     assert topic in server.cln_knowledge("basics", "all")
     folder = Path(__file__).resolve().parents[1] / "research/cln_snapshot_order"
     spec = importlib.util.spec_from_file_location("snapshot_order", folder / "snapshot_order.py")
@@ -552,7 +553,23 @@ def test_snapshot_order_contract():
     np.testing.assert_allclose(high / low, 100, rtol=1e-4)
     np.testing.assert_allclose(low[0], float(actual["band"]["1e-3"]["first_mode_prediction"]), rtol=1e-5)
     assert all(row["lost_energy_minus_tail"] < 1e-50 for row in actual["band"].values())
-    # Each of these changes must destroy the agreement.
+    # The angles are blind to the sign of the imaginary part; the equation is not.
+    assert all(row["snapshot_residual"] < 1e-60 for row in actual["band"].values())
+    # Physical anchors of the slab: linear source field, tau = L^2/3, continuum values of c2 and c3.
+    vectors, tau = program.exact_vectors(1)
+    assert [float(v) for v in vectors[0]] == [j / 8 for j in range(1, 9)] and float(tau) == 1 / 3
+    numbers = [float(Fraction(v)) for v in actual["ladder_euclid"][:3]]
+    np.testing.assert_allclose(numbers, [1, 1 / 5, 3 / 35], atol=0.01)
+    # Greedy vectors and spaces of complete pairs also converge with omega^2; a member of a pair does not.
+    for key, part in (("greedy_mode", slice(1, None)), ("equal_length_space", [1, 3])):
+        low, high = [np.array(actual["band"][top][key], float)[part] for top in ("1e-3", "1e-2")]
+        np.testing.assert_allclose(high / low, 100, rtol=1e-3, err_msg=key)
+    # One frequency gives three independent snapshots, so only three modes converge.
+    space = program.Space()
+    columns = space.band("1e-3")
+    few = np.array(program.mode_sines(program.svd([columns[0], *columns[-2:]])[0], space.cln), float)
+    assert max(few[:3]) < 1e-6 < 1e-3 < few[3]
+    # These other arrangements must stay away from the CLN vectors.
     assert float(actual["mutation_plain_inner_product"][1]) > 0.5
     assert float(actual["band"]["1e-3"]["equal_length_mode"][0]) > 0.1
     assert float(actual["derivatives_reversed"][0]) > 0.1

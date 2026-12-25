@@ -56,6 +56,7 @@ rows = Association[Table[
         "sigma_squared" -> number /@ (energy[[;; stages]]/First[energy]),
         "equal_length_mode" -> number /@ tilts[u1, reference],
         "equal_length_space" -> number /@ angles[u1, reference],
+        "greedy_mode" -> number /@ tilts[g, reference],
         "greedy_space" -> number /@ angles[g, reference], "greedy_picks" -> order|>],
     {pair, {{"1/1000", "1e-3"}, {"1/100", "1e-2"}, {"1/10", "1e-1"}, {"1", "1"}, {"10", "10"}}},
     {top, {pair[[1]]}}, {name, {pair[[2]]}}] // Flatten];
@@ -67,11 +68,14 @@ result = <|"cells" -> cells, "samples" -> samples,
    "band" -> rows, "ladder_hankel" -> (ToString[InputForm[#]] & /@ numbers),
    "mutation_plain_inner_product" -> number /@ tilts[First[modes[band[1/1000, True]]], cln[True]]|>;
 
-(* Symbolic: the first SVD mode tilts by the sum of omega^2. x1, x2 are split along and across x0. *)
-gram = {{d^2, 0}, {0, 0}} + Sum[Outer[Times, {d - w[j]^2 a2, -w[j]^2 p2}, {d - w[j]^2 a2, -w[j]^2 p2}]
-      + w[j]^2 Outer[Times, {a1, p1}, {a1, p1}], {j, 2}];
-tilt = Normal[Series[(gram[[1, 2]]/gram[[1, 1]]) /. w[j_] :> eps v[j], {eps, 0, 2}]];
-proof = Simplify[tilt - eps^2 (v[1]^2 + v[2]^2) (a1 p1/d - p2)/(3 d)];
-If[proof =!= 0, Print["tilt formula failed: ", proof]; Exit[1]];
+(* Symbolic: the first SVD mode tilts by the sum of omega^2. x1 and x2 are in general position:
+   axis 1 is x0, x1 lies in the plane of axes 1 and 2, x2 anywhere in the space of the three. *)
+realPart[j_] := {d, 0, 0} - w[j]^2 {a2, p2, r2}; imaginaryPart[j_] := -w[j] {a1, p1, 0};
+gram = Outer[Times, {d, 0, 0}, {d, 0, 0}] + Sum[Outer[Times, realPart[j], realPart[j]]
+      + Outer[Times, imaginaryPart[j], imaginaryPart[j]], {j, 2}] /. w[j_] :> eps v[j];
+mode = {1, 0, 0} + eps^2 (v[1]^2 + v[2]^2)/(3 d) {0, a1 p1/d - p2, -r2};
+(* The mode must solve the eigenvalue equation up to terms of order eps^4 across x0. *)
+proof = Simplify[Normal[Series[(gram.mode - (gram.mode)[[1]] mode)[[2 ;;]], {eps, 0, 3}]]];
+If[proof =!= {0, 0}, Print["tilt formula failed: ", proof]; Exit[1]];
 Export[FileNameJoin[{DirectoryName[$InputFileName], "mathematica.json"}], result, "RawJSON"];
 Print["tilt formula verified; records written"];

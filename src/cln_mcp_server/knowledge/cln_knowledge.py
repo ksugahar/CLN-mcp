@@ -592,31 +592,34 @@ research/cln_lanczos_shift and docs/30_lanczos_shift.ipynb.
 CLN_SNAPSHOT_ORDER = """
 ## Snapshot order: when energy POD is the CLN
 
-Linear problem (K + sS) x = b, x0 = K^-1 b, x_{j+1} = K^-1 S x_j, energy
-product <u,v> = u^T K v. For conductor currents K is the resistance
-matrix and the product is the Joule loss.
+Linear problem (K + sS) x = b with one port, K symmetric positive definite,
+S symmetric positive semidefinite, x0 = K^-1 b, x_{j+1} = K^-1 S x_j, energy
+product <u,v> = u^T K v. For conductor currents K is the resistance matrix
+and the product is the Joule loss. Only the g independent x_j count.
 
 1. Gram-Schmidt of the zero-frequency derivatives x0, x1, x2, ... in this
-   order gives the CLN field vectors exactly.
+   order gives the CLN field vectors exactly, up to sign and length.
 2. An SVD of the same derivatives, or the reverse order, spans the same
-   space only when all vectors are kept. Single modes differ.
-3. Solutions near zero frequency (DC state, real and imaginary parts)
-   followed by one SVD in the energy product converge to the CLN vectors
-   mode by mode, with an error proportional to omega^2. They are never
-   equal at a nonzero frequency. A greedy choice of the largest remaining
-   energy converges as a space.
-4. Keep the snapshot lengths. With unit-length snapshots single modes do not
-   converge at any frequency.
+   space when all directions are kept. Single modes generally differ.
+3. Take the DC state and the real and imaginary parts of solutions at r
+   distinct frequencies in fixed ratio, and one SVD in the energy product.
+   As the frequencies go to zero, the first min(g, 2r+1) modes converge to the
+   CLN vectors one by one with an error O(omega^2). For g >= 2 the first
+   mode is never equal to x0 at a nonzero frequency. A greedy choice of
+   the largest remaining energy converges in the same way.
+4. Keep the snapshot lengths. With unit-length snapshots modes 1-2, 3-4,
+   ... mix, and only the space of complete pairs converges.
 
 The squared singular value is the energy of the mode summed over the
 given snapshots, so it depends on the set and its scaling. Near zero
 frequency x_j carries omega^j, which makes the energy ranking the order of
-the ladder stages. A wide band gives its own ranking and another basis.
+the ladder stages. A wide band gives its own ranking and generally
+another basis.
 
 Euclid's algorithm on the series of Y(s)/Y(0) gives the ladder numbers. The CLN
-orthogonalization gives the same fractions and keeps its digits in floating
-point. The continued fraction needs a fixed linear pencil. A saturating
-material has no single Y(s), but its solutions can serve as snapshots.
+orthogonalization gives the same fractions in exact arithmetic. The
+continued fraction needs a fixed linear pencil. A saturating material has
+no single Y(s), but its solutions can serve as snapshots.
 
 Tables, the first-mode formula and both programs are in
 research/cln_snapshot_order/README.md. The common Krylov space is derived in

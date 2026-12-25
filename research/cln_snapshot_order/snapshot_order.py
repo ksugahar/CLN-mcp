@@ -62,16 +62,23 @@ def exact_vectors(count):
 
 def field_ladder(stages):
     """Fields of the Cauer recursion, before normalization, in exact arithmetic."""
+    # The names are those of the ladder elements: K gives the inductance, S the loss term.
     k, s = matrices()
     h = solve(k, [Fraction(0)] * (CELLS - 1) + [Fraction(1)])
     e, fields = [Fraction(0)] * CELLS, []
     for _ in range(stages):
         fields.append(h)
+        if len(fields) == stages:
+            return fields
         inductance = dot(h, apply(k, h))
         e = [a + c / inductance for a, c in zip(e, h)]
         loss = dot(e, apply(s, e))
+        if loss == 0:
+            break
         h = [a - c / loss for a, c in zip(h, solve(k, apply(s, e)))]
-    return fields
+        if not any(h):
+            break
+    raise ValueError(f"the ladder ends after {len(fields)} stages")
 
 
 def ladder_numbers(count):
@@ -138,6 +145,7 @@ def gram_schmidt(columns, count=MODES):
         basis.append(x / mp.norm(x))
         if len(basis) == count:
             return basis
+    raise ValueError(f"only {len(basis)} vectors for {count} modes")
 
 
 def svd(columns, count=MODES):
@@ -179,19 +187,34 @@ def space_sines(basis, reference):
             for r in reference[:n]:
                 v = v - r * mp.fdot(r, basis[j])
             rest[:, j] = v
-        out.append(mp.sqrt(max(mp.eigsy(rest.T * rest, eigvals_only=True))))
+        out.append(mp.sqrt(max(0, *mp.eigsy(rest.T * rest, eigvals_only=True))))
     return out
 
 
 def first_mode_prediction(space, top):
     """Leading-order tilt of the first SVD mode away from the DC state."""
-    q = space.cln[0]
     size = mp.norm(space.x[0])
+    q = space.x[0] / size
     a, b = space.x[1], space.x[2]
     tilt = a * (mp.fdot(q, a) / size) - b
     tilt = tilt - q * mp.fdot(q, tilt)
     total = sum((mpf(top) * mpf(j * j) / SAMPLES**2)**2 for j in range(1, SAMPLES + 1))
     return total / (SAMPLES + 1) * mp.norm(tilt) / size
+
+
+def snapshot_residual(space, top):
+    """Largest residual of (K + j omega S) x = b, which also fixes the sign of the imaginary part."""
+    k, s = matrices()
+    _, tau = exact_vectors(1)
+    number = lambda q: mpf(q.numerator) / q.denominator
+    columns, back, worst = space.band(top), mp.inverse(space.root), mpf(0)
+    for j in range(1, SAMPLES + 1):
+        omega = mpf(top) * mpf(j * j) / SAMPLES**2 / number(tau)
+        x = back * (columns[2 * j - 1] + mp.mpc(0, 1) * columns[2 * j])
+        for i in range(CELLS):
+            row = sum((number(k[i][m]) + mp.mpc(0, 1) * omega * number(s[i][m])) * x[m] for m in range(CELLS))
+            worst = max(worst, abs(row - (i == CELLS - 1)))
+    return worst
 
 
 def unit(columns):
@@ -225,9 +248,11 @@ def record():
             "svd_mode": text(mode_sines(basis, space.cln)), "svd_space": text(space_sines(basis, space.cln)),
             "sigma_squared": text([v / values[0] for v in values[:MODES]]),
             "lost_energy_minus_tail": max(abs(float(v)) for v in lost),
+            "snapshot_residual": float(snapshot_residual(space, top)),
             "first_mode_prediction": mp.nstr(first_mode_prediction(space, top), 20),
             "equal_length_mode": text(mode_sines(scaled, space.cln)),
             "equal_length_space": text(space_sines(scaled, space.cln)),
+            "greedy_mode": text(mode_sines(chosen, space.cln)),
             "greedy_space": text(space_sines(chosen, space.cln)), "greedy_picks": picks}
     euclid, lanczos = ladder_numbers(2 * MODES - 1)
     result["ladder_euclid"], result["ladder_lanczos"] = [str(v) for v in euclid], [str(v) for v in lanczos]
