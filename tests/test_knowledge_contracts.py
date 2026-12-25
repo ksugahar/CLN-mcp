@@ -409,13 +409,14 @@ def test_analytic_mode_ladder_contracts():
 def test_first_stage_contract():
     from test_cln_first_stage import (
         test_billet_geometry_and_independent_solution, test_cooling_outside_the_body, test_programs_agree, test_radiation_matches_control_volumes,
-        test_reduced_billet, test_topic, test_wrong_choices_are_visible)
+        test_reduced_billet, test_relation_to_the_cln, test_topic, test_wrong_choices_are_visible)
 
     test_programs_agree()
     test_wrong_choices_are_visible()
     test_cooling_outside_the_body()
     test_radiation_matches_control_volumes()
     test_billet_geometry_and_independent_solution()
+    test_relation_to_the_cln()
     test_reduced_billet()
     test_topic()
 

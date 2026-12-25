@@ -659,7 +659,10 @@ Convection and radiation:
   surface + d/dt (T^T M T / 2). Radiation enters only the surface term. The
   reduced model keeps this balance, and the K product stays fixed. This is a
   port-Hamiltonian form with storage T^T M T / 2 (J K, not the heat content),
-  no oscillating part, and radiation as a passive element at the surface port.
+  no oscillating part, and radiation as a passive element at the surface port
+  (absolute temperatures of zero or more; passivity does not bound T).
+- With h inside K and the recursion's snapshots the reduced model is the CLN for
+  that h. The insulated body with h outside is another model at finite order.
 - Uniform cylinder, g = k/(h a): closed forms of all elements are in the
   README, with a proof for every stage.
 - Keeping h as a parameter in reduced thermal models is known: Feng, Rudnyi

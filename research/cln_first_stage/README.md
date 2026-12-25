@@ -168,7 +168,7 @@ The recurrence, started at $`m=2`$, gives the internal ladder.
 In the 17-node example one body with five shapes is used for $`h=0.1,1,10,100`$ and 1000.
 The steady resistance is exact for every positive $`h`$, because the steady solution
 is a sum of three of the shapes. The largest impedance error is 2.2% at the same nine
-frequencies, and slightly larger between them.
+frequencies. A denser sweep found 2.25%.
 
 ### The same view as an energy-based POD
 
@@ -186,12 +186,21 @@ F\,y=\underbrace{\int_\Omega k|\nabla T|^2}_{\text{conduction}}
 | Other shapes | orthogonal in $`K`$, or an SVD in $`K`$ | dissipation of conduction |
 | Convection and radiation | not in the product | surface term of the balance |
 
-The product stays fixed because it contains only the linear conduction. The coefficient of
-radiation changes with temperature, so a linear ladder with constant elements cannot contain
-it. The reduced equations can: the reduced model obeys the same balance, with its own
-temperature in every term. The surface term is never negative, since $`q(T)`$ has the sign of
-$`T`$. Reduction therefore cannot turn cooling into a source of heat. Without radiation, and
-with the snapshots of the recursion, the reduced model is the CLN.
+The product stays fixed because it contains only the linear conduction. The effective
+conductance of radiation changes with temperature, so a linear ladder with constant elements
+cannot contain it. The reduced equations can: the reduced model obeys the same balance in
+continuous time, with its own temperature in every term.
+
+For absolute surface temperatures of zero or more, $`q(T)`$ has the sign of $`T`$ and the
+surface term is not negative. It never adds storage. The heat itself flows inward where
+the surface is colder than the surroundings. The balance does not limit the reduced
+temperature, so check that it stays physical.
+
+The relation to the CLN depends on where convection is placed. With linear convection inside
+$`K`$ and the snapshots of the recursion for the same $`h`$, the reduced model is the CLN. The
+insulated body with convection outside is another reduced model. It starts with the uniform
+temperature instead of $`K^{-1}\ell`$, and with a finite number of shapes its response generally
+differs from that CLN. For the uniform cylinder the two complete ladders have the same impedance.
 
 This is a port-Hamiltonian form without an oscillating part. The storage function is
 $`\mathcal H=T^TMT/2`$, conduction is the internal resistive part, and heating and surface are

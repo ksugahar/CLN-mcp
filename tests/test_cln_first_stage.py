@@ -65,6 +65,23 @@ def test_cooling_outside_the_body():
         assert item["circuits_agree"] < 1e-12
 
 
+def test_relation_to_the_cln():
+    """Convection inside K gives the CLN; the insulated body is another model at finite order."""
+    K, M, load = first_stage.cylinder(cooling=0.0)
+    e = np.eye(len(load))[-1]
+    cooled = K + 10*np.outer(e, e)
+    vectors = [np.linalg.solve(cooled, load)]
+    for _ in range(2):
+        vectors.append(np.linalg.solve(cooled, M @ vectors[-1]))
+    krylov = first_stage.product_basis(np.column_stack(vectors), cooled)
+    ladder = first_stage.physical_cln(cooled, M, load, 3)
+    uniform = np.ones((len(load), 1))
+    for s in (0.0, 3j):
+        assert first_stage.galerkin(cooled, M, load, krylov, s) == pytest.approx(ladder.impedance(s), rel=1e-10)
+        one = first_stage.physical_cln(cooled, M, load, 1).impedance(s)
+        assert abs(first_stage.galerkin(cooled, M, load, uniform, s)/one - 1) > 0.05
+
+
 def test_radiation_matches_control_volumes():
     wolfram, stored = load("radiation_mathematica.json"), load("radiation_python.json")["radial"]
     for name, reference in wolfram.items():
@@ -91,7 +108,9 @@ def test_billet_geometry_and_independent_solution():
     assert body.M.sum() == pytest.approx(radiation.CAPACITY*np.pi*a*a*length, rel=1e-12)
     wolfram, stored = load("billet_mathematica.json"), load("radiation_python.json")["billet"]
     assert wolfram["grid_change"] < 0.6
-    np.testing.assert_allclose(stored["places"], wolfram["places"], atol=0.7)
+    np.testing.assert_allclose(stored["places"], wolfram["places"], rtol=0, atol=0.7)
+    with pytest.raises(ValueError, match="compared places and times"):
+        radiation.billet_case(dt=0.7, body=body)
     # A coarse live run is still within 1.5 % of the separate solution.
     result = radiation.billet_case(counts=(9,), dt=0.5, body=radiation.Billet(14, 16))[3]
     np.testing.assert_allclose(result["places"], wolfram["places"], rtol=0.015)

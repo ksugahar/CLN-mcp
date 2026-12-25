@@ -155,6 +155,9 @@ class Billet:
 def billet_case(counts=(5, 9, 13, 17), dt=0.25, stop=120.0, body=None):
     """Errors are relative to the full model with the same mesh and time step."""
     body = body or Billet()
+    steps = np.array([60, 120])/dt
+    if len(body.z) % 2 == 0 or stop < 120 or not np.allclose(steps, np.rint(steps), rtol=0, atol=1e-9):
+        raise ValueError("the mesh and time steps must contain the compared places and times")
     time = np.arange(1, round(stop/dt)+1)*dt
     on = np.where(time <= 60, 4000.0, 0.0)
     training = np.hstack([body.run(on, dt, h, 0.0) for h in (20.0, 400.0)])
@@ -165,9 +168,7 @@ def billet_case(counts=(5, 9, 13, 17), dt=0.25, stop=120.0, body=None):
     # Middle of the length, 25 mm above it, and the centre of the end face.
     columns, rows = len(body.z), (len(body.z)-1)//2
     places = [columns*(len(body.r)-1), columns*(len(body.r)-1) + rows, columns-1]
-    at = [round(t/dt) - 1 for t in (60, 120)]
-    if len(body.z) % 2 == 0 or stop < 120 or not np.allclose(time[at], (60, 120)):
-        raise ValueError("the mesh and time steps must contain the compared places and times")
+    at = np.rint(steps).astype(int) - 1
     result = {"unknowns": len(body.load), "places": full[np.ix_(places, at)].T.tolist(), "peak_surface_celsius": float(top.max() + AMBIENT - 273.15),
               "largest_surface_difference": float(np.ptp(top, axis=0).max()),
               "radiated_share": lost(top, 0, 0.8)/lost(top, 15.0, 0.8), "error": {}, "heat_balance": {}}
