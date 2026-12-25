@@ -508,3 +508,52 @@ def test_sphere_field_contract():
     np.testing.assert_allclose(live["periodic_corners"][0][:4], fourier, atol=3e-6, rtol=0)
     assert loss == pytest.approx(moment_loss, rel=1e-6)
     assert loss * 3 / 2 != pytest.approx(moment_loss, rel=1e-6)
+
+
+def test_snapshot_order_contract():
+    """Guards: energy product, snapshot scaling and order, ladder numbers.
+    Assumes: a linear pencil; the Mathematica record is rerun locally."""
+    import importlib.util
+    import json
+    from pathlib import Path
+
+    import numpy as np
+
+    from cln_mcp_server import server
+
+    topic = server.cln_knowledge("basics", "snapshot_order")
+    assert "never" in topic and "research/cln_snapshot_order/README.md" in topic
+    assert topic in server.cln_knowledge("basics", "all")
+    folder = Path(__file__).resolve().parents[1] / "research/cln_snapshot_order"
+    spec = importlib.util.spec_from_file_location("snapshot_order", folder / "snapshot_order.py")
+    program = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(program)
+    actual = json.loads(json.dumps(program.record()))
+    stored, wolfram = [json.loads((folder / name).read_text(encoding="utf-8"))
+                       for name in ("python.json", "mathematica.json")]
+
+    def same(a, b, key):
+        np.testing.assert_allclose(np.array(a, float), np.array(b, float), rtol=1e-12, atol=1e-60, err_msg=key)
+
+    assert actual["ladder_euclid"] == actual["ladder_lanczos"] == wolfram["ladder_hankel"] == stored["ladder_euclid"]
+    for reference in (stored, wolfram):
+        for key in ("derivatives_in_order", "derivatives_reversed", "mutation_plain_inner_product"):
+            same(actual[key], reference[key], key)
+        for key in ("mode", "space"):
+            same(actual["derivatives_svd"][key], reference["derivatives_svd"][key], key)
+        assert reference["band"].keys() == actual["band"].keys()
+        for top, row in reference["band"].items():
+            for key, value in row.items():
+                same(actual["band"][top][key], value, f"{top} {key}")
+
+    # Derivatives in order are exact; near-DC solutions converge with omega^2.
+    assert max(map(float, actual["derivatives_in_order"])) < 1e-60
+    low, high = [np.array(actual["band"][top]["svd_mode"], float) for top in ("1e-3", "1e-2")]
+    np.testing.assert_allclose(high / low, 100, rtol=1e-4)
+    np.testing.assert_allclose(low[0], float(actual["band"]["1e-3"]["first_mode_prediction"]), rtol=1e-5)
+    assert all(row["lost_energy_minus_tail"] < 1e-50 for row in actual["band"].values())
+    # Each of these changes must destroy the agreement.
+    assert float(actual["mutation_plain_inner_product"][1]) > 0.5
+    assert float(actual["band"]["1e-3"]["equal_length_mode"][0]) > 0.1
+    assert float(actual["derivatives_reversed"][0]) > 0.1
+    assert float(actual["derivatives_svd"]["mode"][0]) > 0.1

@@ -2,6 +2,29 @@
   "source_commit": "43a796fc13098e895b5e9a2595ef783f019662a2",
   "items": [
     {
+      "id": "snapshot-order",
+      "computation": "Order, scaling and choice of linear snapshots against the CLN basis",
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_snapshot_order/snapshot_order.py"
+      ],
+      "wolfram": [
+        "research/cln_snapshot_order/snapshot_order.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_snapshot_order/python.json",
+        "research/cln_snapshot_order/mathematica.json"
+      ],
+      "ci": "Hosted test_snapshot_order_contract",
+      "reference": "Closed first-mode tilt and moment determinants",
+      "mutation": "Plain inner product, unit-length snapshots, reverse order",
+      "provenance": "Field recursion in Python, three-term recursion in Mathematica",
+      "notes": ""
+    },
+    {
       "id": "sphere-field",
       "computation": "Conducting sphere frequency and time response",
       "status": [

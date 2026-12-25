@@ -200,6 +200,8 @@ The [slab Cauer conversion study](docs/slab_cauer_transform.md) verifies finite 
 
 [Real and complex Lanczos shifts](docs/30_lanczos_shift.ipynb) derives the shifted ladder and runs the round-wire, real-projection and wave examples.
 
+[Snapshot order](research/cln_snapshot_order/README.md) shows when an energy POD basis equals the CLN basis, when it only converges to it, and how Euclid's algorithm fits in.
+
 [Analytic mode ladders](docs/31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.
 
 [Conducting sphere in a uniform field](docs/32_sphere_in_uniform_field.ipynb) covers exterior matching, transient integration and energy balance.

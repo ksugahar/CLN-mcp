@@ -589,6 +589,40 @@ The exact small pencils, Bessel wire example and executed plots are in
 research/cln_lanczos_shift and docs/30_lanczos_shift.ipynb.
 """
 
+CLN_SNAPSHOT_ORDER = """
+## Snapshot order: when energy POD is the CLN
+
+Linear problem (K + sS) x = b, x0 = K^-1 b, x_{j+1} = K^-1 S x_j, energy
+product <u,v> = u^T K v. For conductor currents K is the resistance
+matrix and the product is the Joule loss.
+
+1. Gram-Schmidt of the zero-frequency derivatives x0, x1, x2, ... in this
+   order gives the CLN field vectors exactly.
+2. An SVD of the same derivatives, or the reverse order, spans the same
+   space only when all vectors are kept. Single modes differ.
+3. Solutions near zero frequency (DC state, real and imaginary parts)
+   followed by one SVD in the energy product converge to the CLN vectors
+   mode by mode, with an error proportional to omega^2. They are never
+   equal at a nonzero frequency. A greedy choice of the largest remaining
+   energy converges as a space.
+4. Keep the snapshot lengths. With unit-length snapshots single modes do not
+   converge at any frequency.
+
+The squared singular value is the energy of the mode summed over the
+given snapshots, so it depends on the set and its scaling. Near zero
+frequency x_j carries omega^j, which makes the energy ranking the order of
+the ladder stages. A wide band gives its own ranking and another basis.
+
+Euclid's algorithm on the series of Y(s)/Y(0) gives the ladder numbers. The CLN
+orthogonalization gives the same fractions and keeps its digits in floating
+point. The continued fraction needs a fixed linear pencil. A saturating
+material has no single Y(s), but its solutions can serve as snapshots.
+
+Tables, the first-mode formula and both programs are in
+research/cln_snapshot_order/README.md. The common Krylov space is derived in
+docs/ENERGY_POD_CLN_EQUIVALENCE.md.
+"""
+
 def get_cln_documentation(topic: str = "all") -> str:
     """Dispatch by topic.
 
@@ -599,6 +633,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "recursion"        - Basic A-formulation recursion + Cauer circuit
       "multiple"         - Multiple expansion points (Kuriyama 2019)
       "lanczos_shift"    - Real and complex shifts of the Lanczos recursion
+      "snapshot_order"   - Snapshot choice and order: POD against the CLN basis
       "mode_ladders"     - Analytic slab, cylinder and sphere modes
       "sphere_field"     - Conducting sphere in a uniform field
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
@@ -637,6 +672,8 @@ def get_cln_documentation(topic: str = "all") -> str:
             "See docs/31_mode_ladders.ipynb and research/cln_mode_ladders/README.md."
         )
 
+    if topic in ("snapshot_order", "snapshots", "euclid", "greedy"):
+        return CLN_SNAPSHOT_ORDER
     if topic == "lanczos_shift":
         return CLN_LANCZOS_SHIFT
     if topic in ("nonlinear", "hysteresis", "saturation"):
@@ -651,12 +688,12 @@ def get_cln_documentation(topic: str = "all") -> str:
     if topic == "all":
         return "\n\n".join([
             CLN_OVERVIEW, CLN_BASIC_RECURSION, CLN_MULTIPLE_EXPANSION,
-            CLN_LANCZOS_SHIFT,
+            CLN_LANCZOS_SHIFT, CLN_SNAPSHOT_ORDER,
             CLN_NONLINEAR, CLN_APPLICATIONS, CLN_PGD_POSITIONING,
             CLN_SURFACE_ENRICHMENT, CLN_SAME_CIRCUIT,
         ])
     raise ValueError(
         f"Unknown topic '{topic}'. Available: "
-        "all, overview, recursion, multiple, lanczos_shift, mode_ladders, sphere_field, nonlinear, applications, "
+        "all, overview, recursion, multiple, lanczos_shift, snapshot_order, mode_ladders, sphere_field, nonlinear, applications, "
         "pgd_positioning, surface_enrichment, same_circuit."
     )

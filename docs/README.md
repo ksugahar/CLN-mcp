@@ -114,6 +114,8 @@ The ICCG measurements above were recorded before that backend was removed. To ve
 
 [Real and complex Lanczos shifts](30_lanczos_shift.ipynb) derives the shifted ladder and runs the round-wire, real-projection and wave examples.
 
+[Snapshot order](../research/cln_snapshot_order/README.md) shows when an energy POD basis equals the CLN basis, when it only converges to it, and how Euclid's algorithm fits in.
+
 [Analytic mode ladders](31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.
 
 [Conducting sphere in a uniform field](32_sphere_in_uniform_field.ipynb) covers exterior matching, transient integration and energy balance.
