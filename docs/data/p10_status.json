@@ -25,6 +25,29 @@
       "notes": ""
     },
     {
+      "id": "wire-bundle",
+      "computation": "Mode ladders and coupling of parallel round wires",
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_wire_bundle/wire_bundle.py"
+      ],
+      "wolfram": [
+        "research/cln_wire_bundle/wire_bundle.wls"
+      ],
+      "other": [],
+      "records": [
+        "research/cln_wire_bundle/python.json",
+        "research/cln_wire_bundle/mathematica.json"
+      ],
+      "ci": "Hosted wire bundle contract",
+      "reference": "Bessel series and surface matching",
+      "mutation": "Element order, sine sign and magnetization response",
+      "provenance": "Independent symbolic elements and multi-wire matching",
+      "notes": ""
+    },
+    {
       "id": "sphere-field",
       "computation": "Conducting sphere frequency and time response",
       "status": [

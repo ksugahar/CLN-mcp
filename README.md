@@ -205,3 +205,5 @@ The [slab Cauer conversion study](docs/slab_cauer_transform.md) verifies finite 
 [Analytic mode ladders](docs/31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.
 
 [Conducting sphere in a uniform field](docs/32_sphere_in_uniform_field.ipynb) covers exterior matching, transient integration and energy balance.
+
+[Bundles of round wires](docs/33_round_wire_bundle.ipynb) covers skin and proximity effects with one ladder per wire and mode, including magnetic wires.

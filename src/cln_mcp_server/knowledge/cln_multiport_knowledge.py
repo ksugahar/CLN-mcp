@@ -801,6 +801,42 @@ Saturation-generated harmonics need extra surface ports, which is the same multi
 
 
 
+WIRE_BUNDLE = """
+# Parallel round wires as coupled mode ladders
+
+One ladder per wire and mode: the net current and each cos/sin(m theta).
+Per unit length, with p_n = mu_r + 1 + 2 n (n + m + 1)/m and m >= 1:
+
+  R_2n     = (m + 1 + 2n) p_n^2 / (2 mu_r^2 pi sigma a^2)
+  L_(2n+1) = mu0 p_n p_(n+1) / (8 pi mu_r (2n + m + 2))
+
+Net current: R_2n = (2n+1)/(pi sigma a^2), L_(2n+1) = mu0 mu_r/(8 pi (n+1)),
+with -mu0 ln(a/r0)/(2 pi) kept in the coupling matrix (r0: reference distance).
+
+Coupling matrix: L_c = (I - T P)^-1 T C, plus the logarithm above on the
+diagonal of the net-current modes. T holds the outside fields translated from other wires, C is
+mu0/(2 pi) or mu0/(2 pi m), and P = (mu_r - 1)/(mu_r + 1) is the static
+magnetization response of each mode m >= 1 (zero for the net current).
+The matrix is symmetric: use mutual inductances or current-controlled
+voltage sources of gain s times the matrix.
+
+- Nonmagnetic wires have P = 0, and modes of one wire stay uncoupled.
+- Magnetic wires need P. Without it the admittance matrix of four wires with
+  mu_r = 10 at frequency 1 had a relative Frobenius error of 22 %, and more
+  modes did not help.
+- The response is independent of r0 when the net currents sum to zero. The
+  stored energy was positive for such currents in the tested bundles. Without
+  a return conductor L can have a negative eigenvalue.
+- Closer wires need more modes. A larger omega mu0 mu_r sigma a^2 needs more
+  stages.
+- Linear uniform material and long parallel wires only.
+
+Source of the ladder and controlled-source scheme: Nakaya and Sugahara,
+IEEJ SA-20-050 / RM-20-074 (2020). Its printed equations (28)-(33) and
+(37)-(39) contain errors. Do not copy them; the README lists the corrections.
+See docs/33_round_wire_bundle.ipynb and research/cln_wire_bundle/README.md.
+"""
+
 _TOPICS = {
     "overview": OVERVIEW,
     "multiport_theory": MULTIPORT_THEORY,
@@ -812,6 +848,7 @@ _TOPICS = {
     "euclid_tiles": EUCLID_TILES,
     "multiport_y_vccs": MULTIPORT_Y_VCCS,
     "lab_lessons": LAB_LESSONS,
+    "wire_bundle": WIRE_BUNDLE,
     "citations": CITATIONS,
     "all": "",
 }
@@ -844,6 +881,8 @@ def get_cln_multiport_documentation(topic: str = "all") -> str:
       "euclid_tiles"           - EMT2017-65: Euclid / continued fraction / tile picture,
                                  Cauer vs Foster convergence
       "multiport_y_vccs"       - EMT2017-65: Y-parameter multiport CLN with VCCS coupling
+      "wire_bundle"            - parallel round wires: mode ladders
+                                 coupled by inductances
       "lab_lessons"            - 10 hard-won pitfalls (orthogonality,
                                  normalization, K-complex, etc.)
       "citations"              - BibTeX-ish reference list

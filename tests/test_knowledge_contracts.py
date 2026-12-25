@@ -406,6 +406,18 @@ def test_analytic_mode_ladder_contracts():
     test_mcp_topic()
 
 
+def test_wire_bundle_contract():
+    from test_cln_wire_bundle import (
+        test_bundle_matches_surface_solution, test_elements_and_impedance,
+        test_energy_is_positive_with_a_return, test_paper_corrections, test_topic)
+
+    test_elements_and_impedance()
+    test_bundle_matches_surface_solution()
+    test_energy_is_positive_with_a_return()
+    test_paper_corrections()
+    test_topic()
+
+
 def test_sphere_field_contract():
     import importlib.util
     import json
