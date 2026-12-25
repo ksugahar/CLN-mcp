@@ -78,8 +78,8 @@ complex factors
 K_{mn}=\binom{n+m-1}{m}\frac{(-1)^m a_i^m a_j^n}{\delta^{\,n+m}},\qquad
 K_{m0}=\frac{(-a_i/\delta)^m}{m},\qquad K_{00}=-\ln\frac{|\delta|}{r_0}.
 ```
-For a cosine source the cosine amplitude at wire $`i`$ is $`\operatorname{Re}K`$
-and the sine amplitude is $`-\operatorname{Im}K`$. For a sine source replace
+For a cosine source the cosine amplitude at wire $`i`$ is $`\mathrm{Re}\,K`$
+and the sine amplitude is $`-\mathrm{Im}\,K`$. For a sine source replace
 $`K`$ by $`\mathrm iK`$ first. Collect these numbers in the real matrix $`T`$. Its
 blocks for $`i=j`$ are zero.
 
@@ -98,7 +98,7 @@ also couples the modes of one wire through its neighbours.
 
 With incidence $`S`$ from ladder branches to mode currents, the bundle obeys
 ```math
-(sL+R)\,i=S^TV,\qquad L=\operatorname{diag}(L_{2n+1})+S^TL_cS,\qquad q=Si.
+(sL+R)\,i=S^TV,\qquad L=\mathrm{diag}\,(L_{2n+1})+S^TL_cS,\qquad q=Si.
 ```
 Only the net-current modes have an external voltage per unit length. A change
 of $`r_0`$ changes nothing when the net currents sum to zero. In the tested
