@@ -669,10 +669,8 @@
         "src/cln_mcp_server/knowledge/cln_notebooks/CLN_AT.py",
         "src/cln_mcp_server/knowledge/cln_notebooks/CLN_T_Omega.py",
         "src/cln_mcp_server/knowledge/cln_notebooks/__init__.py",
-        "src/cln_mcp_server/knowledge/cln_sibc_orthogonal.py",
         "src/cln_mcp_server/knowledge/cln_specialty_knowledge.py",
         "src/cln_mcp_server/knowledge/cln_sphere_dd.py",
-        "src/cln_mcp_server/knowledge/from_radia_mcp.py",
         "src/cln_mcp_server/knowledge/input_ports.py",
         "src/cln_mcp_server/resources/__init__.py",
         "src/cln_mcp_server/server.py"
@@ -3097,38 +3095,6 @@
       "mutation": "",
       "provenance": "",
       "notes": "Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels."
-    },
-    {
-      "id": "mathematica/CylinderCLN.wl",
-      "computation": "Untracked material excluded by scope",
-      "status": [
-        "out of scope"
-      ],
-      "python": [],
-      "wolfram": [],
-      "other": [],
-      "records": [],
-      "ci": "",
-      "reference": "",
-      "mutation": "",
-      "provenance": "",
-      "notes": "Untracked. Excluded from inspection."
-    },
-    {
-      "id": "research/wire_six_formulations/",
-      "computation": "Untracked material excluded by scope",
-      "status": [
-        "out of scope"
-      ],
-      "python": [],
-      "wolfram": [],
-      "other": [],
-      "records": [],
-      "ci": "",
-      "reference": "",
-      "mutation": "",
-      "provenance": "",
-      "notes": "Untracked. Excluded from inspection."
     }
   ]
 }

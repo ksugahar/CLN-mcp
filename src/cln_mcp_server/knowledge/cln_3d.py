@@ -34,12 +34,12 @@ Two HCurl spaces:
 
 Curl-curl in conductor with boundary E source:
   a(T,W) = ∫_cond (1/σ) curl T · curl W dx
-  f(W) = -∫_∂cond (E_s × n) · W ds                # boundary E flux
+  f(W) = ∫_∂cond (E_s × n) · W ds                 # = -∫ (E_s × W) · n ds
   J = curl T          # current via curl of auxiliary
 
 Then iterate Kameari on (R_n, L_n) using J and A:
   a(A,N) = ∫ (1/μ) curl A · curl N dx
-  f(N) = ∫ R·J · N dx in conductor
+  f(N) = ∫ J · N dx in conductor                  # R_n multiplies A_n afterwards
 
 ### (2) T-Ω Formulation
 Hybrid HCurl × H1(conductor-only):
@@ -84,9 +84,9 @@ for n in range(N_STAGES):
 
 For a cylindrical conductor with TM modes, analytical formulas exist:
   R_theory[n] = (2n+1) / (π·r²·σ·h)
-  L_theory[n] = μ_0·(2n²+2n+1) / (8·(n+1)·π·h)
+  L_theory[n] = μ_0 / (8·(n+1)·π·h)
 
-(Bessel-mode decomposition.)
+(Continued fraction of the Bessel-function impedance, with unit axial E.)
 
 ## Constraint/Gauge Variants
 
@@ -114,6 +114,7 @@ Recommendation: A with compact AMS and compact AMG with an inline gauge correcti
 ## Common Boilerplate
 
 ```python
+from math import pi
 from netgen.occ import Cylinder, Z, OCCGeometry, Pnt
 from ngsolve import (Mesh, HCurl, H1, BilinearForm, LinearForm,
                      GridFunction, CoefficientFunction, curl, dx, ds,
@@ -122,9 +123,9 @@ import scipy.sparse as sp
 
 # Geometry
 cyl = Cylinder((0,0,0), Z, r=0.01, h=0.01)
+cyl.faces.name = "conductorBND"      # name all faces first, then the ends
 cyl.faces.Max(Z).name = "out"
 cyl.faces.Min(Z).name = "in"
-cyl.faces.name = "conductorBND"
 cyl.mat("sig")
 cyl.maxh = 0.001
 mesh = Mesh(OCCGeometry(cyl).GenerateMesh(maxh=0.001)).Curve(3)
@@ -202,17 +203,19 @@ term.  The bulk form is a common pitfall.
 CLN_3D_KEY_FORMULAS = """
 ## Key Formulas Quick Reference
 
-### Cauer-II Ladder Synthesis (from Kameari iteration)
-After N stages, the admittance Y_Foster(s) = Σ a_n/(1+sτ_n) is
-reconstructed from {R_n, L_n} via Cauer-II continued fraction at s=0:
-  Y(s) = 1/(s·L_0 + 1/(R_0 + 1/(s·L_1 + 1/(R_1 + ...))))
+### Ladder admittance (from Kameari iteration)
+After N stages, the admittance Y(s) = Σ g_k²/(1+sτ_k) is reconstructed
+from {R_n, L_n}. Resistors are in series and inductors are shunts:
+  Y(s) = 1/(R_0 + 1/(1/(s·L_0) + 1/(R_1 + 1/(1/(s·L_1) + ...))))
 
 ### Foster Pole Identification
-The dominant Foster pole τ_lead corresponds to MAX τ_n where τ_n=L_n/R_n,
-not necessarily the first Cauer stage. For closed PEC cuboid 5×2×1:
-  Analytical TE_z(1,1,0) τ = μ_0·σ·a²·b² / (π²·(a²+b²))
-  Kameari max τ_n over 12 stages = 25.33 μs (vs analytical 25.46 μs,
-                                              0.5% match)
+The Foster time constants are -1/s at the poles of Y(s), the zeros of Z(s).
+Find them from the whole ladder. All stages share every pole, so a ratio
+L_n/R_n of one Cauer stage is not a Foster time constant.
+Example: R = (2, 3), L = (0.5, 0.2) has the slowest time constant 0.446,
+while the largest stage ratio is 0.25.
+For closed PEC cuboid 5×2×1 the analytical value is
+  TE_z(1,1,0) τ = μ_0·σ·a²·b² / (π²·(a²+b²)) = 25.46 μs
 
 ### Schmidt Orthogonality Drift Diagnostic
   drift_n = max_{m<n} |⟨J_n, J_m/σ⟩_cond| / ⟨J_n, J_n/σ⟩_cond
@@ -271,11 +274,12 @@ BOTH produce Cauer-I ladders {R_n, L_n, τ_n} from the same FE matrices
 resulting τ_n sequences are MATHEMATICALLY DIFFERENT (typically 5–12%
 offset in low stages):
 
-- Hiruma 3-term Lanczos: Cauer-I of f_H(s) = bᵀ·(K - sM)⁻¹·b
+- Hiruma 3-term Lanczos: Cauer-I of f_H(s) = bᵀ·(K + sM)⁻¹·b
   (Krylov-Padé impedance representation, Lanczos-style three-term
    recurrence on (K, M))
-- Kameari accumulation: Cauer-I of f_K(s) = uᵀ·M·(sM - K)⁻¹·M·u,
-  with u = M⁻¹·b   (susceptibility-like representation)
+- Kameari accumulation: Cauer-I of f_K(s) = uᵀ·M·(I + s·K⁻¹M)⁻¹·u,
+  with u = M⁻¹·b   (susceptibility-like representation).
+  The two obey f_K(s) = uᵀMu - s·f_H(s).
 
 Sphere (Cu a=10 mm, B₀=1 T uniform) comparison vs the analytical Stoll
 Bessel Cauer-I (240-digit Hankel-Padé):
@@ -403,8 +407,8 @@ is the *same physical data* — just two different Cauer extractions:
     g(s) = Σ_k g_k² / (1 + s · τ_k)
     Hankel-Padé(α_n^Kameari) → R, L pairs in susceptibility convention
 
-The two satisfy f(s) = -s · g(s) + Σ_k g_k² (DC offset) — different
-generating functions, different Cauer ladders.
+The two satisfy g(s) = -s · f(s) + Σ_k g_k² — different generating
+functions, different Cauer ladders.
 
 Example: cylinder R=10mm t=2mm Cu disk (50 BEM modes,
 mpmath 60 digit Hankel-Padé):

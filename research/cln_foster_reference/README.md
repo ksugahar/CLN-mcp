@@ -42,8 +42,8 @@ R_(2j) = R_(2j-2) d_j^2/b_j^2.
   The Laplacian eigenvalue is pi^2(m^2+n^2), so
   x = 1/[pi^2(m^2+n^2)] in units of mu sigma a^2.
   The script combines repeated eigenvalues and includes the entire
-  shell at each cutoff m^2+n^2. For the lab memo, a = 1 mm,
-  mu = 100 mu0 and sigma = 1e4 S/m.
+  shell at each cutoff m^2+n^2. The numerical
+  example uses a = 1 mm, mu = 100 mu0 and sigma = 1e4 S/m.
 
 ## Error budget
 
@@ -80,9 +80,7 @@ maximum arithmetic differences are 1.18e-32 and 3.63e-30. At the
 largest square cutoff the arithmetic difference is at most 9.98e-33.
 
 The square run uses cutoffs 8192, 32768, 131072, 524288 and 2097152.
-All 18 values covered by equation (17) of the lab memo fall inside
-its published intervals at the largest cutoff, with the row-to-index
-mapping above. The asymptotic tail estimate stays below 1e-6 through
+The asymptotic tail estimate stays below 1e-6 through
 stage 17 and below 1e-10 through stage 5. At stage 30 it is about
 6.0e-5, and at stage 40 it is about 5.4e-4.
 
@@ -100,13 +98,6 @@ at 16 digits (about ten digits lost) and 1.47e-62 at 70 digits.
 RKPW and plain Lanczos both stay below 1e-16 at 16 digits and
 below 1e-69 at 70 digits on this fixture.
 
-All 18 square values lie inside the lab memo intervals. For L1 through
-L15 in ladder order, the relative excess above the lower endpoint
-ranges from 4.23e-13 to 1.19e-8. R16, L17 and R18 lie progressively
-farther inside the intervals. The supplemental result field
-`square_memo_endpoints` gives the relative excess and the position in
-units of the half-width from the midpoint, where -1 is the lower endpoint.
-
 For the two latest successive-cutoff ratios, the nonzero changes
 through stage 10 give ratios of about 30.9–32.0. At stages 30–40
 the ratios span about 26–42, and approach 26–28 for the final ratio.
@@ -121,8 +112,7 @@ in the other, at cutoff 1023. The 600-digit bounds nest inside the
 300-digit bounds. Both precision runs also enclose all 40 analytic
 slab and cylinder stages.
 
-All 18 square enclosures lie inside the corresponding intervals in
-equation (17) of the lab memo. The JSON records the width ratios and
+The JSON records the
 exact outward decimal endpoints. The table shows selected stages
 with outward display rounding and the relative widths of the full
 600-digit enclosures.

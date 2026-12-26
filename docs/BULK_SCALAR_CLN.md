@@ -78,19 +78,17 @@ Destroy, stale handles and unload/recreate behavior have native controls.
 The Engine's scalar uint64 return is explicitly rewrapped as `matlab.uint64`
 before it is passed back into the checked MEX boundary.
 
-Build and accuracy validation use the upgraded 100 host in an isolated
+Build and accuracy validation use the Windows reference system in an isolated
 environment. The complete four-cohort CLN validation retains every coefficient,
 field and original residual gate. This is a non-timing validation: public
 results contain no solve or phase times. The saved source and binary hashes
 link it to the native MEX build and ten rejection/lifecycle controls.
 See [MathWorks mexcuda](https://www.mathworks.com/help/parallel-computing/mexcuda.html).
 
-Formal performance comparisons require an otherwise idle **mdx** host under
-the user's updated host policy. The available mdx host is busy and exposes a
-virtual display adapter without an available NVIDIA CUDA device. Therefore
+Formal performance comparisons require an otherwise idle GPU reference system.
+None was available for this study. Therefore
 **mexcuda full-CLN speed is unverified**, not inferred from the CuPy experiment.
-Timing on 100 is not used as performance acceptance. GPU deployment to A100
-also remains unverified while that host is unavailable.
+Timing on the Windows reference system is not used as performance acceptance.
 
 Memory validation includes the separately owned MATLAB process. Each
 route/cohort uses a fresh Python process and, for mexcuda, a fresh MATLAB
@@ -122,7 +120,7 @@ do not establish performance on newer hardware or larger meshes.
 
 ## Reproduce
 
-Build and non-timing validation on the upgraded 100 host:
+Build and non-timing validation on the Windows reference system:
 
 ```powershell
 python validation/build_mexcuda.py --directory mex-build
@@ -134,7 +132,7 @@ python validation/validate_mexcuda_evidence.py
 ```
 
 The built binary stays in the external build directory. On an otherwise idle
-mdx host with the required MATLAB/CUDA runtime, use the same hash-verified MEX
+GPU reference system with the required MATLAB/CUDA runtime, use the same hash-verified MEX
 with `validation/mexcuda_cln_study.py` for formal first/warmed timing. This
 formal study has not run; its mere presence is not performance evidence.
 
@@ -158,7 +156,7 @@ The CPU and CUDA studies are separate alternating-order blocks. Compare
 GPU/CPU speed ratios within the CUDA block; observed timing ranges, especially
 the CPU block's small p=2 cohort, preclude treating cross-block differences as
 an algorithmic speedup. No cause is assigned to unexplained variability.
-These LAB observations predate the clarified idle-mdx-only timing policy and
+These exploratory observations predate the rule of timing on an idle system and
 are historical exploratory results, not formal performance acceptance.
 
 The repository publishes only the specifically requested CUDA MEX source in

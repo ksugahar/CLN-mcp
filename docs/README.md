@@ -92,13 +92,13 @@ temporary until the proposed Radia API is published.
 
 [Bulk scalar CLN, memory and mexcuda](23_bulk_scalar_cln.ipynb) preserves full-stage accuracy with native bulk assembly and the selected CUDA MEX local inverse. Whole-method memory includes the MATLAB process. Historical CPU/CuPy observations are distinguished from formal performance acceptance.
 
-[Formal mexcuda timing on NGSolve](24_mexcuda_timing.ipynb) compares both A-T references and CPU/GPU scalar recovery on an idle GPU host, including setup, transfers and all physical checks. Fresh-session initialization and amortization are separate; see the [measurement contract](MEXCUDA_TIMING.md).
+[Formal mexcuda timing on the GPU reference system](24_mexcuda_timing.ipynb) compares both A-T references and CPU/GPU scalar recovery on an idle GPU host, including setup, transfers and all physical checks. Fresh-session initialization and amortization are separate; see the [measurement contract](MEXCUDA_TIMING.md).
 
 [Cached CPU assembly and checks](25_cached_cln.ipynb) compares full three-stage recursions with original/condensed A-T, CPU bulk and mexcuda. Fixed-mesh load and validation operators are reused within each run, with their setup, CSR storage and all precision gates retained; see [the contract](CACHED_CLN.md).
 
 [Compact CLN assembly and memory](26_compact_cln.ipynb) shares identical T/A load/check operators and removes unused scalar-load rows, preserving full-stage checks. [Contract and reproduction](COMPACT_CLN.md).
 
-[Whole-method CLN memory on 100](27_whole_memory100.ipynb) completes the fresh-process CPU/mexcuda memory comparison and reuses saved mdx timings. [Contract](WHOLE_MEMORY100.md).
+[Whole-method CLN memory](27_whole_memory100.ipynb) completes the fresh-process CPU/mexcuda memory comparison and reuses saved GPU reference system timings. [Contract](WHOLE_MEMORY100.md).
 
 [Verified square-prism Cauer ladder](28_square_cauer_verified.ipynb) includes the 100-stage enclosures, analytic controls and tail mutations.
 
@@ -123,3 +123,5 @@ The ICCG measurements above were recorded before that backend was removed. To ve
 [Bundles of round wires](33_round_wire_bundle.ipynb) covers skin and proximity effects with one ladder per wire and mode, including magnetic wires.
 
 [First stage and inner product](../research/cln_first_stage/README.md) shows which energy product makes a heat conduction circuit physical, and how convection and radiation are connected to it. The [notebook](34_first_stage_and_heat_transfer.ipynb) runs the examples.
+
+The [slab Cauer conversion study](slab_cauer_transform.md) verifies finite full-order equivalence, AC-axis truncation bands and reconstructed J/A/H fields.

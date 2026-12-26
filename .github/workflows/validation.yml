@@ -61,6 +61,27 @@ jobs:
           tests/test_p10_moments.py
           tests/test_p10_surface.py
           tests/test_p10_reduced.py
+          tests/test_p10_status.py
+          tests/test_knowledge_formulas.py
+          tests/test_energy_mcp_stdio.py
+          tests/test_policy.py
+          tests/test_cln_first_stage.py
+          tests/test_cln_mode_ladders.py
+          tests/test_cln_wire_bundle.py
+          tests/test_cln_drum_timbre_record.py
+          tests/test_cln_foster_reference_record.py
+          tests/test_cln_reorth_analytic_record.py
+          tests/test_cln_reorthogonalization_record.py
+          tests/test_energy_cln.py
+          tests/test_energy_pod_cln_equivalence.py
+          tests/test_energy_pod_nonlinear_inner_product_record.py
+          tests/test_energy_pod_wls_record.py
+          tests/test_esrf_ecsw_record.py
+          tests/test_hdiv_greedy_record.py
+          tests/test_export.py
+          tests/test_general_shape_ladder.py
+          tests/test_initial_field.py
+          tests/test_tiles.py
           -k 'not diffusion_derive_cylinder and not wheel_contains'
       - name: Required wheel and sdist checks
         run: |

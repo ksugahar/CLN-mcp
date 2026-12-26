@@ -457,43 +457,8 @@ Warmed medians, with every raw observation and range saved in JSON:
 
 The local inverse is accelerated, but the optimized scalar route remains slower than both A-T references in these cohorts. The older scalar implementation spends most time in local recovery; profiling and new phase timers distinguish projection iterations, element target assembly, algebraic curl checks, integrated checks, scalar solves and setup. Remaining target assembly and physical checks limit total speedup. No global vector solve or relaxed accuracy gate is introduced. The same internal-wire, constant-material, zero-shift scope applies. These additions are Codex self-review, not independent scientific-review acceptance.
 
-### Bulk assembly and mexcuda validation (2026-10-11)
-
-[Notebook 23](23_bulk_scalar_cln.ipynb) and [implementation/evidence](BULK_SCALAR_CLN.md) preserve quadrature order 13 and all scalar, curl, boundary and original physical residual gates. Bulk broken-space assembly and compound checks pass twelve native equivalence controls. The historical LAB block measures a 1.50–1.80x full-recursion improvement over colored recovery, with substantial timing variation; A-T remains faster in that block.
-
-The selected GPU route is mexcuda. Four cohorts (p=2/3/4, curved meshes, three stages) pass complete coefficient and volume-field parity: maximum relative differences 1.21171e-10 and 5.34719e-09. Ten native input/lifecycle rejection controls pass. The standalone CUDA kernel uses checked handles, persistent operators, and a device fit reduction; FE assembly and scalar solves remain on CPU.
-
-Whole-method memory is not automatically reduced by local recovery. At higher orders the CPU scalar route exceeds A-T memory in these cases. With the separate MATLAB process included, sampled simultaneous mexcuda working sets are approximately 2.0–2.4 GiB. Native per-process peaks and sampling limitations are saved separately.
-
-The upgraded 100 host is authorized for CI, tests and numerical/memory validation. Formal performance measurements require an otherwise idle mdx. The current mdx is busy and lacks an NVIDIA runtime, so formal mexcuda speed remains unverified; the saved accuracy runs intentionally contain no timing claims. CuPy and earlier LAB timing data are exploratory evidence only. These results are Codex self-review, not independent scientific acceptance.
-
-### Formal mexcuda timing on NGSolve (2026-10-11)
-
-[Notebook 24](24_mexcuda_timing.ipynb) and [the timing contract](MEXCUDA_TIMING.md) close the earlier pending GPU performance question on the idle mdx GPU machine reached as NGSolve. All 64 matched full calculations pass, including 112 mexcuda local steps, with zero foreign compute jobs in the accepted monitor. Original A-T warmed medians are 1.265/3.562/8.816/8.741 s across p=2 h=3 mm, p=3 h=3 mm, p=3 h=2 mm and p=4 h=3 mm; mexcuda medians are 2.553/6.209/17.621/15.306 s. GPU local recovery improves the CPU bulk scalar route by 1.05–1.26x but remains 1.74–2.02x slower than original A-T for complete recursion. Condensed A-T is faster still.
-
-Fresh MATLAB configuration/GPU initialization adds a median 5.501 s, separately measured in four fresh sessions; actual process exit is awaited between sessions. Setup and all operator/stage transfers, bridge calls and physical checks are included in the recursion measurements; nested times are not double-counted. First observations, warmed ranges, amortization estimates and exclusions are explicit. Maximum coefficient/volume-vector differences are 1.21173e-10/5.34785e-09 and recovered original-equation residual 4.19971e-10. This is same-mesh parity and scoped performance evidence, not a universal accuracy/cost ranking or independent scientific acceptance. Runtime uses the released Radia 5.2.3 wheel and hash-identified CLN repository sources; no new package release is implied.
-
-### CPU load and physical-check operator reuse (2026-10-11)
-
-[Notebook 25](25_cached_cln.ipynb) and [the implementation contract](CACHED_CLN.md) record 96 matched complete recursions on the otherwise idle NGSolve mdx GPU machine, with no foreign compute jobs. Within-run operator reuse improves CPU bulk by 1.10–1.20x and previous mexcuda by 1.12–1.25x, including setup and all unchanged precision gates. Optimized mexcuda remains 1.58–1.75x slower than original A-T. Maximum coefficient/volume-vector differences are 1.21172e-10/5.34967e-09, and recovered original physical residual is 4.19972e-10.
-
-The new route adds 27.69–476.69 MiB of logical CSR load/check arrays, including a global rectangular curl-curl validation operator, without a global vector solve or factorization. It trades extra sparse storage and setup for cheaper repeated checks; this does not preserve the earlier no-global-vector-matrix property or establish a memory advantage. Native flat/curved, p=2–4 controls check independent uncompiled load/residual vectors at the original integration rules. Source hashes, raw timings, ranges and host isolation remain in saved JSON. This is Codex self-review and same-mesh timing evidence, not independent scientific acceptance.
-
-The 102-session handoff's C2 independent T–Omega verification, loss FEM convergence and F2/Radia API migration remain open. This optimization does not close them or publish a new package release.
-
-### Compact within-run operators (2026-10-11)
-
-[Notebook 26](26_compact_cln.ipynb) and [the contract](COMPACT_CLN.md) retain 96 accepted matched complete recursions on idle NGSolve, with zero monitored foreign compute jobs. Sharing identical T/A matrices and narrowing the scalar-load test space reduce extra logical CSR arrays by 55.8–57.0% (27.69–476.69 MiB to 11.90–210.57 MiB). For p=3/4, CPU setup decreases 7.6–16.9%, mexcuda setup 9.2–16.7%, and complete mexcuda time decreases 7.1–13.6%. At p=2, CPU time is nearly unchanged and mexcuda increases 10.6%; this is a measured tradeoff, not a uniform speedup. Original and condensed A-T remain faster in every cohort. Maximum coefficient/volume-vector differences are 1.21167e-10/5.34999e-9; all original accuracy gates and independent native load/residual controls pass.
-
-The user shut down the metered VM after formal timing completed, during the separate native memory audit. Six console peak observations are retained as partial evidence; complete process-memory superiority is unverified. Full worker records, raw logs and job-owned scratch recovery/cleanup await the next user-started VM session. Formal timing, host-isolation and precision-control JSON are fully recovered. C2 independent T–Omega, loss FEM convergence and F2/Radia API migration remain open. This is Codex self-review, not independent scientific acceptance.
-
-### Whole-method memory completed on 100 (2026-10-11)
-
-[Notebook 27](27_whole_memory100.ipynb) and [the memory contract](WHOLE_MEMORY100.md) complete 24 fresh-process full-CLN memory/accuracy cases on 100 (Windows reference system). MATLAB startup, observed owned descendants and actual session exit are included in requested 20 ms process-family RSS/private sampling; native per-process lifetime peaks are separate. Existing user sessions remain untouched. All original precision gates pass, with same-mesh seven-mode samples/energies checked against the saved mdx A-T reference. Six corruptions reject residual, field, memory, ownership, accidental timing and source-identity errors.
-
-Compared with previous cached V/Phi, compact CPU simultaneous sampled peak RSS falls 8.1–28.7%, and compact mexcuda 0.8–9.1%. Compact CPU uses 171–660 MiB versus original A-T 164–317 MiB: original A-T is lower in every cohort. Compact mexcuda uses 2,178–2,665 MiB including owned MATLAB processes. Extra CSR arrays still fall 55.8–57.0%, but whole-method memory savings are smaller. Local projection arrays, scalar factors and runtime overhead remain; element-local recovery alone does not establish a global memory advantage. Known owned GPU operator bytes are separate from unmeasured whole-device VRAM peak.
-
-Time comparisons exclusively reuse the accepted, unchanged mdx NGSolve JSON. No 100-host speed measurements are published. The interrupted mdx audit remains historical; remote raw-log recovery and scratch cleanup still await the next user-started VM session. C2 independent T–Omega, loss FEM convergence and F2/Radia API migration remain open. This is Codex self-review, not independent scientific acceptance.
+The later timing and memory studies are recorded once, in the
+[accuracy evidence guide](ACCURACY_REVIEW.md).
 
 ## Reviewed Python/MCP and analytic additions
 

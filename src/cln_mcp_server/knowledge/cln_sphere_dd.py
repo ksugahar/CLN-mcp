@@ -7,8 +7,8 @@ B_z = 1 T applied field).
 
 Cross-references verified-interval Hankel-Pade arithmetic and the
 analytical Bessel-series chi-Foster representation of the conducting
-sphere (Stoll 1974).  A repository-owned symbolic reference for the sphere
-in a uniform field is mathematica/sphere_modes/sphere_uniform_field.wls.
+sphere (Stoll 1974).  The analytic ladder for a sphere in a uniform field is
+in research/cln_sphere_field/README.md.
 """
 
 CLN_SPHERE_DD_OVERVIEW = """# Sphere DD (double-double) VIM Cauer Ladder Network Pipeline
@@ -129,11 +129,10 @@ At canonical R_0, L_1 (sigma-rescaled, see above) for DD 540 cells:
 | 24 x 30       | 720   | ~6 min   | ~4 h        | ~4 h  |
 | 30 x 36       | 1080  | ~12 min  | ~15 h       | ~15 h |
 
-The N=270 reduced demo demonstrates that the DD pipeline reaches the
-DD precision floor and reproduces Stoll to machine precision when
-expressed in verified-interval form. Production scale runs are
-required to attack the cells-limited regime (stage 1+ in the table
-above).
+The interval width below 1e-30 applies to the ladder of the discrete
+270- or 540-cell model. The difference from the continuum sphere is the
+discretisation error in the table above, +1.8 % to +71 % at 540 cells.
+More cells are needed to reduce it.
 
 ## Pipeline Components
 

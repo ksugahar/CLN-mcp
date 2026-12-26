@@ -55,8 +55,8 @@ def ladders(k, m, b, solve, stages, route, project=None):
             h += e
             mh = m @ h
             if route != "physical":
-                # Reproduce the lab memo's separate orthogonalizations of
-                # inductive and dissipative modes in their energy metrics.
+                # Orthogonalize separately the
+                # inductive and dissipative modes, each in its energy metric.
                 history = old_h if route == "arnoldi_two_pass" else old_h[:-1]
                 for _ in range(2 if route == "arnoldi_two_pass" else 1):
                     for previous_h, previous_mh, previous_c in history:

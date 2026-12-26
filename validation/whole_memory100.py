@@ -1,4 +1,4 @@
-"""Fresh-process whole-method memory on 100; timing comes from saved mdx data."""
+"""Fresh-process whole-method memory; timing comes from the saved GPU data."""
 import argparse,gc,hashlib,json,platform,socket,subprocess,sys,threading,time
 from pathlib import Path
 import importlib.metadata
@@ -89,10 +89,10 @@ def worker(directory,output,route,h,p):
 
 def run(directory,output,workers):
     workers.mkdir(parents=True,exist_ok=True)
-    mdx=ROOT/'docs/data/compact_cln_timing.json'
-    result=dict(schema=1,complete=False,host=socket.gethostname(),host_role='100',python=platform.python_version(),
+    timing=ROOT/'docs/data/compact_cln_timing.json'
+    result=dict(schema=1,complete=False,host=socket.gethostname(),host_role='memory',python=platform.python_version(),
         ngsolve=ng.__version__,numpy=np.__version__,radia=importlib.metadata.version('radia'),threads=4,blas_threads=1,
-        source_sha256_lf=hashes(),mdx_timing_sha256=hashlib.sha256(mdx.read_bytes()).hexdigest(),
+        source_sha256_lf=hashes(),timing_sha256=hashlib.sha256(timing.read_bytes()).hexdigest(),
         binary_sha256=hashlib.sha256((directory/'cln_projection_mex.mexw64').read_bytes()).hexdigest(),
         protocol='Memory only; one fresh Python process and owned MATLAB session per route/cohort. Sample owned process-family RSS/private every 20 ms from before Engine startup through actual MATLAB exit. Native lifetime peaks retained separately. Shared pages can be double-counted. Known MEX device operator allocation is not total VRAM peak. No 100-host timing claims.',cases=[])
     for h,p in ((.003,2),(.003,3),(.002,3),(.003,4)):

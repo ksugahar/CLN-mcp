@@ -9,11 +9,9 @@ mechanical coupling) and which extension recovers it.
 
 OVERVIEW = """
 
-> Executable symbolic versions (Mathematica): `mathematica/fp_cln/`, `mathematica/high_frequency/`, `mathematica/high_frequency_practice/`, `mathematica/nonlinear/`.
-
 # CLN advanced extensions -- where basic Cauer breaks
 
-The basic CLN (cln_knowledge.py) assumes:
+The basic CLN (area basics) assumes:
   (a) low frequency (quasi-static, no displacement current),
   (b) linear magnetic material (mu = const),
   (c) the EM problem is the only physics in the loop, and
@@ -49,11 +47,6 @@ NONLINEAR for that lineage.
 HIGH_FREQUENCY = """
 # High-frequency CLN (Helmholtz regime)
 
-Repository-owned symbolic references: `mathematica/high_frequency/`
-(round-wire Kameari basis, power series, Bessel Taylor ground truth, slab)
-and `mathematica/high_frequency_practice/` (annulus kernel, lossless and
-radiating variants).
-
 ## Motivation -- where basic CLN runs out
 
 Basic CLN is built on the magnetic-quasi-static (MQS) eddy-current
@@ -74,18 +67,14 @@ Laplace kernel do not cover it.
 ## Symbolic two-pass approach
 
   - Kameari-basis recursion for J_n(r), A_n(r) on a circular conductor
-    (radius a), explicit up to order r^20
-    (mathematica/high_frequency/gen_kameari_basis.wls).
+    (radius a), explicit up to order r^20.
   - Alternative power-series recursion with two boundary treatments
-    (nType = 1 no gauge fix, nType = 2 A(a) = 0)
-    (mathematica/high_frequency/gen_power_series.wls).
+    (nType = 1 no gauge fix, nType = 2 A(a) = 0).
   - Taylor expansion of (a k J_0(kr)) / (2 J_1(ka)) -- the Bessel ground
-    truth that R_n, L_n converge to
-    (mathematica/high_frequency/bessel_taylor.wls).
+    truth that R_n, L_n converge to.
   - Symbolic Cauer R_n, L_n recursion for small N = 3 and the Taylor
     expansion of the input admittance; the boundary trimming ('H' or 'E'
-    set to zero at the surface) gives different L_n tails
-    (mathematica/high_frequency/cln2.wls, cln_slab.wls).
+    set to zero at the surface) gives different L_n tails.
 
 ## High-frequency lossless ring
 
@@ -99,12 +88,8 @@ two BC sets:
 J_{n+1} update uses epsilon (displacement) instead of sigma (eddy):
    J_{n+1} = J_n - epsilon * A_n / L_n
 That is the LITERAL switch from MQS-CLN to Helmholtz-CLN.  Cross-
-coupling matrices C_{n1,n2}, L_{n1,n2} are integrated symbolically
-(mathematica/high_frequency_practice/check_cln_high_freq_lossless.wls).
-
-The same recursion in the b -> infinity limit (radiating mode, N = 2,
-f = 300 MHz) is in
-mathematica/high_frequency_practice/check_cln_high_freq_infinity.wls.
+coupling matrices C_{n1,n2}, L_{n1,n2} are integrated symbolically.
+The same recursion applies in the b -> infinity limit (radiating mode).
 
 ## Findings (what worked, what did not)
 
@@ -132,8 +117,6 @@ multiport area).
 NONLINEAR = """
 # Nonlinear CLN (saturation + hysteresis)
 
-Repository-owned round-wire bases for these studies: `mathematica/nonlinear/`.
-
 ## The hardness
 
 The basic CLN relies on the constant-mu assumption to factor the
@@ -160,14 +143,11 @@ ODE with either
   case 2: tanh saturation (H = atanh(B/2)/mu, synthetic BH curve
           B = 2 tanh(mu H / 2))
 and compare the J(r,t) reconstruction with the Bessel reference.
-The projection of a nonlinear profile onto the H-modes is reproduced in
-mathematica/nonlinear/integ_mn.wls.
 
 ### Lanczos-style basis generation
 
 The IDEA of linear-LHS + nonlinear-RHS appears here, but the basis
-is still rebuilt each iteration.  The A-J round-wire basis matrices
-are checked in mathematica/nonlinear/check_lanczos.wls.
+is still rebuilt each iteration.
 
 ### Frequency-domain (j omega) model
 
@@ -293,10 +273,6 @@ corresponds to which CLN stage variable.  For an MCP user asking
 FP_CLN = """
 # FP-CLN -- Fixed-Point Cauer Ladder Network
 
-Repository-owned analytic references for the linear (constant-mu)
-building block: `mathematica/fp_cln/` (iron sheet, axial and transverse
-cylinder bases, ladder matrices, frequency-domain solve).
-
 ## What "FP" stands for
 
 FP = Fixed-Point -- as in the *fixed-point iteration*
@@ -327,8 +303,9 @@ Fixed-Point split with a *virtual* constant reluctivity nu^FP:
     ONCE and re-used.
   - All nonlinearity is in the RHS, expanded as a controlled source
     term:
-       zeta^(k)_{2n} = (1/R_{2n}) * integral over Omega_C of
-         { j_{2n} . (1/sigma) curl[H(B^(k)) - nu^FP B^(k)] dV }
+       zeta^(k)_{2n} = R_{2n} * integral over Omega_C of
+         { j_{2n} . (1/sigma) curl[H(B^(k)) - nu^FP B^(k)] dV },
+       j_{2n} = sigma E_{2n},  1/R_{2n} = integral of |j_{2n}|^2/sigma dV
 
   - The fixed-point iteration loop is:
        (1) solve the linear CLN system
@@ -410,8 +387,6 @@ Three operations:
   - frequency domain: solve [R + j 2 pi f L] I = V at each f and
     reconstruct J, A, H, B on the quadrature grid,
   - time domain: solve d/dt(L I) + R I = V(t) with an ODE integrator.
-The same operations are implemented symbolically in
-mathematica/fp_cln/cln_common.wl (lrMats, fDomainII, yMat, yCF).
 """
 
 
@@ -433,8 +408,7 @@ LAB_LESSONS = """
    range by order r^20.  IEEE double precision loses accuracy; use
    variable-precision or exact arithmetic for any HF expansion beyond
    N = 8 or so.  For ground-truth checks against Bessel functions,
-   align the Taylor order in k with 2N
-   (mathematica/high_frequency/bessel_taylor.wls).
+   align the Taylor order in k with 2N.
 
 3) **Boundary trimming is NOT optional.**
    In the recursive basis construction (both MQS and Helmholtz), the
@@ -487,8 +461,7 @@ LAB_LESSONS = """
     For an iron sheet of thickness d, the Cauer recursion produces
       R_2n   = 4 (4 n - 1) / (sigma d)      (n >= 1)
       L_2n+1 = mu^FP d / (4 n + 1)          (n >= 0)
-    (verified in mathematica/fp_cln/iron_sheet_aj_cln.wls).  This is
-    the closed form of Shindo-Miyazaki-Matsuo (Legendre expansion for
+    This is the closed form of Shindo-Miyazaki-Matsuo (Legendre expansion for
     a magnetic sheet, IEEE TMAG 52(3) 2016).
 
 11) **A circuit-coupled CLN needs both Cauer matrices AND per-mode
@@ -508,9 +481,8 @@ CITATIONS = """
 # Citations -- advanced CLN
 
 Journal / conference references for the advanced-physics extensions.
-For the basic linear CLN canon (Kameari 2018 group), see
-`cln_knowledge.py` -- those papers are repeated below ONLY when they
-are also cited from the advanced literature.
+The basic linear CLN papers are listed by cln_references_and_docs. They
+are repeated below ONLY when the advanced literature also cites them.
 
 ## FP-CLN (the headline paper for THIS module)
 

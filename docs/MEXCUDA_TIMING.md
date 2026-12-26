@@ -1,9 +1,7 @@
-# Formal mexcuda timing on NGSolve
+# Formal mexcuda timing on the GPU reference system
 
 This follow-up closes the pending GPU timing question in notebook 23 using the
-mdx GPU machine reached through the `NGSolve` SSH alias. Its Windows host name
-is NGSOLVE; the GPU is an NVIDIA A100-SXM4-40GB. This is distinct from the old
-`A100` SSH destination and from the CPU-only `mdx` host, which was busy.
+GPU reference system, which has an NVIDIA A100-SXM4-40GB.
 
 See [executed notebook 24](24_mexcuda_timing.ipynb) for full tables, raw ranges,
 startup and transfer accounting. The physics and recovery implementation are
@@ -114,7 +112,7 @@ recursion again.
 The calculation uses the released Radia 5.2.3 wheel, NGSolve 6.2.2607 and
 MATLAB R2026a. CLN Python producers are the repository sources recorded by
 normalized SHA-256; they are not obtained from a newly released package.
-The MEX is the exact artifact previously built on 100, with binary hash
+The MEX is the exact artifact previously built on the Windows reference system, with binary hash
 checked against `mexcuda_build.json`; it is not rebuilt on the compute host.
 The round-wire study does not require the separate unpublished C2 topology API.
 Repository integration and package publication remain separate operations.

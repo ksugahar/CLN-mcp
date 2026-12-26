@@ -105,11 +105,12 @@ fast with sparse direct solvers.
                    |          |          |
                    └──────────┴─────────┘
 
-Total impedance Z(jω) computed via continued fraction:
-    Z(jω) = R_0 + 1 / (jωL_0 + 1/(R_1 + 1/(jωL_1 + ...)))
+Resistors are in series and inductors are shunts, so the impedance is
+    Z(s) = R_0 + 1/(1/(sL_0) + 1/(R_1 + 1/(1/(sL_1) + ...))),  s = jω
 
-After truncating at stage N, the impedance has the EXACT eddy-current
-behavior at expansion point + asymptotic correctness.
+The N-stage ladder matches the first Taylor coefficients of the impedance at
+the expansion point (here s = 0). Away from it the error grows, and the
+truncated ladder does not follow the sqrt(s) skin-effect limit.
 
 ## Convergence properties
 
@@ -219,10 +220,8 @@ relation into linear + residual parts and factors the linear
 operator once.  This is the same "factor once, iterate on residual"
 philosophy as CLN.
 
-A natural future direction: combine CLN-style modal expansion with
-Hantila-style nonlinear residual iteration.  This would give a
-NONLINEAR CLN that handles full B-H curves without ad-hoc local
-linearization.
+The fixed-point CLN combines the two: a constant linear operator on the
+left and the nonlinear residual as a source. See area advanced, topic fp_cln.
 """
 
 CLN_APPLICATIONS = """
@@ -281,10 +280,10 @@ max |CLN-full| = 5e-4 N (stage 1 = 97.8% err DC, stage 3 = 0.14%, stage 5 =
 0.000%).  The PHYSICAL levitation equilibrium (lift == disk weight 1.055 N,
 using F_z/2 -- the verbatim TEAM 28 surface integral Re[B_r J_t] is exactly 2x
 the physical time-averaged force) lands at absolute disk-bottom z = 11.0 mm,
-matching the PUBLISHED measured steady-state levitation height z = 11.5 mm
-(Karl-Fetzer-Kurz-Lehner-Rucker, official TEAM 28 definition) to 4%.
+against the PUBLISHED measured steady-state levitation height z = 11.3 mm
+(Karl-Fetzer-Kurz-Lehner-Rucker, official TEAM 28 definition), 3% lower.
 (Pitfall: balancing the 2x integral against the 1x weight gives a spurious
-14.9 mm; comparing with the published 11.5 mm exposes it.)
+14.9 mm; comparing with the published 11.3 mm exposes it.)
 
 Prior art (this REPRODUCES it, NOT a first): K. Sugahara, N. Tanimoto,
 Y. Takahashi, T. Matsuo, "Cauer Ladder Network Representation with Constant
@@ -447,6 +446,9 @@ which is a CONTINUUM of first-order poles each carrying infinitesimal weight.
 A pole is a point with finite residue; the cut is a density with none. A finite
 sum of point masses cannot equal a continuous density -- that is the whole
 argument.
+
+The same holds after subtraction. A finite number of exact modal terms is
+O(1/s), so removing them leaves the leading O(1/sqrt(s)) surface term intact.
 
 Caveat worth stating before someone asks: a BOUNDED conductor's exact Y(s) is
 meromorphic and has only poles. The cut is the half-space (unbounded) model,
@@ -673,6 +675,29 @@ docs/34_first_stage_and_heat_transfer.ipynb. Thermal ladder: Tanimoto, Sugahara,
 Takahashi and Matsuo, IEEJ SA-25-014/RM-25-014 (2025).
 """
 
+CLN_SPHERE_FIELD = """
+# Conducting sphere in a uniform field
+
+A uniform field drives the conducting sphere ladder through a Norton source 3
+H0 / 2 and an exterior shunt inductor mu0 a. Mean induction uses the first
+interior shunt current, while the centre field uses all interior shunts and
+needs its own convergence check. See docs/32_sphere_in_uniform_field.ipynb and
+research/cln_sphere_field/README.md.
+"""
+
+
+CLN_MODE_LADDERS = """
+# Analytic mode ladders
+
+The slab E and H, cylinder E, H and Hn, and sphere Hnm modes give alternating
+series resistance and shunt inductance. The sphere impedance depends on n
+while m controls the angular pattern. Adjacent cuts bracket above the shift
+for q = s - s0 and below it for Type 1 in v = 1 - s0/s. The FE ladder brackets
+the FE impedance. See docs/31_mode_ladders.ipynb and
+research/cln_mode_ladders/README.md.
+"""
+
+
 def get_cln_documentation(topic: str = "all") -> str:
     """Dispatch by topic.
 
@@ -705,23 +730,9 @@ def get_cln_documentation(topic: str = "all") -> str:
     if topic in ("multiple", "multi_expansion", "expansion_points"):
         return CLN_MULTIPLE_EXPANSION
     if topic == "sphere_field":
-        return (
-            "A uniform field drives the conducting sphere ladder through a "
-            "Norton source 3 H0 / 2 and an exterior shunt inductor mu0 a. "
-            "Mean induction uses the first interior shunt current, while the "
-            "centre field uses all interior shunts and needs its own convergence check. "
-            "See docs/32_sphere_in_uniform_field.ipynb and "
-            "research/cln_sphere_field/README.md."
-        )
+        return CLN_SPHERE_FIELD
     if topic == "mode_ladders":
-        return (
-            "The slab E and H, cylinder E, H and Hn, and sphere Hnm modes "
-            "give alternating series resistance and shunt inductance. "
-            "The sphere impedance depends on n while m controls the angular pattern. "
-            "Adjacent cuts bracket above the shift for q = s - s0 and below it "
-            "for Type 1 in v = 1 - s0/s. The FE ladder brackets the FE impedance. "
-            "See docs/31_mode_ladders.ipynb and research/cln_mode_ladders/README.md."
-        )
+        return CLN_MODE_LADDERS
 
     if topic in ("snapshot_order", "snapshots", "euclid", "greedy"):
         return CLN_SNAPSHOT_ORDER
@@ -742,6 +753,7 @@ def get_cln_documentation(topic: str = "all") -> str:
         return "\n\n".join([
             CLN_OVERVIEW, CLN_BASIC_RECURSION, CLN_MULTIPLE_EXPANSION,
             CLN_LANCZOS_SHIFT, CLN_SNAPSHOT_ORDER, CLN_FIRST_STAGE,
+            CLN_MODE_LADDERS, CLN_SPHERE_FIELD,
             CLN_NONLINEAR, CLN_APPLICATIONS, CLN_PGD_POSITIONING,
             CLN_SURFACE_ENRICHMENT, CLN_SAME_CIRCUIT,
         ])

@@ -26,8 +26,6 @@ extension, applications).
 
 OVERVIEW = """
 
-> Executable symbolic versions (Mathematica): `mathematica/bem_fem/`, `mathematica/hiruma/`, `mathematica/termination/`, `mathematica/series_expansion/`.
-
 # CLN specialty methods (Group D)
 
 The canonical CLN paper (Kameari-Ebrahimi-Sugahara-Shindo-Matsuo, IEEE
@@ -72,7 +70,7 @@ Why these are "specialty" and not "core":
     cut-off-frequency / characteristic-length diagnostic close this gap.
 
 All four threads share the same starting point: the basic Kameari
-recursion in cln_knowledge.py.  They diverge in WHERE they cut into
+recursion (area basics, topic recursion).  They diverge in WHERE they cut into
 that recursion (termination at the tail, algebraic ingestion at the
 front, BEM coupling at the side, error bound underneath).
 """
@@ -84,25 +82,22 @@ front, BEM coupling at the side, error bound underneath).
 TERMINATION_THEORY = """
 # Ladder TERMINATION
 
-Repository-owned checks: `mathematica/termination/` (tail fitting of a
-truncated Lambert continued fraction, two-ladder coupling).
-
 ## The problem
 
 The Kameari recursion at stage N has computed R_0, L_1, R_2, ..., L_{2N-1}
 (or up to R_{2N}, depending on whether the ladder ends on R or L).  The
 truncated impedance is then evaluated by
 
-   Z_N(s) = R_0 + 1 / (s L_1 + 1 / (R_2 + 1 / (s L_3 + ...))).
+   Z_N(s) = R_0 + 1/(1/(s L_1) + 1/(R_2 + 1/(1/(s L_3) + ...))).
 
-For a 1-D magnetic sheet in the H-mode (Shindo-Kameari analytic case),
-the exact impedance is
+For a sheet of thickness d that carries a net current, the exact
+impedance per unit length and width is
 
-   Z(s) = (1/sigma d) * tanh(sqrt(s sigma mu) d / 2)
-                       / (sqrt(s sigma mu) d / 2)
+   Z(s) = z coth(z) / (sigma d),   z = sqrt(s sigma mu) d / 2
 
-and the truncated Z_N(s) ALTERNATES between under- and over-shoot of
-the exact value as N grows (the "tail-flapping" pattern).
+For real s > 0 the truncated Z_N(s) ALTERNATES between under- and
+over-shoot of the exact value as elements are added (the "tail-flapping"
+pattern).  At s = j omega the values are complex and have no such order.
 
 ## The fix: terminate with a frequency-dependent impedance
 
@@ -115,11 +110,14 @@ over a much wider frequency range.
 Two terminators:
 
    Z_term^E(s) = R_{2N} + s L_{2N+1}    (E-mode, R-then-L terminator)
-   Z_term^H(s) = s L_{2N+1} + R_{2N+2}  (H-mode, L-then-R terminator)
+   Z_term^H(s) = 1/(1/(s L_{2N+1}) + 1/R_{2N+2})
+                                        (H-mode, L-then-R terminator)
+
+The inductor is a shunt, so in the H-mode terminator it is parallel to R.
 
 where R_{2N+2}, L_{2N+3} are taken from the ANALYTIC asymptotic form
-of R_n, L_n (here, R_n = sigma d / (2n+1), L_n = mu d / (2(2n+1))
-for the magnetic sheet) -- they are NOT computed by FEM.
+of R_n, L_n (for this sheet R_{2n} = (4n+1)/(sigma d) and
+L_{2n+1} = mu d/(4 (4n+3))) -- they are NOT computed by FEM.
 
 ## Empirical findings
 
@@ -143,7 +141,7 @@ to reduce N.
 
 Is there a closed-form Z_term(s) that makes Z_N(s) exact for s in some
 finite band [s_min, s_max]?  The infinite-ladder limit is known:
-Z_term^infinity(s) = (1/sigma d) tanh(...)/(...) -- but this requires
+the part of z coth(z)/(sigma d) left after N stages -- but this requires
 the analytic solution, which CLN is trying to avoid.  Looking for a
 RATIONAL approximation of Z_term^infinity matched to N is an open
 direction.
@@ -156,10 +154,6 @@ direction.
 
 HIRUMA_METHOD = """
 # Hiruma method
-
-Repository-owned checks: `mathematica/hiruma/hiruma_check0.wls` (two-unknown
-exact test) and `mathematica/hiruma/sym_lcn.wls` (symbolic R-L ladder,
-shifted to an expansion point s0).
 
 ## Origin
 
@@ -193,15 +187,24 @@ directly from (3) without ever touching the PDE.
 
 ## The recursion (scalar input/output)
 
-Let w_1 = G^{-1} l = G^{-1} r (initial vector).  Set lambda_1 = w_1^T G w_1.
-Then for n = 1, 2, ...:
+For symmetric positive definite G and C and one port b = B = c, keep an
+electric vector e and an accumulated magnetic vector h:
 
-   w_{n+1}^new = w_{n-1} - (A w_n) / lambda_n     if n odd  (or even - mirror)
-   lambda_{n+1} = w_{n+1}^T M_{n+1} w_{n+1}       (M alternates G and C)
+   e = G^{-1} b,  h = 0
+   repeat for n = 0, 1, 2, ...:
+      R_{2n}   = 1 / (e^T G e)
+      h        = h + R_{2n} e
+      L_{2n+1} = h^T C h
+      e        = e - G^{-1} C h / L_{2n+1}
 
-After N steps the recursion gives lambda_1, lambda_2, ..., lambda_{2N+1}
-and these are EXACTLY the ladder constants R_0 = 1/lambda_1,
-L_1 = lambda_2, R_2 = 1/lambda_3, L_3 = lambda_4, ...
+The vectors e are G-orthogonal and the vectors h are C-orthogonal.  The
+elements give
+
+   H(s) = b^T (G + s C)^{-1} b
+        = 1/(R_0 + 1/(1/(s L_1) + 1/(R_2 + 1/(1/(s L_3) + ...)))).
+
+In floating point add reorthogonalisation for many stages, see
+research/cln_reorthogonalization/README.md.
 
 The non-symmetric form (l != r) handles input-different-from-output
 transfer functions; the same Krylov subspace K(A, u_0) is generated
@@ -281,8 +284,8 @@ COMPEL 2017), ready for any cell geometry.
 BEM_FEM_COUPLED = """
 # BEM + FEM coupled CLN
 
-Repository-owned check: `mathematica/bem_fem/check_basis_analytic.wls`
-(Robin-boundary m = 1 round-conductor basis, exact in mu_r).
+Closed-form elements for round wires with the outside region are in
+research/cln_wire_bundle/README.md.
 
 ## The motivation
 
@@ -300,13 +303,14 @@ conductor is meshed; the air is handled by BEM (surface Green's
 function).  The conductor boundary is now ROBIN (tangential H and
 normal B continuity), giving
 
-   J_m(r) = J_m(k r) * (m/k - mu*(J_{m-1} - J_{m+1})/2)^{-1}
-            * (n . (H_inc + Sum_n p_n H_n^scat))   (2)
+   A_m(r) = C_m J_m(k r) cos(m theta),
+   C_m = (2 m A_inc / (mu_0 a))
+         / (m J_m(k a)/(mu_0 a) + k (J_{m-1}(k a) - J_{m+1}(k a))/(2 mu))   (2)
 
-Same r-dependence J_m(k r) but a different (s-dependent, complex)
-prefactor: the integration-by-parts BOUNDARY TERM picks up a different
-contribution under Robin than under Dirichlet, so the lambda_n acquire
-s-dependence -- no longer the clean integer sequence of equation (1).
+with A_inc the amplitude of the incident potential at r = a.  The r-dependence
+J_m(k r) is the same.  The Robin coefficient m/(mu_0 a) does not depend on s,
+so the ladder elements stay constant.  Their values differ from the Dirichlet
+case.
 
 ## The structure of the coupled system
 
@@ -417,13 +421,13 @@ recursion.  The recursion in 2D A-formulation is
 
 Define, from the ladder constants already computed:
 
-  * characteristic frequency f_n = max_i (R_{2i} / (2 pi L_{2i-1}))
-    over the n cut-off frequencies of the Foster equivalent of the
+  * characteristic frequency f_n = the highest cut-off frequency
+    R/(2 pi L) among the branches of the Foster equivalent of the
     n-stage Cauer ladder (skin-depth analog for multi-frequency CLN)
   * characteristic length delta_n = 1 / sqrt(pi f_n sigma mu)
 
-For the 1-D magnetic-sheet E-mode problem (Shindo-Kameari-Matsuo):
-R_{2n} = sigma d / (4n+1), L_{2n+1} = mu d / (4*(4n+3)).
+For a sheet with a net current (Shindo-Kameari-Matsuo):
+R_{2n} = (4n+1)/(sigma d), L_{2n+1} = mu d / (4*(4n+3)).
 Numerically, f_n ~ n^{3.8-3.9}, consistent with an O(n^4)
 effective-frequency-range scaling.
 
@@ -499,8 +503,8 @@ LAB_LESSONS = """
 
 5. BEM+FEM needs Robin BC, not Dirichlet.
    Canonical Kameari assumes closed Dirichlet A=0.  BEM coupling
-   requires Robin (tangential H + normal B continuity); lambda_n
-   change and acquire s-dependence.  Do NOT reuse a Dirichlet driver.
+   requires Robin (tangential H + normal B continuity).  The elements
+   change but stay independent of s.  Do NOT reuse a Dirichlet driver.
 
 6. TSVD truncation makes multi-port BEM+FEM tractable.
    M conductors x N_m modes -> SVD-truncated to top K = 5-15
@@ -567,7 +571,7 @@ CITATIONS = """
              polynomial expansion of H_y}
 }
 
-## Base CLN paper (parent module: cln_knowledge.py)
+## Base CLN paper
 
 @article{Kameari2018CLN,
   author  = {Akihisa Kameari and S. Ebrahimi and Ken Sugahara and
@@ -609,7 +613,6 @@ static solve (L + s0 M) e_k = -M e_{k-1}.  This is the expansion-point recursion
 (docs/expansion_point_validation.md).
 Kameari's isolated-system condition (no energy leaves the domain except through the port) is what makes
 the orthogonalisation collapse to the two-term ladder recursion.
-Executable check: mathematica/series_expansion/series_expansion.wls (11 PASS).
 """
 
 

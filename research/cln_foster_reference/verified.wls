@@ -174,21 +174,6 @@ slabExpected = Table[{4 j-3, 1/(4 j-1)}, {j,stages}];
 cylinderExpected = Table[{2 j-1, 1/(8 j)}, {j,stages}];
 
 root = DirectoryName[$InputFileName];
-memoText = Import[FileNameJoin[{root,"..","cln_reorth_analytic","memo-reference.json"}],"Text"];
-memo = ImportString[StringReplace[memoText,
-  (prefix : RegularExpression["\"(?:lower|upper)\"\\s*:\\s*"]) ~~
-  (num : RegularExpression["[0-9.]+"]) :> prefix <> "\"" <> num <> "\""], "RawJSON"]["intervals"];
-parseDecimal[str_] := With[{parts = StringSplit[str, "."]},
-  FromDigits[StringJoin[parts]]/10^If[Length[parts]==2,StringLength[Last[parts]],0]];
-compareMemo[rows_] := KeyValueMap[Function[{name, limits}, Module[{a,b,lo,hi,k},
-  k = FromDigits[StringDrop[name,1]];
-  {a,b} = bounds[rows[[Quotient[k,2]+1, Mod[k,2]+1]]];
-  {lo,hi} = parseDecimal /@ Lookup[limits, {"lower","upper"}];
-  <|"element"->name, "relation"->Which[b<lo || hi<a,"disjoint",
-      lo<=a && b<=hi,"inside", True,"overlaps"],
-    "width_ratio_upper"->decimal[(b-a)/(hi-lo),True]|>
-]], memo];
-
 reference = Last[Import[FileNameJoin[{root,"results.json"}],"RawJSON"]["square"]];
 compareReference[rows_] := Module[{count = Min[Length[rows], Length[reference["elements"]]]},
   MapThread[Function[{interval, display, change, roundoff},
@@ -203,13 +188,10 @@ compareReference[rows_] := Module[{count = Min[Length[rows], Length[reference["e
     Take[reference["arithmetic_relative"],count]}, 2]
 ];
 
-run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, record, started = AbsoluteTime[]},
+run[p_] := Module[{rows, tails, moments, centered, centerWidths, record, started = AbsoluteTime[]},
   {rows, tails, moments} = square[p, cutoff, stages];
   Print["Square stages at ", p, " digits: ", Length[rows]];
   require[Length[rows] == stages, "complete square ladder"];
-  comparisons = compareMemo[rows];
-  If[MemberQ[Lookup[comparisons,"relation"],"disjoint"],
-    Print["MEMO DISJOINT ", InputForm[comparisons]]; Exit[2]];
   centered = ladder[CenteredInterval /@ moments, CenteredInterval[point[2 Pi^2,p]]];
   Print["CenteredInterval stages at ", p, " digits: ", Length[centered]];
   centerWidths = Map[decimal[Subtract @@ Reverse[bounds[#]], True]&, centered, {2}];
@@ -218,7 +200,7 @@ run[p_] := Module[{rows, tails, moments, centered, centerWidths, comparisons, re
     "centered_absolute_widths"->centerWidths,
     "slab"->analytic["slab", slabExact, slabExpected, p],
     "cylinder"->analytic["cylinder", cylinderExact, cylinderExpected, p],
-    "memo"->comparisons, "archived_point_comparison"->compareReference[rows]|>;
+    "archived_point_comparison"->compareReference[rows]|>;
   require[FreeQ[record["archived_point_comparison"],"archived point outside"],
     "archived points with estimated error within width"];
   Print["Run seconds: ", N[AbsoluteTime[]-started], ", peak kernel bytes: ", MaxMemoryUsed[]];

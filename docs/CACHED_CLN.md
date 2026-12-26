@@ -94,8 +94,7 @@ scalar route still rejects global A-T/vector-trace solver fallback.
 
 ## Timing contract and reproduction
 
-The mdx GPU machine is reached through `NGSolve`, distinct from the old
-`A100` destination and the busy CPU-only `mdx`. An idle CPU/GPU preflight and
+The runs used the GPU reference system. An idle CPU/GPU preflight and
 process monitor accompany the sequential experiment. Four cohorts each run
 six routes, once first-observed and three times warmed, with alternating
 route order. Setup, all load/check assembly and every stage transfer are

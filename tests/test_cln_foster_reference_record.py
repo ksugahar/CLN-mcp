@@ -74,17 +74,12 @@ def test_analytic_closed_forms():
         np.testing.assert_allclose(actual, expected, rtol=5e-4, atol=0)
 
 
-def test_square_memo_intervals():
+def test_square_points_agree_with_the_verified_enclosures():
+    """Guards: archived square values. Assumes: the independent interval record."""
     record = json.loads(RECORD.read_text(encoding="utf-8"))
-    memo_path = RECORD.parents[1] / "cln_reorth_analytic/memo-reference.json"
-    memo = json.loads(memo_path.read_text(encoding="utf-8"))
+    verified = json.loads((RECORD.parent / "verified.json").read_text(encoding="utf-8"))
     rows = record["square"][-1]["elements"]
-    for name, interval in memo["intervals"].items():
-        stage, element = divmod(int(name[1:]), 2)
-        assert interval["lower"] <= rows[stage][element] <= interval["upper"], name
-        excess = rows[stage][element] / interval["lower"] - 1
-        position = (rows[stage][element] - interval["midpoint"]) / interval["half_width"]
-        assert -1.001 <= position < -0.2, name
-        comparison = record["square_memo_endpoints"][name]
-        assert comparison["relative_above_lower"] == excess
-        assert comparison["half_width_position"] == position
+    for stage in range(10):
+        for value, enclosure in zip(rows[stage], verified["runs"][-1]["square"][stage], strict=True):
+            for end in ("lower", "upper"):
+                assert abs(value / float(enclosure[end]) - 1) < 2e-8, (stage + 1, end, value)

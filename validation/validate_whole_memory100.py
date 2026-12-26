@@ -1,4 +1,4 @@
-"""Portable gate: 100 memory evidence; saved mdx timings stay unchanged."""
+"""Portable gate: whole-method memory evidence; saved GPU timings stay unchanged."""
 import copy,hashlib,json,math
 from pathlib import Path
 import numpy as np
@@ -7,18 +7,18 @@ from historical_sources import file_at_revision
 ROOT=Path(__file__).resolve().parents[1]
 ROUTES=('original','condensed','scalar-cached','scalar-compact','scalar-cached-mexcuda','scalar-compact-mexcuda')
 
-def check(data,mdx):
-    assert data['complete'] is True and data['host_role']=='100' and data['host']=='Windows reference system'
+def check(data,timing):
+    assert data['complete'] is True and data['host_role']=='memory' and data['host']=='Windows reference system'
     sources(data,29)
     # Raw host-local JSON byte identity; Git normalizes CRLF on Linux checkout.
     text=file_at_revision(ROOT,data['source_revision'],'docs/data/compact_cln_timing.json').decode('utf8').replace('\r\n','\n')
-    assert {k:v for k,v in mdx.items() if k not in {'source_revision','source_revision_recovered'}}==json.loads(text)
-    assert data['mdx_timing_sha256'] in {hashlib.sha256(t.encode()).hexdigest() for t in (text,text.replace('\n','\r\n'))}
-    assert data['binary_sha256']==mdx['matlab_engine']['binary_sha256']
-    expected={(c['maxh'],c['order'],route) for c in mdx['cohorts'] for route in ROUTES}
+    assert {k:v for k,v in timing.items() if k not in {'source_revision','source_revision_recovered'}}==json.loads(text)
+    assert data['timing_sha256'] in {hashlib.sha256(t.encode()).hexdigest() for t in (text,text.replace('\n','\r\n'))}
+    assert data['binary_sha256']==timing['matlab_engine']['binary_sha256']
+    expected={(c['maxh'],c['order'],route) for c in timing['cohorts'] for route in ROUTES}
     assert len(data['cases'])==24 and {(r['maxh'],r['order'],r['route']) for r in data['cases']}==expected
     for case in data['cases']:
-        cohort=next(c for c in mdx['cohorts'] if (c['maxh'],c['order'])==(case['maxh'],case['order']))
+        cohort=next(c for c in timing['cohorts'] if (c['maxh'],c['order'])==(case['maxh'],case['order']))
         assert case['mesh_sha256']==cohort['mesh_sha256'] and case['stages']==3
         row=case['record'];assert row['status']=='pass' and row['route']==case['route']
         reference=next(r for r in cohort['repeats'] if r['route']=='original')
@@ -63,8 +63,8 @@ def check(data,mdx):
 
 if __name__=='__main__':
     data=json.loads((ROOT/'docs/data/whole_memory100.json').read_text())
-    mdx=json.loads((ROOT/'docs/data/compact_cln_timing.json').read_text())
-    check(data,mdx)
+    timing=json.loads((ROOT/'docs/data/compact_cln_timing.json').read_text())
+    check(data,timing)
     for kind in ('residual','field','memory','owner','time','source'):
         bad=copy.deepcopy(data)
         row=next(x for x in bad['cases'] if x['route']=='scalar-compact-mexcuda')
@@ -73,8 +73,8 @@ if __name__=='__main__':
         elif kind=='memory':row['family']['joint_sampled_peak_rss']=0
         elif kind=='owner':row['matlab_pid']=-1
         elif kind=='time':row['record']['seconds']=1
-        else:bad['mdx_timing_sha256']='bad'
-        try:check(bad,mdx)
+        else:bad['timing_sha256']='bad'
+        try:check(bad,timing)
         except AssertionError:pass
         else:raise AssertionError('Corruption accepted: '+kind)
-    print('PASS 100 whole-memory audit, saved mdx identity, full-stage checks and six corruptions')
+    print('PASS whole-memory audit, saved timing identity, full-stage checks and six corruptions')

@@ -37,18 +37,15 @@ case still had 0.182 relative error.
 
 ## Square cross section
 
-The lab memo, Eq. (17), pp. 10-11, gives intervals for L1 through
-R18. The experiment uses their midpoints and retains the half-widths.
-The continuum Foster reconstruction lies near the lower endpoints.
-Using the midpoints shifted the reference upward by about one
-half-width, up to about 2e-4 relative at R18. This shift was small
-relative to the FE errors reported here.
-The memo used a width of 1 mm, relative permeability 100 and
-conductivity 1e4 S/m. Length is normalized by the side, resistance
-by 1/(sigma a^2) and inductance by permeability. The structured runs
-use first-order triangular elements. The Arnoldi variant orthogonalizes
+The recorded errors use earlier midpoint reference values of L1 through R18. The
+verified enclosures in ../cln_foster_reference replace them for new
+comparisons. The difference is at most about 2e-4 relative at R18, small
+relative to the FE errors reported here. Length is normalized by the side,
+resistance by 1/(sigma a^2) and inductance by permeability. The structured
+runs use first-order triangular elements. The mesh called `memo` in the
+commands has one diagonal direction. The Arnoldi variant orthogonalizes
 the accumulated magnetic modes and electric residuals in their
-respective energy metrics, following the memo's recurrence.
+respective energy metrics, in the order of the recurrence.
 
 The 200-division same-diagonal mesh reproduced the independent review's
 stage-5 through stage-10 errors. The stage-8 pair error was 0.975 and the
@@ -150,9 +147,9 @@ sequence and the plain Lanczos route.
 | Slab | 40 cells, order 2 | 10 | 0.21001 | 0.19107 |
 | Slab | 80 cells, order 2 | 10 | 0.12143 | 0.013766 |
 | Slab | 80 cells, order 3 | 10 | 0.11483 | 7.4048e-05 |
-| Memo square | 50 divisions, order 1 | 7 | 0.75711 | 0.75711 |
-| Memo square | 200 divisions, order 1 | 7 | 0.25689 | 0.25689 |
-| Memo square | 500 divisions, order 1 | 7 | 0.0055899 | 0.0055899 |
+| One-diagonal square | 50 divisions, order 1 | 7 | 0.75711 | 0.75711 |
+| One-diagonal square | 200 divisions, order 1 | 7 | 0.25689 | 0.25689 |
+| One-diagonal square | 500 divisions, order 1 | 7 | 0.0055899 | 0.0055899 |
 | Scalar disk | 8 divisions/radius, order 2 | 10 | 0.9534 | 0.9534 |
 | Scalar disk | 16 divisions/radius, order 2 | 10 | 3.9157 | 3.9157 |
 | Scalar disk | 32 divisions/radius, order 3 | 10 | 0.0097918 | 0.011448 |

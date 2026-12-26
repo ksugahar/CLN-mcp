@@ -43,8 +43,18 @@ The bundle contains:
 | `thermal_cln.m` | MATLAB function returning `ss` and A/B/C/D/initial state |
 | `thermal_cln.json` | Numeric matrices, port direction, state coordinates, poles and metadata |
 
-Existing files are refused unless `overwrite=True` is specified. Run
-`python examples/export_cln.py exports` for a complete algebraic example.
+Existing files are refused unless `overwrite=True` is specified. A complete
+example without finite elements, for a round wire of 1 mm radius:
+
+```python
+import math
+from cln import rl_lti
+
+a, sigma, mu = 1e-3, 5.8e7, 4e-7 * math.pi
+R = [(2*n + 1) / (math.pi * sigma * a**2) for n in range(4)]
+L = [mu / (8 * math.pi * (n + 1)) for n in range(4)]
+rl_lti(R, L, length=0.1).write("exports", "round_wire")
+```
 
 ## LTspice: connecting the Laplace element
 

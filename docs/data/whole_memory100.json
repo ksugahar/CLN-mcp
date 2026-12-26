@@ -4,7 +4,7 @@
   "schema": 1,
   "complete": true,
   "host": "Windows reference system",
-  "host_role": "100",
+  "host_role": "memory",
   "python": "3.12.10",
   "ngsolve": "6.2.2607",
   "numpy": "2.5.3",
@@ -42,7 +42,7 @@
     "validation/compact_memory_study.py": "e3d02376741a7d683a5bd5e608372ec8c0f3fa76a8c796631166a44ddab5ab3a",
     "validation/mexcuda_cln_verify.py": "7a9f0e2ea858c15ff02f9705c5f4f189b78479d6398bea22dab7dd7dec3d5bab"
   },
-  "mdx_timing_sha256": "2fbe306d0a4d0378d61362f1be3f273c8b0cc1e02a17ec2739f06695f6845d5a",
+  "timing_sha256": "2fbe306d0a4d0378d61362f1be3f273c8b0cc1e02a17ec2739f06695f6845d5a",
   "binary_sha256": "fb9d7a17a337ad23464dc373cc5c58a7c9c7432f58955c557e0ee197faa7c537",
   "protocol": "Memory only; one fresh Python process and owned MATLAB session per route/cohort. Sample owned process-family RSS/private every 20 ms from before Engine startup through actual MATLAB exit. Native lifetime peaks retained separately. Shared pages can be double-counted. Known MEX device operator allocation is not total VRAM peak. No 100-host timing claims.",
   "cases": [

@@ -23,9 +23,7 @@ CSR bytes count unique logical retained arrays, excluding native graph/allocator
 
 Scope remains homogeneous, simply connected, zero-shift internal wire with curved tetrahedra. This evidence does not close C2 independent T–Omega verification, loss FEM convergence or F2/Radia API migration, and it is Codex self-review rather than independent scientific acceptance.
 
-NGSolve uses four threads, dense BLAS and MATLAB compute use one each. Runtime metadata records other loaded pools; this is not a process-wide four-thread affinity claim. Timing is specific to this otherwise idle mdx NGSolve machine.
-
-Remote recovery status: the VM is user-shut-down. The task-owned computation stage and setup helper await recovery, hash verification and literal-path cleanup at the next user-started session. Formal timing, host isolation and native precision-control JSON are already recovered.
+NGSolve uses four threads, dense BLAS and MATLAB compute use one each. Runtime metadata records other loaded pools; this is not a process-wide four-thread affinity claim. Timing is specific to this otherwise idle GPU reference system.
 
 ## Saved matched results
 

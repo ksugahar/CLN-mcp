@@ -127,9 +127,7 @@ _MODULES = {
     "specialty": ("cln_specialty_knowledge", "get_cln_specialty_documentation"),
     "3d": ("cln_3d", "get_cln_3d_documentation"),
     "bem": ("bem_cln", "get_bem_cln_documentation"),
-    "sibc_orthogonal": ("cln_sibc_orthogonal", "get_cln_sibc_orthogonal_documentation"),
     "sphere_dd": ("cln_sphere_dd", "get_cln_sphere_dd_documentation"),
-    "from_radia_mcp": ("from_radia_mcp", "get_from_radia_mcp"),
 }
 
 
@@ -138,10 +136,10 @@ def cln_knowledge(area: str = "index", topic: str = "") -> str:
     """Extended CLN knowledge base (theory, lab lessons, citations).
 
     area: 'index' (list areas) or one of basics, multiport, advanced, specialty,
-          3d, bem, sibc_orthogonal, sphere_dd, from_radia_mcp, input_ports.
+          3d, bem, sphere_dd, input_ports.
     topic: passed to the area's dispatcher (empty = the area's default/overview).
     3d: overview, formulas, notebooks, list, or a listed script name.
-    bem: all, overview, 2d, 3d, notebooks. sibc_orthogonal: list or a section.
+    bem: all, overview, 2d, 3d, notebooks.
     sphere_dd: all or overview. Unknown selections raise an MCP error.
     """
     import importlib

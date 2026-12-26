@@ -112,7 +112,6 @@ The 100-stage records use 1000 and 2000 digits at cutoff 1023. Decimal
 endpoints use exact arithmetic on the binary endpoints with floor
 for the lower bound and ceiling for the upper bound. Relative width
 uses the exported width divided by its positive lower endpoint.
-The memo comparison uses the printed endpoints from equation (17).
 The archived point comparison covers the 40 archived stages and uses
 the stored cutoff-change estimate
 divided by 31, the arithmetic estimate, and a relative allowance of

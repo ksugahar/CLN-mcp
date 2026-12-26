@@ -226,9 +226,10 @@ def test_small_square_symmetry_reduces_the_stage_jump():
     def average(vector):
         return vector[orbit].mean(axis=0)
 
-    reference = json.loads((sources / "memo-reference.json").read_bytes())["intervals"]
-    expected_r = np.array([1, *(reference[f"R{2*i}"]["midpoint"] for i in range(1, 8))])
-    expected_l = np.array([reference[f"L{2*i+1}"]["midpoint"] for i in range(8)])
+    enclosures = json.loads(
+        (sources.parent / "cln_foster_reference/verified.json").read_bytes())["runs"][-1]["square"]
+    expected_r, expected_l = np.array(
+        [[float(item["lower"]) for item in pair] for pair in enclosures[:8]]).T
 
     def comparison(project):
         r, l, modes, *_ = ladders(

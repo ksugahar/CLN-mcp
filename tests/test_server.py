@@ -69,7 +69,7 @@ def test_knowledge_index_and_notebooks():
 
 
 @pytest.mark.parametrize("area,topic", [("3d", "overview"), ("3d", "AT"),
-    ("bem", "overview"), ("sibc_orthogonal", "math"), ("sphere_dd", "overview")])
+    ("bem", "overview"), ("sphere_dd", "overview")])
 def test_specific_knowledge_sections_are_reachable(area, topic):
     """Guards: every formerly no-argument area accepts topics. Assumes: text only."""
     assert len(server.cln_knowledge(area, topic)) > 100

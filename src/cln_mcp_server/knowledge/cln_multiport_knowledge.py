@@ -41,9 +41,8 @@ covers:
      -- Variants: 2D A-formulation, 3D A-formulation, T-formulation,
         and an A-K hybrid.
      -- Published as Kuriyama-Kameari-Ebrahimi-Fujiwara-Sugahara-
-        Shindo-Matsuo 2019 (cited in cln_knowledge.py).
-     -- In this repository: docs/expansion_point_validation.md and
-        mathematica/six_formulations/.
+        Shindo-Matsuo 2019.
+     -- In this repository: docs/expansion_point_validation.md.
 
   3. TILE PICTURE
      -- A graphical representation of ladder networks where each
@@ -381,8 +380,14 @@ on every R stage (because the residual was non-zero at s_0):
     # Z is the port impedance at frequency f
 
 The `s/(s - s_0)` factor reduces to 1 when s_0 = 0 (recovering the
-vanilla CLN reconstruction) and to 0 when s -> s_0 (the residual
-vanishes at the expansion point, as designed).
+vanilla CLN reconstruction).
+
+This is the Type 1 port: the ladder starts with the shunt inductor L_1 and
+has no series R_0. The factor diverges when s -> s_0, so the tail branch
+opens there and Z(s_0) = s_0 L_1 is exact. Here s is the Laplace variable
+and s_0 = 2 pi f0 is real, so this point is not on the axis s = j 2 pi f.
+A port that starts with a series R_0 has another topology, and this code
+does not cover it.
 
 ## Three-term recurrence verification
 
@@ -448,10 +453,9 @@ The tile picture makes three things instantly visible:
      area -- this is the visual analog of the
      |Z_n - Z_{n-1}|/|Z_n| < tol termination criterion.
 
-  2. TERMINATION choice (R vs L):  a final R-tile produces a
-     finite DC limit, a final L-tile produces an open-circuit DC
-     limit.  The right choice depends on whether the physical
-     device is DC-conductive or DC-isolated (transformer secondary).
+  2. TERMINATION choice (R vs L):  every shunt inductor is a short at
+     DC, so Z(0) = R_0 for both choices.  They differ at high frequency:
+     a final R gives a finite limit, a final L grows as s L.
 
   3. MODE INSPECTION:  in multi-port plots each ladder stage is drawn
      as a tile of a different color -- it is immediately obvious which
@@ -605,17 +609,16 @@ magnetic core).  Fix: check `eig(lambda)` at every stage; if any
 eigenvalue < 0, the port definition is degenerate and must be
 re-specified.
 
-## L4. Termination parity is application-dependent (NOT one-size-fits-all)
+## L4. Termination parity changes the high-frequency limit, not DC
 
-    odd N (terminate on L)  -> good DC limit for INDUCTORS
-    even N (terminate on R) -> good DC limit for RESISTIVE devices
+In the ladder R_0 in series, L_1 shunt, R_2 in series, ... every shunt
+inductor is a short at DC, so Z(0) = R_0 for any number of stages.
 
-A transformer secondary terminated on R will show a non-zero DC
-admittance even though the physical secondary is DC-open --
-choose L termination.  A multi-turn resistive coil terminated on
-L will show an inductive DC component that is not in the FEM
-data -- choose R termination.  Get this wrong and the multi-port
-Y matrix has the right shape but the wrong dc asymptote.
+    last element R  -> Z tends to a finite value as s -> infinity
+    last element L  -> Z grows as s L as s -> infinity
+
+The exact eddy-current impedance grows as sqrt(s) between the two.  A device
+that is open at DC needs a different port or circuit, not another parity.
 
 ## L5. PI vs T equivalent has GROUNDING implications
 
@@ -673,9 +676,8 @@ them as complementary, not competing.
 CITATIONS = """
 # Citations
 
-Published references for the extensions covered here.  See
-`cln_knowledge.py` CLN_OVERVIEW for the canonical foundational papers
-(Kameari 2018a/b, Matsuo 2018c, Ebrahimi 2020).
+Published references for the extensions covered here.  The base
+papers are listed by cln_references_and_docs.
 
 ## Multi-port CLN
 
@@ -771,7 +773,8 @@ in cln.tiles (SVG, no plotting library) and the MCP tool cln_tiles.
 
 Infinite rational functions: the same continued-fraction step applies to transfer functions.  Plate
 E-mode (thickness d):  (1/z) tan z = 1/(1 - z^2/(3 - z^2/(5 - z^2/(7 - ...)))), giving the ladder
-L_c, 3R_c/2, L_c/5, 7R_c/2, L_c/9, 11R_c/2, L_c/13, ...  with L_c = mu/l, R_c = 4/(sigma d^2).
+L_c, 3R_c, L_c/5, 7R_c, L_c/9, 11R_c, L_c/13, ...  with L_c = mu d, R_c = 4/(sigma d)
+(flux through the thickness d per unit width, z^2 = -s sigma mu d^2/4).
 Cauer continued fractions and Foster partial fractions are different finite
 representations of the same analytic response. Compare their measured complex
 error over a declared band at stated retained order and information budget;
@@ -793,9 +796,8 @@ Benchmark (2-D, two round conductors phi 0.45 and phi 0.85 with a 0.10 mm gap, o
 infinite-element-like shell, circuit check in LTspice): 6-stage CLN reproduces Y and Z parameters and the
 series / parallel connections of the two conductors.
 Open-region problems are handled by the exterior (here an absorbing shell; in CLN-mcp the static air is
-condensed exactly onto the conductor surface, see research/cln_six/surface_modes_*.py).
-Saturation-generated harmonics need extra surface ports, which is the same multiport mechanism
-(research/cln_six/fp_cln_rod.py).
+condensed exactly onto the conductor surface).
+Saturation-generated harmonics need extra surface ports, which is the same multiport mechanism.
 """
 
 

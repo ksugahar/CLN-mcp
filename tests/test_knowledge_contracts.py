@@ -119,27 +119,6 @@ def test_public_boundary_no_commercial_tools(area):
         assert name.lower() not in text.lower(), (area, name)
 
 
-# --- migrated from radia-mcp tests/test_cln_sibc_orthogonal_terminology.py and the
-# --- terminology part of test_cln_sibc_evrs_esim_knowledge.py (the EVRS/ESIM production
-# --- contract itself stayed in Radia's ESIM topic, so it must NOT appear here).
-from cln_mcp_server.knowledge.cln_sibc_orthogonal import get_cln_sibc_orthogonal_section
-
-
-def test_current_basis_terminology_precedes_historical_sections():
-    for name in ("overview", "all"):
-        text = get_cln_sibc_orthogonal_section(name)
-        assert text.startswith("## Current terminology")
-        assert text.count("## Current terminology") == 1
-        assert "**Modal-bulk SIBC**" in text
-        assert "**CLN + SIBC**" in text
-        assert "surface_enrichment" in text
-
-
-def test_evrs_esim_contract_not_in_cln_sibc():
-    assert "evrs_esim" not in get_cln_sibc_orthogonal_section("list")
-    assert "Production HCurl EVRS" not in get_cln_sibc_orthogonal_section("all")
-
-
 def test_surface_topic_identifies_its_basis_without_retired_aliases():
     """Guards: neutral method naming. Assumes: CLN bulk differs from modal bulk."""
     text = server.cln_knowledge("basics", "surface_enrichment")

@@ -60,7 +60,9 @@ removing the series resistance and the shunt inductance
 R=2(k+1)d,\qquad L=\mu_0\mu_r\sigma a^2\,d\left(\frac1B+\frac1h\right)
 ```
 leaves the same form with $`k+2`$, $`h+B`$ and $`d(1+B/h)^2`$. Summing $`B`$ gives
-$`h=mp_n`$, or $`h=2n(n+1)`$ for the net current with $`n\ge1`$. Mathematica checks this step
+$`h=mp_n`$ for the angular modes. For the net current $`h`$ stays infinite. With
+the outside inductance in the ladder it starts at $`-\mu_r/\ln(a/r_0)`$ and gives
+$`h=-q_n/\ln(a/r_0)`$. Mathematica checks this step
 and also derives the first four resistances and inductances directly from the
 Bessel series, with $`m`$ and $`\mu_r`$ symbolic. This identifies the elements;
 it does not bound the error of a truncated ladder. The [mode ladders](../cln_mode_ladders/README.md)

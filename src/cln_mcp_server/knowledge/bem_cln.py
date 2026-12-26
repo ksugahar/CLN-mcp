@@ -6,8 +6,9 @@ multi-conductor systems via integral-equation Green's function coupling.
 The framework extends single-conductor Schur-F augmentation to multi-
 conductor systems with:
   - Polarizability alpha(s) = volume - Y_cln(s) / sigma as the natural
-    per-element variable (DC limit alpha=0, PEC limit alpha=V built-in)
-  - 1/D^2 (2D) or mu_0/(4 pi D^3) (3D) inter-element Green's function
+    per-element variable (DC limit alpha=0; alpha -> V at high frequency
+    in the simple 3D element, see the 3D topic for the shape factor)
+  - 1/D^2 (2D) or 1/(4 pi D^3) (3D, separation across the moment) coupling
   - No phenomenological saturation factor (alpha is bounded by construction)
 """
 
@@ -50,7 +51,8 @@ For a single isolated conductor in applied transverse B_0:
 
 Limits built in:
   alpha(0)        = 0           (no eddy current at DC)
-  alpha(infinity) = a^2 or V    (PEC diamagnetic shielding)
+  alpha(infinity) = a^2 (2D cylinder, exact) or V (simple 3D element,
+                    which leaves out the shape factor: a sphere has 3V/2)
   |alpha(s)|     <= a^2 or V   (bounded -> no saturation factor needed)
 
 ### Assembly (N elements)
@@ -59,11 +61,13 @@ Limits built in:
   B^local_n = B_0 + sum_{m != n} (Green's function kernel) * c_m
 
 In matrix form:
-  (I -/+ alpha(s) G) c = alpha(s) B_0 1_vec
+  (I - alpha(s) G) c = alpha(s) B_0 1_vec
 
-with:
-  2D coupling:  G_ij = 1 / D_ij^2          (sign: -)
-  3D coupling:  G_ij = mu_0/(4 pi D_ij^3)  (sign: +, destructive 3D dipole)
+with, for conductors separated across the applied field:
+  2D coupling:  G_ij = 1 / D_ij^2
+  3D coupling:  G_ij = 1 / (4 pi D_ij^3)
+For conductors in line along the field G changes sign in 2D (-1/D_ij^2),
+and is -2/(4 pi D_ij^3) in 3D.
 
 System size: N x N.  Total polarizability: alpha_total = sum_n c_n / B_0.
 
@@ -71,7 +75,7 @@ System size: N x N.  Total polarizability: alpha_total = sum_n c_n / B_0.
 
   DC:                alpha_total(0, D) = 0
   Far field:         alpha_total(s, D -> infty) = N alpha_single(s)
-  PEC + coupling:    alpha_total(s -> infty, D) = N V / (1 +/- V * lambda_max(G))
+  PEC + coupling:    solve the matrix equation with alpha = alpha(infinity)
   SIBC tail:         The K_SIBC sqrt(s) block in each per-element Schur-F
                      gives the 1/sqrt(s) approach to the PEC limit
                      structurally; the assembled system inherits this
@@ -82,7 +86,7 @@ System size: N x N.  Total polarizability: alpha_total = sum_n c_n / B_0.
   Phenomenological saturating coupling (2D, early form)  -> superseded
   Rigorous 2D polarizability coupling (1/D^2)           -> canonical for 2D
   3D quadrupole applied field (inhomogeneous drive)      -> same Schur block
-  3D 2-cuboid BEM-CLN with 3D dipole coupling            -> canonical for 3D
+  3D BEM-CLN with 3D dipole coupling                     -> dipole order only
 
   Open items: NGSolve A-formulation full-FEM cross-check of the 3D
   coupling, a real induction-heating workpiece with N >= 5 elements,
@@ -103,7 +107,7 @@ BEM_CLN_2D_RIGOROUS = """
 
 ## Setup
 
-Two parallel infinite Cu cylinders, radius a, separated by D,
+Two parallel infinite Cu cylinders, radius a, separated by D along x,
 applied uniform transverse B_0 in y direction.
 
   alpha(s) = a^2 [1 - 2 I_1(gamma a) / (gamma a I_0(gamma a))]
@@ -145,74 +149,44 @@ g(s,D) = mu_0/(2 pi D^2) * s/(s + s_sat) is superseded.
 """
 
 BEM_CLN_3D = """
-# Rigorous 3D BEM-CLN
+# 3D BEM-CLN with dipole coupling
 
 ## Setup
 
-Two finite Cu cuboids of dimensions a x b x c, separated by D in some
-direction, applied uniform transverse B_0.
+Finite conductors of volume V, separated by D, in an applied uniform B_0.
 
-  alpha_3D(s) = V - Y_cuboid(s) / sigma     (V = a b c)
+  alpha_3D(s) = V - Y(s) / sigma
   alpha_3D(0) = 0
-  alpha_3D(infinity) = V (PEC volume exclusion)
 
-## 3D dipole-dipole coupling
+alpha is defined by the induced moment m = -alpha B_0 / mu_0.  The limit
+alpha(infinity) = V in this formula leaves out the shape factor of the
+exterior field.  A perfectly conducting sphere has alpha = 3 V / 2.  Use an
+element response that includes the exterior when that difference matters.
 
-A point dipole m_y at origin produces, at distance D along x:
+## Dipole-dipole coupling
 
-  Delta B_y(D, 0, 0) = -mu_0 m_y / (4 pi D^3)
+  B(r) = mu_0/(4 pi r^3) (3 (m.e) e - m),   e = r/|r|
 
-The minus sign comes from the (3 cos^2(theta) - 1) angular factor of
-the 3D dipole field for moments perpendicular to the separation
-direction; this is *opposite* to the 2D case where coupling is
-positive (constructive).
+With the separation across the applied field, m.e = 0 and
 
-## N-cuboid system
+  Delta B / B_0 = +alpha / (4 pi D^3).
 
-  (I + alpha(s) G_3D) c = alpha(s) B_0 1
-  (G_3D)_ij = mu_0 / (4 pi |r_i - r_j|^3)
+The induced moment opposes B_0, so its field at the side adds to B_0, as in
+2D.  With the separation along the field the factor is -2 alpha / (4 pi D^3).
 
-  Note: + sign in front of alpha G (vs - in 2D), reflecting 3D dipole
-  geometry.
+## N-conductor system (separation across the field)
 
-## Practical magnitudes
+  (I - alpha(s) G) c = alpha(s) B_0 1,   G_ij = 1 / (4 pi |r_i - r_j|^3)
 
-For typical 3D BEM-CLN parameters:
-  Cuboid 5 x 2 x 1 mm Cu (V = 1e-8 m^3)
-  D = 15 mm separation
-  V * mu_0 / (4 pi D^3) = 1e-8 * 1e-7 / 3.4e-6 ~ 3e-10
+c is alpha times the local field, in T m^3.  mu_0 has already cancelled.
 
-So 3D BEM-CLN coupling magnitude at typical industrial separations is
-~10^-10 (negligible relative to alpha ~ V ~ 1e-8).  The framework is
-*structurally* valid in 3D, but the practical coupling contribution
-becomes visible only at:
-  - Very close conductors (D approaching conductor size)
-  - Larger conductors (cm-scale or above)
-  - High-multipole-order applied fields (where coupling structure
-    differs from simple dipole-dipole)
+## Practical magnitude
 
-This is consistent with the physical observation that in 3D, parallel
-conductors at typical spacing affect each other primarily through their
-shared volume of curl-A (mutual inductance), not through dipole-dipole
-external coupling.
+  5 x 2 x 1 mm (V = 1e-8 m^3), D = 15 mm:  V / (4 pi D^3) = 2.4e-4
 
-## Verified
-
-  - DC limit: alpha_total(s->0) on 2-cuboid = numerical zero
-  - Far-field: alpha_total/(N alpha_single) = 1.0 at D = 100 m
-  - PEC limit: alpha_total/(N alpha_single) = 0.9999... at D = 15 mm
-    (coupling correction is ~3e-10, negligible at this scale)
-  - Foster vs Schur-F per-cuboid building blocks: agreement to 0.99 in
-    wall band, 0.9999 at f = 10^12 Hz
-
-## Outstanding
-
-  - NGSolve A-formulation full-FEM reference solve to cross-check the
-    3D coupling derivation
-  - Real industrial multi-element example (induction-heating workpiece
-    + multi-turn coil with N >= 5 elements)
-  - Inclusion of quadrupole-order per-element response (the leading
-    correction beyond uniform applied B)
+The coupling grows as (size/D)^3.  It reaches percent level when the distance
+is a few times the conductor size, where the dipole approximation itself also
+needs a check against a field solution.
 """
 
 BEM_CLN_NOTEBOOK_INDEX = """
@@ -220,13 +194,12 @@ BEM_CLN_NOTEBOOK_INDEX = """
 
   2D, 2 cylinders, rigorous polarizability coupling (1/D^2)
   2D, N-cylinder linear chain, same coupling (N = 2, 3, 5, 10)
-  3D, 2 cuboids, dipole coupling mu_0/(4 pi D^3)
+  3D, 2 cuboids, dipole coupling 1/(4 pi D^3)
   Quadrupole drive u_ext = (y^2 - x^2)/2 (2D long cuboid) and u_ext = xy (3D cuboid)
   Polarisation-resolved K_SIBC (vector decomposition of the applied field)
 
 Each case checks the DC, far-field and PEC limits listed above against the
-closed-form single-element polarizability.  Related repository-owned Mathematica
-checks of the FEM/BEM basis are in mathematica/bem_fem/.
+closed-form single-element polarizability.
 """
 
 

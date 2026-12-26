@@ -148,23 +148,6 @@ def check_square_tail():
     print("PASS square L_1 fails with tail removed and passes with tail restored")
 
 
-def compare_memo(rows):
-    """Compare with the exact printed intervals from equation (17)."""
-    memo = json.loads((ROOT.parent / "cln_reorth_analytic/memo-reference.json")
-                      .read_text(encoding="utf-8"), parse_float=Fraction)["intervals"]
-    results = []
-    for name, limits in memo.items():
-        stage, element = divmod(int(name[1:]), 2)
-        lo, hi = bounds(rows[stage][element])
-        left, right = limits["lower"], limits["upper"]
-        if hi < left or right < lo:
-            raise ValueError(f"disjoint memo interval for {name}")
-        relation = "inside" if left <= lo <= hi <= right else "overlaps"
-        results.append({"element": name, "relation": relation,
-                        "width_ratio_upper": decimal((hi - lo) / (right - left), up=True)})
-    return results
-
-
 def compare_archive(rows):
     """Classify the archived point using the error allowance in VERIFIED.md."""
     reference = json.loads((ROOT / "results.json").read_text(encoding="utf-8"),
@@ -229,7 +212,7 @@ def run(cutoff, digits, stages=STAGES):
               "centered_absolute_widths": [
                   [decimal(hi-lo, up=True) for lo, hi in map(bounds, pair)] for pair in square
               ],
-              "memo": compare_memo(square), "archived_point_comparison": compare_archive(square)}
+              "archived_point_comparison": compare_archive(square)}
     for name, rows in (("square", square), ("slab", slab), ("cylinder", cylinder)):
         record[name] = [[pack(element) for element in pair] for pair in rows]
     print(f"PASS {digits} digits: {len(square)} square stages, "
@@ -244,8 +227,8 @@ def main():
     parser.add_argument("--digits", type=int, nargs="+", default=[300, 600])
     parser.add_argument("--stages", type=int, default=STAGES)
     args = parser.parse_args()
-    if args.stages < 10:
-        parser.error("at least ten stages are required for the memo comparison")
+    if args.stages < 1:
+        parser.error("at least one stage is required")
     if args.cutoff <= 0 or args.cutoff % 2 == 0:
         parser.error("cutoff must be positive and odd")
     if any(digits <= 0 for digits in args.digits):
