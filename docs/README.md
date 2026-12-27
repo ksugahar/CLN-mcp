@@ -13,8 +13,7 @@ If CLN is new to you, read [What is CLN?](00_what_is_cln.ipynb) before them.
 For interpreting the accuracy plots and short formulation comparisons, start with the [accuracy evidence guide](ACCURACY_REVIEW.md). It maps questions to existing producers, recorded results and validators.
 
 [Matched formulation ranking](17_formulation_ranking.ipynb) identifies the order-1, zero-shift R0/L1/R2 plot and tests common meshes at orders 1–3, three coefficient windows, one-space A-T enrichment, and independent positive-shift Type1/Type2 pencils. It distinguishes a measured A-T coefficient advantage from field accuracy and terminal truncation error.
-[Energy POD from H-form secant snapshots](ENERGY_POD_KH_ESRF.md) and [energy POD–CLN equivalence](ENERGY_POD_CLN_EQUIVALENCE.md).
-[Energy-based POD with bulk Krylov and surface-envelope snapshots](ENERGY_POD_SURFACE_SNAPSHOTS.md).
+[Energy POD–CLN equivalence](ENERGY_POD_CLN_EQUIVALENCE.md) shows when both methods give the same model. For energy-based POD itself, see [radia-mcp](https://github.com/ksugahar/Radia/tree/main/packages/radia-mcp).
 
 | Order | Notebook | What it explains | Rerun requirements |
 |---|---|---|---|
@@ -116,7 +115,7 @@ The ICCG measurements above were recorded before that backend was removed. To ve
 
 [Snapshot order](../research/cln_snapshot_order/README.md) shows when an energy POD basis equals the CLN basis, when it only converges to it, and how Euclid's algorithm fits in.
 
-[Analytic mode ladders](31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted bounds and the cylinder finite-element error split.
+[Analytic mode ladders](31_mode_ladders.ipynb) covers slab, cylinder and sphere modes, shifted field stages, tile powers, real-axis bounds and finite-element errors in a slab and cylinder.
 
 [Conducting sphere in a uniform field](32_sphere_in_uniform_field.ipynb) covers exterior matching, transient integration and energy balance.
 

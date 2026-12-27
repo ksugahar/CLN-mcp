@@ -15,9 +15,6 @@ pod[rows_] := Module[{values, vectors},
   {values, vectors} = Eigensystem[rows.Transpose[rows]];
   MapThread[(#1.rows)/Sqrt[#2] &, {vectors, values}]
 ];
-project[q_, a_, b_, s_] := Module[{rhs = q.b},
-  checkedSolve[q.Transpose[q] + s (q.a.Transpose[q]), rhs].q
-];
 transfer[q_, a_, b_] := Module[{root, modes, values, port},
   root = CholeskyDecomposition[q.Transpose[q]];
   modes = checkedSolve[Transpose[root], q];
@@ -92,45 +89,6 @@ equivalence[precision_] := Module[
       "mutations" -> mutations|>, {n, 3}]
 ];
 
-surface[] := Module[
-  {input = data["cylinder"], a, b, volume, omega, bulk, layer, orthogonal,
-   solve, value, full, adapted, removed, metrics, direct, condensed, defect, trial, matrix, rhs, extension, correction},
-  a = DiagonalMatrix[1/input["stiffness"]];
-  b = input["port"];
-  volume = input["volume"];
-  omega = input["omega"];
-  bulk = krylov[a, b, 2];
-  layer[encoded_] := Transpose[Map[Apply[Complex], encoded, {2}]];
-  orthogonal[q_, s_] := Module[{p = IdentityMatrix[Length[b]] + s a, block},
-    block = bulk.p.Transpose[bulk];
-    q - Transpose[checkedSolve[block, bulk.p.Transpose[q]]].bulk
-  ];
-  solve[q_, s_] := project[q, a, b, s];
-  value[x_, s_] := 1 - s (b.x)/volume;
-  full = (value[b/(1 + I # Diagonal[a]), I #] &) /@ omega;
-  adapted = MapThread[Function[{w, enc},
-    value[solve[Join[bulk, Normalize /@ orthogonal[layer[enc], I w]], I w], I w]],
-    {omega, input["layers"]}];
-  removed = (value[solve[bulk, I #], I #] &) /@ omega;
-  metrics[z_] := Module[{x = Log[omega], y = Log[Abs[z]]},
-    x -= Mean[x];
-    <|"slope" -> (x.y)/(x.x), "impedance_error" -> Max[Abs[full/z - 1]]|>];
-  defect = Norm[Flatten[bulk.(IdentityMatrix[Length[b]] + 67 I a).
-    Transpose[orthogonal[layer[input["orthogonal_layer"]], 67 I]]]];
-  trial = Join[bulk, Normalize /@ layer[input["condensation_layer"]]];
-  direct = solve[trial, 450 I];
-  matrix = trial.(IdentityMatrix[Length[b]] + 450 I a).Transpose[trial];
-  rhs = trial.b;
-  extension = checkedSolve[matrix[[;; 2, ;; 2]],
-    Transpose[Prepend[Transpose[matrix[[;; 2, 3 ;;]]], rhs[[;; 2]]]]];
-  correction = checkedSolve[matrix[[3 ;;, 3 ;;]] - matrix[[3 ;;, ;; 2]].extension[[All, 2 ;;]],
-    rhs[[3 ;;]] - matrix[[3 ;;, ;; 2]].extension[[All, 1]]];
-  condensed = Join[extension[[All, 1]] - extension[[All, 2 ;;]].correction, correction].trial;
-  <|"adapted" -> metrics[adapted], "removed" -> metrics[removed],
-    "orthogonality" -> defect, "state_difference" -> Norm[direct - condensed],
-    "direct" -> ReIm[value[direct, 450 I]], "condensed" -> ReIm[value[condensed, 450 I]]|>
-];
-
 jsonNumbers[value_Association] := Map[jsonNumbers, value];
 jsonNumbers[value_List] := Map[jsonNumbers, value];
 jsonNumbers[value_Real] := SetPrecision[value, MachinePrecision];
@@ -140,13 +98,10 @@ If[Length[$ScriptCommandLine] >= 2,
   If[Length[$ScriptCommandLine] >= 3 && $ScriptCommandLine[[3]] == "shifted",
     Get[FileNameJoin[{directory, "shifted_equivalence.wl"}]];
     result = shiftedEquivalence[],
-    result = <|"schema_version" -> 1, "wolfram_version" -> $VersionNumber,
+    Get[FileNameJoin[{directory, "passivity.wl"}]];
+    result = <|"schema_version" -> 2, "wolfram_version" -> $VersionNumber,
       "slab" -> equivalence[MachinePrecision],
       "slab_50" -> Block[{$MinPrecision = 50, $MaxPrecision = 50}, equivalence[50]],
-      "cylinder" -> surface[]|>;
-    If[Length[$ScriptCommandLine] >= 3,
-      Get[FileNameJoin[{directory, "passivity.wl"}]];
-      Get[FileNameJoin[{directory, "bayesian.wl"}]];
-      AssociateTo[result, "bayesian" -> bayesianStudy[]]]];
+      "passivity" -> passivityStudy[]|>];
   If[Export[$ScriptCommandLine[[2]], jsonNumbers[result], "RawJSON"] === $Failed, Exit[1]]
 ];

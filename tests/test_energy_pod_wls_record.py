@@ -1,4 +1,4 @@
-"""Check the recorded Wolfram results against the Python pencil and GP."""
+"""Check the recorded Wolfram results against the Python pencil."""
 import json
 from fractions import Fraction
 from pathlib import Path
@@ -26,8 +26,6 @@ def assert_match(wolfram, python):
                     )
         for key in ("raw_gram_condition", "omitted_even_moment_defect"):
             assert wl_row[key] == pytest.approx(py_row[key], rel=1e-10)
-    for name, expected in python["cylinder"].items():
-        assert wolfram["cylinder"][name] == pytest.approx(expected, rel=1e-10, abs=1e-11)
 
 
 def test_recorded_wolfram_results():
@@ -41,57 +39,11 @@ def test_recorded_wolfram_results():
     for row in record["slab_50"]:
         assert row["methods"]["POD"]["Z_vs_ladder"] < 1e-40
         assert row["methods"]["Arnoldi"]["moment_defect"] < 1e-40
-    for case in record["bayesian"].values():
-        assert len(case["methods"]) == 8
-        for method in case["methods"].values():
-            rows = method["rows"]
-            assert [r["budget"] for r in rows] == list(range(2, 11))
-            assert all(r["error"] >= 0 and r["rank"] > 0 for r in rows)
-            assert method["targets"] == [
-                next((r["budget"] for r in rows if r["error"] <= target), None)
-                for target in (1e-3, 1e-6)
-            ]
-
-
-def assert_interior_acquisition(record):
-    for case in record["bayesian"].values():
-        for name in ("energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"):
-            rows = case["methods"][name]["rows"]
-            selected = rows[1]["indices"][-1]
-            assert min(abs(selected - i) for i in rows[0]["indices"]) > 1, name
-
-
-def test_first_acquisition_covers_interior():
-    assert_interior_acquisition(load("wolfram"))
-
-
-def assert_acquisition_ranking(rows):
-    counts = [row["acquisition_ties"] for row in rows[:-1]]
-    assert all(1 <= c["within_1e-12"] <= c["within_1e-6"] <= c["available"]
-               for c in counts)
-    assert any(c["within_1e-6"] < c["available"] for c in counts[1:])
-
-
-def assert_all_acquisition_rankings(record):
-    for case in record["bayesian"].values():
-        for name in ("energy_rbf", "energy_matern", "euclidean_rbf", "euclidean_matern"):
-            assert_acquisition_ranking(case["methods"][name]["rows"])
-
-
-def test_acquisition_ranking_rejects_constant_score():
-    record = load("wolfram")
-    assert_all_acquisition_rankings(record)
-    rows = record["bayesian"]["slab"]["methods"]["energy_rbf"]["rows"]
-    for row in rows[:-1]:
-        counts = row["acquisition_ties"]
-        counts["within_1e-12"] = counts["within_1e-6"] = counts["available"]
-    with pytest.raises(AssertionError):
-        assert_acquisition_ranking(rows)
 
 
 def assert_passivity_records(record):
-    for case in record["bayesian"].values():
-        variants = case["passivity_cases"]
+    assert record["passivity"].keys() == {"slab", "cylinder"}
+    for variants in record["passivity"].values():
         assert variants["negative_definite"]["shifted_compliance_positive_ladder"]
         assert not variants["negative_indefinite"]["shifted_compliance_positive_ladder"]
         assert not variants["complex_split"]["shifted_compliance_positive_ladder"]
@@ -101,9 +53,7 @@ def assert_passivity_records(record):
         assert any(abs(pole[1]) > 1e-4 for pole in mutation["poles"])
         assert mutation["min_eigenvalue_over_norm"] is None
         real = [v for name, v in variants.items() if name != "complex_transpose"]
-        real += [row["passivity"] for method in case["methods"].values()
-                 for row in method["rows"] if row["passivity"] is not None]
-        assert len(real) == 41
+        assert len(real) == 5
         for row in real:
             assert row["real_basis"] and row["poles_real_nonpositive"]
             assert min(row["min_eigenvalue_over_norm"]) > 0
@@ -126,41 +76,104 @@ def test_passivity_records():
     assert_passivity_records(load("wolfram"))
 
 
-def check_cylinder_passivity(np, scipy, record):
-    data = load("pencils")["cylinder"]
-    a = 1 / np.asarray(data["stiffness"])
-    b = np.asarray(data["port"])
+REAL_SHIFTS = {"zero": 0, "positive": 1, "negative_definite": -0.5,
+               "negative_indefinite": -1.5, "complex_split": 1j}
+
+
+def recompute_passivity(np, scipy, a, b, volume):
+    """Rebuild the five real projections from the diagonal pencil (I, a)."""
     rate = 1 / a.max()
-    shift = -1.5 * rate
-    d = 1 + shift * a
-    snapshots = np.column_stack([b / d * (a / d)**j for j in range(3)])
-    q, _ = scipy.qr(snapshots, mode="economic")
-    k = q.T @ q
-    m = (q.T * a) @ q
-    port = q.T @ b
-    poles = -scipy.eigvalsh(k, m)
     omega = np.r_[0., rate * np.geomspace(1e-3, 1e4, 1001)]
-    z = np.array([1 - 1j*w*(port @ scipy.solve(k + 1j*w*m, port))/data["volume"]
-                  for w in omega])
-    row = record["bayesian"]["cylinder"]["passivity_cases"]["negative_indefinite"]
-    np.testing.assert_allclose(np.sort(poles), np.sort(np.asarray(row["poles"])[:, 0]),
-                               rtol=1e-9)
-    assert min(z.real)/max(abs(z)) == pytest.approx(row["min_real_over_max_abs"], abs=1e-11)
-    certificate = row["positive_real_certificate"]
-    feedthrough = 1 - port @ scipy.solve(m, port) / data["volume"]
-    assert certificate["constant"] == pytest.approx(feedthrough, abs=1e-12)
-    reconstructed = feedthrough + np.sum(
-        np.asarray(certificate["residues"]) /
-        (1j*omega[:, None] - np.asarray(certificate["poles"])), axis=1)
-    np.testing.assert_allclose(reconstructed, z, rtol=1e-10, atol=1e-12)
-    assert scipy.eigvalsh(k + shift*m)[0] < 0
+    rows = {}
+    for name, factor in REAL_SHIFTS.items():
+        d = 1 + factor * rate * a
+        raw = np.column_stack([b / d * (a / d)**j for j in range(3)])
+        raw = raw / np.linalg.norm(raw, axis=0)
+        q = scipy.orth(np.hstack([raw.real, raw.imag]) if np.iscomplexobj(raw) else raw,
+                       rcond=1e-12)
+        m = (q.T * a) @ q
+        port = q.T @ b
+        inner = scipy.null_space(port[None, :]) if volume == 0 else np.eye(len(port))
+        poles = -1 / scipy.eigvalsh(inner.T @ m @ inner)
+        g = np.array([port @ scipy.solve(np.eye(len(port)) + 1j*w*m, port) for w in omega])
+        z = 1 / g if volume == 0 else 1 - 1j*omega*g/volume
+        rows[name] = dict(rank=len(port), poles=np.sort(poles), z=z, omega=omega,
+                          mass=scipy.eigvalsh(m)[0] / scipy.eigvalsh(m)[-1],
+                          margin=min(z.real) / max(abs(z)))
+    return rows
+
+
+def assert_passivity_values(np, record, expected):
+    for case, rows in expected.items():
+        for name, row in rows.items():
+            stored = record["passivity"][case][name]
+            assert stored["rank"] == row["rank"]
+            np.testing.assert_allclose(np.sort(np.asarray(stored["poles"])[:, 0]),
+                                       row["poles"], rtol=1e-8)
+            assert stored["min_eigenvalue_over_norm"] == pytest.approx([1, row["mass"]], rel=1e-8)
+            assert stored["min_real_over_max_abs"] == pytest.approx(row["margin"], rel=1e-8)
+            part = stored["positive_real_certificate"]
+            s = 1j * row["omega"]
+            poles = np.asarray(part["poles"])
+            weights = np.asarray(part["weights"])
+            if part["form"] == "impedance_foster":
+                terms = weights * s[:, None] / (s[:, None] - poles)
+            else:
+                terms = weights / (s[:, None] - poles)
+            residues = poles * weights if part["form"] == "impedance_foster" else weights
+            assert part["residue_signs"] == np.sign(residues).tolist()
+            assert len(poles) == len(weights) > 0
+            np.testing.assert_allclose(part["constant"] + part["slope"]*s + terms.sum(axis=1),
+                                       row["z"], rtol=1e-8)
+
+
+def test_passivity_recomputed(monkeypatch):
+    np = pytest.importorskip("numpy")
+    scipy = pytest.importorskip("scipy.linalg")
+    monkeypatch.syspath_prepend(str(STUDY.parent / "energy_pod_cln_equivalence"))
+    from run import energy_pencil
+
+    data = load("pencils")
+    operator, port, _ = energy_pencil(tuple(
+        np.vectorize(lambda x: float(Fraction(x)))(data["slab"][key]) for key in ("K", "M", "b")))
+    values, vectors = scipy.eigh(operator)
+    cylinder = data["cylinder"]
+    expected = {"slab": recompute_passivity(np, scipy, values, vectors.T @ port, 0),
+                "cylinder": recompute_passivity(np, scipy, 1/np.asarray(cylinder["stiffness"]),
+                                                np.asarray(cylinder["port"]), cylinder["volume"])}
+    record = load("wolfram")
+    assert_passivity_values(np, record, expected)
+    for change in ({"min_real_over_max_abs": 0.5},
+                   {"positive_real_certificate": dict(
+                       record["passivity"]["slab"]["zero"]["positive_real_certificate"],
+                       residue_signs=[])}):
+        wrong = load("wolfram")
+        wrong["passivity"]["slab"]["zero"].update(change)
+        with pytest.raises(AssertionError):
+            assert_passivity_values(np, wrong, expected)
+
+
+def test_readme_table_follows_record():
+    record = load("wolfram")["passivity"]
+    text = (STUDY / "README.md").read_text(encoding="utf-8")
+    for label, pick in (
+            ("Largest relative matrix symmetry defect", lambda r: max(max(x["symmetry"]) for x in r)),
+            ("Smallest normalized mass eigenvalue",
+             lambda r: min(x["min_eigenvalue_over_norm"][1] for x in r)),
+            ("Smallest sampled real part divided by peak modulus",
+             lambda r: min(x["min_real_over_max_abs"] for x in r))):
+        line = next(row for row in text.splitlines() if row.startswith("| " + label))
+        shown = [float(cell) for cell in line.split("|")[2:4]]
+        assert shown == pytest.approx(
+            [pick([record[case][name] for name in REAL_SHIFTS]) for case in ("slab", "cylinder")],
+            rel=5e-3)
 
 
 def test_python_recomputation(monkeypatch):
     np = pytest.importorskip("numpy")
-    scipy = pytest.importorskip("scipy.linalg")
+    pytest.importorskip("scipy")
     monkeypatch.syspath_prepend(str(STUDY.parent / "energy_pod_cln_equivalence"))
-    from run import compare, energy_pencil
+    from run import compare
 
     data = load("pencils")["slab"]
     pencil = tuple(np.vectorize(lambda x: float(Fraction(x)))(data[key])
@@ -169,59 +182,16 @@ def test_python_recomputation(monkeypatch):
     reference = load("python")
     reference["slab"] = compare("slab", pencil, 3)
     assert_match(record, reference)
-    check_cylinder_passivity(np, scipy, record)
-
-    operator, port, _ = energy_pencil(pencil)
-    values, vectors = scipy.eigh(operator)
-    port = vectors.T @ port
-    bayesian = record["bayesian"]["slab"]
-    grid = np.asarray(bayesian["omega"])
-    first = bayesian["methods"]["energy_rbf"]["first_acquisition"]
-    indices = np.asarray(first["indices"], dtype=int) - 1
-    x = np.log(grid)
-    x = (x - x[0]) / (x[-1] - x[0])
-    snapshots = port[:, None] / (1 + 1j * values[:, None] * grid[indices])
-    modes, _, _ = scipy.svd(np.column_stack((snapshots.real, snapshots.imag)),
-                            full_matrices=False)
-    coefficients = (modes.T @ snapshots) / np.maximum(1e-15, abs(port @ snapshots))
-
-    def gp(y):
-        centered = y - y.mean()
-        candidates = []
-        for length in 2.0 ** np.arange(-6, 2):
-            cov = np.exp(-0.5 * ((x[indices, None] - x[indices]) / length)**2)
-            cov += 1e-7 * np.eye(len(indices))
-            root = scipy.cholesky(cov, lower=True)
-            alpha = scipy.cho_solve((root, True), centered)
-            variance = centered @ alpha / len(indices)
-            nll = len(indices) * np.log(variance) + 2 * np.log(root.diagonal()).sum()
-            candidates.append((nll, length, root, alpha, variance))
-        _, length, root, alpha, variance = min(candidates, key=lambda row: row[0])
-        cross = np.exp(-0.5 * ((x[indices, None] - x) / length)**2)
-        solved = scipy.solve_triangular(root, cross, lower=True)
-        return variance * np.maximum(0, 1 - (solved**2).sum(axis=0))
-
-    real_var = np.asarray([gp(y) for y in coefficients.real])
-    imag_var = np.asarray([gp(y) for y in coefficients.imag])
-    weights = modes.T @ port
-    score = np.sqrt(weights**2 @ (real_var + imag_var))
-    np.testing.assert_allclose(score, first["scores"], rtol=1e-8, atol=1e-10)
-    score[indices] = -np.inf
-    tied = np.flatnonzero(score >= score.max() * (1 - 1e-12))
-    distance = abs(tied[:, None] - indices).min(axis=1)
-    assert tied[distance.argmax()] + 1 == first["selected"]
 
 
 @pytest.mark.skipif(shutil.which("wolframscript") is None, reason="WolframScript unavailable")
 def test_live_wolfram(tmp_path):
     output = tmp_path / "wolfram.json"
-    subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output), "bayesian"],
+    subprocess.run(["wolframscript", "-file", str(STUDY / "study.wls"), str(output)],
                    check=True, timeout=240)
     live = json.loads(output.read_text(encoding="utf-8"))
     assert_match(live, load("python"))
-    assert_interior_acquisition(live)
     assert_passivity_records(live)
-    assert_all_acquisition_rankings(live)
 
 
 def assert_shifted_equivalence(record):

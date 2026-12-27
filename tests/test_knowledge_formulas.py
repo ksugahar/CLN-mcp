@@ -649,3 +649,37 @@ def test_bounds_on_the_real_axis(s):
         for n in range(pairs - 2, -1, -1):
             z = r[n] + 1 / (1 / (s * l[n]) + 1 / z)
         assert z < exact < upper
+
+
+def test_voltage_drive_gives_the_dc_resistance_for_any_length():
+    """Uniform wire: the served drive and the served per-length form must share the length."""
+    assert "volume integrals divided by the axial length h" in server.cln_algorithm()
+    factor = re.search(r"<drive, N> = -(.*?) ?int_lateral \(E_t x N\) \. n dS",
+                       server.cln_boundary_conditions()).group(1) or "1"
+    a, sigma = 0.01, 1e6
+    for h in (0.01, 0.05):
+        # N = (-y, x, 0)/2 has curl N = e_z; on the surface (e_z x N) . n = -a/2.
+        drive = eval(factor, {"__builtins__": {}}, {"h": h}) * (a / 2) * (2 * np.pi * a * h)
+        area = np.pi * a**2
+        current_density = drive / (area * h / h / sigma)
+        resistance = 1 / (current_density**2 / sigma * area)
+        assert resistance == pytest.approx(1 / (sigma * area), rel=1e-12)
+
+
+def test_schur_term_limits():
+    """The sqrt(s) term restores the surface limit only over a strictly proper base."""
+    text = server.cln_knowledge("bem", "overview")
+    term = re.search(r"Y_CLN_N\(s\) \+ K_SIBC\^\(cyl\) (sqrt\(s\) / \(s \+ d\))", text).group(1)
+    low = re.search(r"\(K_SIBC/d\) sqrt\(s\) for d > 0", text)
+    assert low and "strictly proper" in text
+
+    def value(s, d):
+        return eval(term, {"__builtins__": {}}, {"sqrt": np.sqrt, "s": s, "d": d})
+
+    # Normalized wire: Y = 2 I1(x)/(x I0(x)), x = sqrt(s), tends to 2/sqrt(s).
+    s, k = 1e12, 2.0
+    exact = float(2 * mp.besseli(1, mp.sqrt(s)) / (mp.sqrt(s) * mp.besseli(0, mp.sqrt(s))))
+    for d in (0.5, 8.0):
+        assert (1 / (1 + s / 8) + k * value(s, d)) / exact == pytest.approx(1, rel=1e-5)
+        assert (0.1 + k * value(s, d)) / exact > 1e4
+        assert k * value(1e-10, d) == pytest.approx(k / d * 1e-5, rel=1e-8)

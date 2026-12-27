@@ -377,14 +377,18 @@ what makes CLN distinctive in the PGD family.
 
 ## Implications for a sqrt(s) Schur augmentation
 
-1. **A single-DOF √s Schur augmentation is base-agnostic.**
-   Its uniqueness argument depends only on the rational nature of
-   the base ROM (its $Y_R \\in \\mathbb{Q}(s)$ tail), not on whether
-   the base was constructed as canonical Cauer recursion (single
-   expansion point at $s\\!=\\!0$), Kuriyama multi-expansion-point
-   Krylov, or general PGD.  The Schur block z(s) = (s+d)/(K_SIBC √s)
-   is the structurally minimal asymptote-preserving augmentation
-   regardless of which rational base sits above.
+1. **A single-DOF √s Schur augmentation works for any strictly proper
+   rational base.**  The added term K_SIBC √s/(s+d) behaves as
+   K_SIBC/√s at high frequency.  If the base model Y_R tends to zero there
+   as 1/s, the sum has the leading term of the surface impedance limit.
+   It does not matter whether the base came from the canonical Cauer
+   recursion, Kuriyama multi-expansion-point Krylov, or general PGD.
+   A base with a constant part D at high frequency keeps D, and the sum
+   then has the wrong limit.
+   The term is one simple choice, not the only one: the asymptote does
+   not fix d, and other forms have the same limit.  Near DC it adds
+   (K_SIBC/d) √s for d > 0, while the exact response of a finite conductor
+   has only integer powers of s.  Choose d by the error in the band used.
 
 2. **The PGD framing legitimises the multi-expansion-point and
    POD-style extensions.**  Kuriyama's 2019 Multi-K is in PGD
@@ -393,7 +397,7 @@ what makes CLN distinctive in the PGD family.
    (Sirovich-Berkooz-Holmes-Lumley snapshots) is a sibling.  All
    three (canonical CLN, Multi-K, POD) are PGD instances at
    different levels of basis enrichment, and the augmentation
-   argument applies to all of them.
+   argument applies to each of them that is strictly proper.
 
 3. **Cauer-CLN naming convention is retained for continuity with the
    eddy-current literature.**  Köster's PGD positioning does NOT
@@ -611,7 +615,8 @@ CLN_SNAPSHOT_ORDER = """
 
 Linear problem (K + sS) x = b with one port, K symmetric positive definite,
 S symmetric positive semidefinite, x0 = K^-1 b, x_{j+1} = K^-1 S x_j, energy
-product <u,v> = u^T K v. For conductor currents K is the resistance matrix
+product <u,v> = u^T K v. x0 must not be zero. If S x0 = 0, the response is
+constant, x0 is the only stage and the recursion stops there. For conductor currents K is the resistance matrix
 and the product is the Joule loss. Only the g independent x_j count.
 
 1. Gram-Schmidt of the zero-frequency derivatives x0, x1, x2, ... in this
@@ -619,7 +624,8 @@ and the product is the Joule loss. Only the g independent x_j count.
 2. An SVD of the same derivatives, or the reverse order, spans the same
    space when all directions are kept. Single modes generally differ.
 3. Take the DC state and the real and imaginary parts of solutions at r
-   distinct frequencies in fixed ratio, and one SVD in the energy product.
+   frequencies with distinct positive fixed ratios, and one SVD in the energy
+   product. (+omega and -omega give the same real directions: count one.)
    As the frequencies go to zero, the first min(g, 2r+1) modes converge to the
    CLN vectors one by one with an error O(omega^2). For g >= 2 the first
    mode is never equal to x0 at a nonzero frequency. A greedy choice of
@@ -654,8 +660,10 @@ snapshot basis gives a physical circuit.
   of x0 with ANY temperature is the port temperature: x0^T K T = l^T T. With
   x0 itself it is the steady thermal resistance R0, with K^-1 M x0 it is
   the storage R0^2 C1.
-- A basis that starts with x0 and is orthogonal in one fixed product W puts the
-  heat input into the first mode for every load only if W is a multiple of K.
+- Take bases that start with x0 and are orthogonal in one fixed product W. The
+  heat input is in the first mode alone, for every load and every completion of
+  the basis, only if W is a multiple of K. (With one mode, or for one
+  particular load, another product can do it too.)
 - Build x0 and K from the same material constants and boundary terms.
 - Keep x0, then take the SVD of the remaining snapshots in the K product. The
   recursion on the reduced matrices gives positive R and C with the units
@@ -669,7 +677,9 @@ Convection and radiation:
   needs the volume part AND the surface part |Qn|^2/h.
 - Better for a variable or nonlinear surface law: keep the body insulated. First
   stage = uniform temperature (measured with M: total heat capacity), then
-  the K-orthogonal shapes of heating and of surface cooling. Apply h and
+  the shapes of heating and of surface cooling with their mean removed in M and
+  orthogonalized against each other in K. Removing the mean alone does not
+  make the two shapes orthogonal. Apply h and
   radiation to the surface temperature outside the body. The body circuit does
   not change with h. Check the accuracy again for a new surface law.
 - Energy view: F y = conduction dissipation + integral of T q(T) over the
@@ -708,7 +718,29 @@ The slab E and H, cylinder E, H and Hn, and sphere Hnm modes give alternating
 series resistance and shunt inductance. The sphere impedance depends on n
 while m controls the angular pattern. Adjacent cuts bracket above the shift
 for q = s - s0 and below it for Type 1 in v = 1 - s0/s. The FE ladder brackets
-the FE impedance. See docs/31_mode_ladders.ipynb and
+the FE impedance on the corresponding side. Mesh error can move the
+minimum error against the continuum away from the shift. A zero of that
+error is a cancellation of truncation and mesh error, not a sign of accuracy.
+
+For a normalized half-slab use a positive real shift t and frequency u.
+In both q circuits add each field increment to the field two stages back.
+Include the auxiliary in this sum. Use unit surface data initially and
+zero increments there for later solves. Keep the mode's centre symmetry.
+Let X and Y be the integrated squares of the primary and auxiliary fields.
+Type 2 solves for electric and auxiliary magnetic fields at R stages.
+Use the previous magnetic field divided by its inductance as source.
+Type 2 conductance = X+t*Y
+Type 2 shunt impedance = (u-t)*L
+Multiply the accumulated auxiliary by resistance R for the magnetic increment.
+Type 1 solves for magnetic and auxiliary electric fields at L stages.
+Use the previous electric field times its resistance as source.
+Type 1 inductance = X+Y/t
+Type 1 series impedance = R/(1-t/u)
+Divide the accumulated auxiliary by t times inductance L for the electric
+increment. Neither companion step needs a solve. Start with zero source.
+Above the shift the tiles have positive area. Only the ordinary circuit
+directly separates dissipation and magnetic power by branch family.
+See docs/31_mode_ladders.ipynb and
 research/cln_mode_ladders/README.md.
 """
 
@@ -730,7 +762,7 @@ def get_cln_documentation(topic: str = "all") -> str:
       "nonlinear"        - Extension to nonlinear ferromagnetic materials
       "applications"     - Industrial inductors, WPT, hybrid twin
       "pgd_positioning"  - CLN as a PGD instance (Köster 2021), and
-                           implications for base-agnostic Theorem 1
+                           implications for a sqrt(s) Schur term
       "surface_enrichment" - The ladder cannot make the f^-1/2 tail; bulk CLN
                            plus an s-dependent surface basis, Schur complement,
                            and the measured errors with their metric

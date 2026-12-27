@@ -24,7 +24,8 @@ currents, $`K`$ is the resistance matrix and this product is the Joule loss.
 Let $`g`$ be the number of independent vectors among $`x_0,x_1,\ldots`$.
 All statements concern at most $`g`$ stages. The recursion ends there, and a
 program has to stop before it divides by a zero norm. Vectors are compared up
-to sign and length.
+to sign and length. If $`Sx_0=0`$, the response is constant, $`x_0`$ is the
+only stage and $`\tau`$ below is zero, so there is nothing to divide.
 
 ## Four statements
 
@@ -38,7 +39,8 @@ to sign and length.
 3. **Solutions near zero frequency converge to the CLN basis.** Take the
    zero-frequency state and the real and imaginary parts of
    $`x(j\omega_i)`$ at $`\omega_i=\varepsilon a_i`$ with $`r`$ distinct fixed
-   positive $`a_i`$. Keep the lengths and apply one SVD in the energy
+   positive $`a_i`$ (a frequency and its negative give the same real
+   directions). Keep the lengths and apply one SVD in the energy
    product. For $`\varepsilon\to0`$ each of the first
    $`\min(g,2r+1)`$ modes tends to the CLN vector with the same number, with
    an error of $`O(\varepsilon^2)`$. For $`r`$ frequencies there are no

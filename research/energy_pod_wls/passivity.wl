@@ -79,3 +79,11 @@ passivityCases[a_, b_, volume_] := Module[{rate = 1/Max[a], raw, split, q, shift
       True, Orthogonalize[Re[raw[s]]]];
     passivityPencil[q, a, b, volume, s]]], Keys[shifts]]
 ];
+
+passivityStudy[] := Module[{a, b, scale, root, values, vectors, cylinder},
+  {a, b, scale, root} = slabInputs[MachinePrecision];
+  {values, vectors} = Eigensystem[a];
+  cylinder = data["cylinder"];
+  <|"slab" -> passivityCases[values, vectors.b, 0],
+    "cylinder" -> passivityCases[1/cylinder["stiffness"], cylinder["port"], cylinder["volume"]]|>
+];

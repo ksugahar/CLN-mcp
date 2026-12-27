@@ -304,16 +304,20 @@ def stability_documentation(cases):
 
 
 def write_docs(results, path):
-    from skin_band import documentation
-
+    references = [
+        "References", "",
+        "- A. Kameari et al., Cauer Ladder Network Representation of Eddy-Current "
+        "Fields for Model Order Reduction Using Finite-Element Method, IEEE "
+        "Transactions on Magnetics (2018). "
+        "[Paper](https://doi.org/10.1109/TMAG.2017.2743224)",
+    ]
     lines = [
-        "# Energy POD, Cauer ladders, and skin-depth snapshots", "",
-        "Energy-based POD keeps the zero-frequency moments of its bulk Krylov",
-        "prefix and the passivity of fixed real Galerkin projection. Energy",
-        "reorthogonalization keeps the basis well conditioned. Residual",
-        "greedy sampling replaces the choice of a nonzero expansion point",
-        "with snapshot placement. Skin-depth profiles provide additional",
-        "directions when a fixed bulk basis cannot resolve the surface layer.", "",
+        "# Energy-based POD and Cauer ladders", "",
+        "Energy-based POD and CLN build the same reduced model when both keep the",
+        "whole span of the same zero-frequency snapshots. This page proves it,",
+        "shows how the moments follow, and measures what happens when a mode is",
+        "dropped or the arithmetic loses orthogonality. For energy-based POD itself, see",
+        "[radia-mcp](https://github.com/ksugahar/Radia/tree/main/packages/radia-mcp).", "",
         "For symmetric positive definite K, symmetric positive semidefinite S and a",
         "collocated port b, let A = K⁻¹S and v = K⁻¹b. The Taylor snapshots of",
         "(K + sS)⁻¹b are (−A)ʲv. Retaining every independent mode of energy POD",
@@ -380,7 +384,7 @@ def write_docs(results, path):
                 lines.append(f'| {case} | {row["N"]} | {name} | '
                              f'{data["moment_defect"]:.3e} | {data["Z_vs_ladder"]:.3e} |')
     lines.extend(["", *stability_documentation(results["stability"]),
-                  "", *documentation(results["skin_band"])])
+                  "", *references])
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
@@ -391,7 +395,6 @@ def main():
     args = parser.parse_args()
     import ngsolve
     import scipy
-    from skin_band import demonstrate
 
     pencils = {"slab": slab(), "rectangle": rectangle()}
     results = {
@@ -400,7 +403,6 @@ def main():
         "cases": {"slab": compare("slab", pencils["slab"], 5),
                   "rectangle": compare("rectangle", pencils["rectangle"], 8)},
         "stability": {case: stability(case, pencil, 40) for case, pencil in pencils.items()},
-        "skin_band": {"slab": demonstrate((1.0,)), "rectangle": demonstrate((0.8, 0.5))},
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=2, allow_nan=False) + "\n",

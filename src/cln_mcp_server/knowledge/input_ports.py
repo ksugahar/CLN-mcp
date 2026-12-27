@@ -284,19 +284,9 @@ Conditions:
   relation of the full system; otherwise the congruence form is broken.
 - Remove rank deficiency (gauge nullspace) before forming M_r, and
   symmetrize round-off asymmetry before checking definiteness.
-Nonlinear with ECSW: the property is energy dissipativity, not linear
-passivity. Nonnegative NNLS weights keep the sign of dissipation only if:
-Galerkin with the same V in each element restriction; each element's
-dissipation is nonnegative and its stored energy convex (monotone B-H, a
-thermodynamically consistent element law for hysteresis); the same weights
-apply to stored energy, dissipation and tangent; the weighted reduced
-operators stay definite on the reduced space (many zero weights can make
-them singular); port and source terms are not sampled inconsistently; and
-the time integrator keeps the discrete energy inequality. This preserves the
-sign of dissipation; it is not by itself port passivity or well-posedness.
-Signed weights or nonconvex element energy remove the guarantee. See
-Farhat, Chapman and Avery, Int. J. Numer. Meth. Eng. 102 (2015), on
-structure preservation of ECSW.
+Nonlinear problems and sampled elements need other conditions. See the
+energy-based POD topics of radia-mcp:
+https://github.com/ksugahar/Radia/tree/main/packages/radia-mcp
 Same Krylov space: in exact arithmetic CLN and a congruence projection give
 the same transfer, since a Galerkin transfer depends only on span(V).
 POD spans a snapshot space instead; the difference is accuracy, not passivity.
@@ -305,85 +295,6 @@ POD keeps Re Z_r(j*omega) >= 0 on the sampled band, and a constructed test
 basis gives Re Z_r < 0: K = M = I_2, b = (1,-1), trial v = (1,0), test
 w = (1,2) give Z_r(s) = -1/(1+s). Petrov-Galerkin uses right-hand side W^T b
 and output b^T V x_r. Sampled positivity is a check, not a proof.
-""",
-    "nonlinear_pod_inner_product": """# POD metrics for nonlinear stored energy
-Measured on a single one-dimensional magnetic slab. The nonlinear stored
-energy is a convex functional with state-dependent curvature. The POD inner
-product determines how to weight snapshot errors. The study used the same
-snapshots for six metrics: Euclidean, unsaturated stiffness K0, fixed tangent,
-mean tangent, conductivity mass sigma M, and a shifted stiffness-plus-mass metric.
-
-Galerkin restriction of the convex backward Euler incremental functional to a
-fixed trial space preserves convexity. The exact minimizer satisfies the
-discrete dissipation inequality for any of these metrics: test stationarity
-with the time increment in that trial space and use convexity to bound the
-stored-energy change. The signed balance residual checks the numerical solve
-and cannot rank metrics. That guarantee requires convex storage, Galerkin testing, and the previous
-state in the same trial space. The dynamic concave-storage control gave a positive maximum balance
-residual of 4.73e+03. Its size reflects the unstable growth of that control;
-only the sign is the result. See pod_passivity for the Petrov-Galerkin counterexample
-and the conditions on hyper-reduction.
-
-At full snapshot rank all metrics span the same trial space and give the same
-minimizers. Truncation is where the metric changes the retained directions.
-Errors were broadly similar at most ranks of the slab holdout, and K0 was a
-reasonable state-independent default for this example. The K0 field norm favors
-the objective of K0 POD. The surface-flux and cycle-loss errors are measured on scalar outputs, so
-those error measures do not favor any POD metric. Their values still depend
-on the metric through the retained basis. Accuracy conclusions are specific to this slab.
-
-Source: research/energy_pod_nonlinear_inner_product (README.md and results.json).
-""",
-    "hdiv_mmm_pod_scope": """HDiv-MMM POD scope (reasoning, not measured; one measured ESRF ECSW case at the end).
-Convex material energy plus the charge energy q^T G q / 2 is convex when
-the charge Gram matrix G is symmetric positive semidefinite. The convexity part of the
-Galerkin argument in nonlinear_pod_inner_product then applies: the restricted
-energy stays convex and has the same kind of minimizer.
-
-For fixed geometry, the charge Gram operator is linear and state independent.
-For a reduced magnetization basis V with charge map B, form
-(B V)^T G (B V) once offline. The
-material nonlinearity is element-local, so ECSW with nonnegative weights
-can be used under the conditions in pod_passivity.
-
-Geometry changes require rebuilding the Gram operator and its projection.
-Snapshots from one design may miss important directions in the next. On a
-fixed regular lattice with FFT application of G, offline projection offers
-less advantage and nonlinear Newton and adjoint solves remain. POD fits
-operating points, excitation sweeps and control plants after the design is fixed.
-
-POD inherits the full model's Gram quadrature and provides no correction for
-its accuracy limits.
-
-Measured ESRF ECSW result
-On one coarse order-one ESRF HDiv-MMM mesh with 1,686 elements, the study
-tested ranks 4 and 5. The reduced demagnetization operator was applied
-exactly, and each nonnegative element weight scaled the material energy,
-residual and tangent together. All sampled holdout solves converged, and
-the weighted reduced tangents stayed positive definite.
-
-With full-order training at ten drives, the lowest-residual fits used 34
-and 43 elements at the respective ranks, a small part of this mesh. The worst
-extra magnetization-energy errors against the same-rank unsampled models,
-taken over three holdout drives, were 0.765% and 0.819%. The worst field errors, including the
-reaction field, were at most 0.167%. The positive-weight support is bounded
-by the number of training rows (rank times states). In the full-order
-training sweeps, holdout error generally tracked the size of the support.
-More training states helped by allowing a larger support.
-
-At equal element counts with ten drives, training on lifted reduced-model
-states lowered that worst error against the unsampled models from 0.765% to
-0.241%
-and from 0.819% to 0.177%, respectively. Results with five drives were mixed.
-On four finer meshes of the same model (up to 15,395 elements, about nine times the coarse mesh, each with its own POD basis) and on two Cubit tetrahedral meshes, the supports were 34 to 39 and 43 to 48 elements, between 85% and 97.5% of the training-row bounds. The sample count stayed nearly constant over these meshes. Lifted-state training gave a lower worst error than full-order training in thirteen of the fourteen mesh and rank cases, by at least 0.3% in nine of them. On the Cubit meshes the error with full-order training was larger, 1.1% to 2.02%, while the error with lifted-state training was 0.187% to 0.402%. A follow-up found no mesh-specific cause; F errors of neighbouring sample sets differ by up to about one percentage point, and lifted-state training stayed consistent on every mesh.
-POD truncation dominates the error against the full model. The unsampled
-magnetization-energy errors were 8.8% and 7.8%, and the unsampled models
-missed the study's joint 5% rule. ECSW samples the reduced equations and
-cannot recover the discarded POD directions.
-
-Source: research/energy_pod_nonlinear_mmm/esrf_ecsw (Markdown and JSON).
-The measurements cover seven meshes of one model from two meshers (element counts within a factor of 9.13) and two ranks. The three smallest Netgen levels ran on Windows and the other meshes on Linux. Other models, other training sets, other load
-paths and other material laws remain unmeasured.
 """,
     "truncation_sign": """# Sign of the truncation error of a passive ladder
 Scope: scalar port, unshifted passive Stieltjes-type ladder. Truncation means
@@ -464,8 +375,6 @@ def get_input_port_documentation(topic: str = "all") -> str:
       shifted_energy - Z/s, shifted branches, Type1 as a flux port, analytic-transfer caveats
       lanczos_passivity - two-sided Lanczos vs congruence; why CLN is passive
       pod_passivity - Galerkin energy-based POD as a congruence; conditions
-      nonlinear_pod_inner_product - Measured nonlinear slab POD metric comparison
-      hdiv_mmm_pod_scope - HDiv-MMM POD scope reasoning (unmeasured) and one measured ESRF ECSW case
       truncation_sign - alternating bracket of truncated passive ladders
       moment_fields - power-series coefficient fields and their Krylov/Lanczos link
       wire - E-H/A/T correspondence and Bessel oracle, as JSON

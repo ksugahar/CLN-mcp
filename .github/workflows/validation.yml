@@ -74,10 +74,7 @@ jobs:
           tests/test_cln_reorthogonalization_record.py
           tests/test_energy_cln.py
           tests/test_energy_pod_cln_equivalence.py
-          tests/test_energy_pod_nonlinear_inner_product_record.py
           tests/test_energy_pod_wls_record.py
-          tests/test_esrf_ecsw_record.py
-          tests/test_hdiv_greedy_record.py
           tests/test_export.py
           tests/test_general_shape_ladder.py
           tests/test_initial_field.py

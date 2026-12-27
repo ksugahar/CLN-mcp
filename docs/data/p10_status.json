@@ -102,14 +102,31 @@
     {
       "id": "analytic-mode-ladders",
       "computation": "Analytic radial mode ladders, shifted fractions, energy fields and the cylinder FE split",
-      "status": ["compliant"],
-      "python": ["research/cln_mode_ladders/ladders.py", "research/cln_mode_ladders/fem_split.py"],
-      "wolfram": ["research/cln_mode_ladders/ladders.wls", "research/cln_mode_ladders/fem_split.wls"],
+      "status": [
+        "compliant"
+      ],
+      "python": [
+        "research/cln_mode_ladders/ladders.py",
+        "research/cln_mode_ladders/fem_split.py",
+        "research/cln_mode_ladders/stages.py"
+      ],
+      "wolfram": [
+        "research/cln_mode_ladders/ladders.wls",
+        "research/cln_mode_ladders/fem_split.wls",
+        "research/cln_mode_ladders/stages.wls"
+      ],
       "other": [],
-      "records": ["research/cln_mode_ladders/python.json", "research/cln_mode_ladders/mathematica.json", "research/cln_mode_ladders/fem_python.json", "research/cln_mode_ladders/fem_mathematica.json"],
-      "ci": "Hosted test_analytic_mode_ladder_contracts",
+      "records": [
+        "research/cln_mode_ladders/python.json",
+        "research/cln_mode_ladders/mathematica.json",
+        "research/cln_mode_ladders/fem_python.json",
+        "research/cln_mode_ladders/fem_mathematica.json",
+        "research/cln_mode_ladders/stages_python.json",
+        "research/cln_mode_ladders/stages_mathematica.json"
+      ],
+      "ci": "Hosted tests/test_cln_mode_ladders.py",
       "reference": "Regular Bessel and hypergeometric radial solutions",
-      "mutation": "Angular norm, leading Hn coefficient, element order, bracketing sign and side, FE area",
+      "mutation": "Angular norm, leading Hn coefficient, element order, bracketing sign and side, FE area, shifted source sign, auxiliary energy and type",
       "provenance": "Separate implementations from the mode ladder notes",
       "notes": ""
     },
@@ -453,24 +470,16 @@
     },
     {
       "id": "energy-pod",
-      "computation": "Energy POD, Krylov and shifted moment/ladder equivalence, surface envelopes and adaptive sampling",
+      "computation": "Energy POD, Krylov and shifted moment/ladder equivalence, passivity of shifted projections",
       "status": [
         "compliant"
       ],
       "python": [
         "research/energy_pod_cln_equivalence/run.py",
-        "research/energy_pod_cln_equivalence/skin_band.py",
-        "research/energy_pod_surface/pencil.py",
-        "research/energy_pod_surface/render.py",
-        "research/energy_pod_surface/run.py",
-        "research/energy_pod_surface/time_domain.py",
         "research/energy_pod_wls/export.py",
         "validation/p10_reduced/response.py"
       ],
       "wolfram": [
-        "mathematica/energy_pod_surface_checks.wls",
-        "mathematica/energy_pod_surface_reference.wls",
-        "mathematica/energy_pod_surface_step.wls",
         "mathematica/verify_energy_pod_cln_equivalence.wls",
         "research/energy_pod_wls/study.wls",
         "validation/p10_reduced/response.wls"
@@ -478,7 +487,6 @@
       "other": [],
       "records": [
         "docs/data/energy_pod_cln_equivalence.json",
-        "docs/data/energy_pod_surface_results.json",
         "research/energy_pod_wls/data/python.json",
         "research/energy_pod_wls/data/wolfram.json",
         "research/energy_pod_wls/data/shifted.json",
@@ -489,30 +497,24 @@
       "reference": "Full pencil transfer and exact scalar decay",
       "mutation": "Omitted POD snapshot and doubled nonlinear mass fail their references",
       "provenance": "Independent small-input implementations from validation/p10_reduced/EQUATIONS.md.",
-      "notes": "Partial paired records exist. Hosted workflow does not select the dedicated POD tests. Rendering and large FE runs are excluded."
+      "notes": "Partial paired records exist. Hosted workflow also runs tests/test_energy_pod_cln_equivalence.py and tests/test_energy_pod_wls_record.py."
     },
     {
-      "id": "nonlinear-pod",
-      "computation": "Nonlinear energy metrics, reduced transient and sparse quadrature controls",
+      "id": "nonlinear-transient",
+      "computation": "Nonlinear fixed-point CLN and reduced transient",
       "status": [
         "compliant"
       ],
       "python": [
-        "research/energy_pod_nonlinear_mmm/esrf_ecsw.py",
-        "research/energy_pod_nonlinear_mmm/esrf_kh_pod.py",
-        "research/energy_pod_nonlinear_mmm/render.py",
         "validation/surface_hybrid/fixed_point.py",
         "validation/surface_hybrid/fp_cln_surface.py",
         "validation/p10_reduced/response.py"
       ],
       "wolfram": [
-        "research/energy_pod_nonlinear_inner_product/study.wls",
         "validation/p10_reduced/response.wls"
       ],
       "other": [],
       "records": [
-        "research/energy_pod_nonlinear_inner_product/results.json",
-        "research/energy_pod_nonlinear_mmm/esrf_ecsw.json",
         "validation/p10_reduced/python.json",
         "validation/p10_reduced/mathematica.json"
       ],
@@ -520,7 +522,7 @@
       "reference": "Full pencil transfer and exact scalar decay",
       "mutation": "Omitted POD snapshot and doubled nonlinear mass fail their references",
       "provenance": "Independent small-input implementations from validation/p10_reduced/EQUATIONS.md.",
-      "notes": "The two research studies cover different models. Pair the small reduced kernels separately. Rendering is excluded."
+      "notes": "The pair covers the small transient kernel. The FE fixed-point studies are outside P10."
     },
     {
       "id": "drum",

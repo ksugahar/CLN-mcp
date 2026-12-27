@@ -45,7 +45,8 @@ class TOmegaCLN:
     solver : 'ams' (default) or 'direct' (explicit sparse Cholesky).
              At zero shift, factor a + eps m and refine against a itself.
              At positive shift, factor the original operator.
-             Each solve checks the original-system residual.
+             Every T solve checks the original-system residual, and so does
+             the iterative Omega solve; the direct Omega solve does not.
     integration_order : common quadrature order for solves and norms, default 2*order+6
     """
 

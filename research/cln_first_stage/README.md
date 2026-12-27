@@ -132,8 +132,9 @@ T=\theta\,1+w,\qquad 1^TMw=0,\qquad C_{tot}\,\dot\theta=F-\int_\Gamma q,
 ```
 
 The next stages are the temperature shapes caused by the heating and by the surface
-flux, each after subtracting uniform heating. They are orthogonal in the
-$`K`$ product. With $`B`$ the surface temperatures of the reduced basis $`V`$, the
+flux, each after subtracting uniform heating so that its mean in $`M`$ is zero.
+Shapes that depend on the others are dropped, and the rest are then
+orthogonalized in the $`K`$ product. With $`B`$ the surface temperatures of the reduced basis $`V`$, the
 model is
 
 ```math

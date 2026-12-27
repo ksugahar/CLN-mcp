@@ -36,45 +36,6 @@ def test_documented_topics_exist_and_vice_versa(area):
         server.cln_knowledge(area, "no_such_topic")
 
 
-def test_nonlinear_pod_metric_topic_matches_public_record():
-    text = server.cln_knowledge("input_ports", "nonlinear_pod_inner_product")
-    source = "research/energy_pod_nonlinear_inner_product"
-    assert source in text
-    assert "pod_passivity" in text
-
-    # Match quantitative literals, excluding digits inside identifiers such as K0.
-    quoted = re.findall(r"(?<![\w.])[-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?(?![\w])", text)
-    assert quoted == ["4.73e+03"]
-    record = Path(__file__).resolve().parents[1] / source
-    readme = (record / "README.md").read_text(encoding="utf-8")
-    expected = re.search(r"balance residual of (\S+)\.", readme)
-    assert expected is not None
-    assert quoted == [expected.group(1)]
-
-
-def test_hdiv_mmm_pod_scope_identifies_unmeasured_claims():
-    text = server.cln_knowledge("input_ports", "hdiv_mmm_pod_scope")
-    reasoning, measured = text.split("\nMeasured ESRF ECSW result\n")
-    assert "reasoning, not measured" in reasoning.splitlines()[0]
-    assert "nonlinear_pod_inner_product" in reasoning
-    assert "pod_passivity" in reasoning
-
-    source = "research/energy_pod_nonlinear_mmm/esrf_ecsw"
-    assert source in measured
-    assert "remain unmeasured" in measured
-    number = r"(?<![\w.])\d+(?:,\d{3})*(?:\.\d+)?(?![\w])"
-    actual = re.findall(number, measured)
-    assert actual == [
-        "1,686", "4", "5", "34", "43", "0.765", "0.819", "0.167",
-        "0.765", "0.241", "0.819", "0.177", "15,395", "34", "39", "43",
-        "48", "85", "97.5", "0.3", "1.1", "2.02", "0.187", "0.402", "8.8", "7.8", "5", "9.13",
-    ]
-    record = Path(__file__).resolve().parents[1] / source
-    published = record.with_suffix(".md").read_text(encoding="utf-8")
-    expected = set(re.findall(number, published))
-    assert set(actual) - expected == set()
-
-
 REMOVED_TOPICS = ("high_frequency_code", "nonlinear_code", "fp_cln_code",
                   "termination_code", "hiruma_code", "bem_fem_code")
 

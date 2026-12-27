@@ -11,6 +11,12 @@ def test_core_tools_return_text():
     assert "a(T0, N)" in server.cln_algorithm("T-Omega")
 
 
+def test_knowledge_areas_of_this_release():
+    """Removing or renaming an area breaks saved prompts; name it in the release notes."""
+    assert set(server._MODULES) == {"input_ports", "basics", "multiport", "advanced",
+                                    "specialty", "3d", "bem", "sphere_dd"}
+
+
 @pytest.mark.parametrize("area", list(server._MODULES))
 def test_every_knowledge_area_loads(area):
     assert len(server.cln_knowledge(area)) > 200

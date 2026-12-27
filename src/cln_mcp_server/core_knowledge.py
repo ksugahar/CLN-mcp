@@ -28,7 +28,7 @@ T-Omega method, conductor-only domain, T = H inside the conductor.
 
   a(u,v) = (1/sigma curl u, curl v) + s0 (mu u, v)
   m(u,v) = (mu u, v)
-  Both are volume integrals divided by the axial length. H_{-1} = 0.
+  Both are volume integrals divided by the axial length h. H_{-1} = 0.
 
  1: T0 : a(T0, N) = <drive, N>          (unit voltage; see boundary_conditions)
  2: for n = 0, 2, 4, ...
@@ -50,7 +50,10 @@ homogeneous correction or prescribing that initial trace at later stages.
 
 BOUNDARY_CONDITIONS = """\
 Neumann (voltage drive): no Dirichlet on T. Drive by the natural boundary term
-  <drive, N> = -int_lateral (E_t x N) . n dS,  E_t = (0,0,1) V/m.
+  <drive, N> = -(1/h) int_lateral (E_t x N) . n dS,  E_t = (0,0,1) V/m.
+  The factor 1/h belongs to a and m being divided by the length h. The cln
+  code leaves 1/h out on both sides of the stage equations, which gives the same
+  fields, and divides only the energies a(T_n, T_n) and m(H, H) by h.
   Kernel of a (s0 = 0) = grad(phi) with phi free on the WHOLE boundary
   -> the Omega gauge must have NO Dirichlet condition.
 

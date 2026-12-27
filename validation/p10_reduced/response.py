@@ -1,17 +1,8 @@
-"""POD and one-coordinate material controls without an FE assembly."""
+"""POD transfer and one-coordinate nonlinear decay without an FE assembly."""
 import numpy as np
 from scipy.integrate import solve_ivp
 
 from research.energy_pod_cln_equivalence.run import pod
-from research.energy_pod_nonlinear_mmm.reduced_ecsw import solve
-
-
-class CubicLaw:
-    def evaluate(self, magnitude):
-        x2 = magnitude**2
-        return np.column_stack((
-            magnitude*(1+x2), 1+x2, 1+3*x2, x2/2+x2*x2/4,
-        ))
 
 
 def transient(mass):
@@ -37,17 +28,9 @@ def evaluate():
         p = basis.T @ force
         return float(p @ np.linalg.solve(basis.T @ pencil @ basis, p))
 
-    equilibrium, diagnostic = solve(
-        np.array([[[1.], [0.], [0.]]]), np.ones(1), CubicLaw(),
-        np.ones((1, 1)), np.array([3.]), np.array([0.9]),
-    )
-    if not diagnostic["converged"]:
-        raise RuntimeError(diagnostic["failure"])
     return {
         "full": float(force @ np.linalg.solve(pencil, force)),
         "reduced": reduced(2),
         "omittedSnapshot": reduced(1),
-        "equilibrium": float(equilibrium[0]),
-        "tangent": diagnostic["tangent_min_eigenvalues"][-1],
         "atHalf": transient(2),
     }

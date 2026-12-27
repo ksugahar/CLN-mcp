@@ -152,7 +152,7 @@ is again a complete Bernstein function. Iteration gives
 G=c₀+y/(c₁+y/(c₂+⋯)). The first Type 2 resistance is c₀. For Type 1 in
 q, the first shunt impedance is u/c₀ and the next series impedance is
 u c₁/q. For Type 1 in v, the first series impedance is u c₀ and the
-next shunt impedance is u(−v)/c₁=(1−u/u₀)/c₁.
+next shunt impedance is u(−v)/c₁=(u₀−u)/c₁.
 
 To see why the last extraction has positive elements, change variables
 from u to v in each Stieltjes term in F. The result is
@@ -226,6 +226,179 @@ about other frequencies. On these meshes the spatial residual falls by about
 four when the element size is halved, and the crossing moves by less than 1 %. On the real axis
 the FE ladder brackets the FE impedance, so its width bounds the truncation
 error only and the disk value can lie outside.
+
+## From fields to branches on a half-slab
+
+Use the normalized variables above and put $`t=u_0`$. Take the positive
+magnetic direction so that $`E'=uH`$ and $`H'=E`$. A prime denotes a
+derivative with respect to depth coordinate $`x`$ from centre to surface.
+The impedance is surface E divided by surface H. Set H to zero at the
+centre for slab E and E to zero there for slab H. Use the same parity
+for auxiliary fields. A squared norm integrates the square from zero
+to one. In physical units the electric and magnetic integrals carry
+conductivity and permeability respectively, and the shift is then
+the dimensional Laplace frequency.
+
+Start with all fields zero. At each stage add the increment to the
+field two stages back, including any auxiliary. Use the immediately preceding accumulated stage in each source.
+Write $`B=H/L`$ after an L stage and $`J=RE`$ after an R stage.
+The first source is zero.
+
+* Ordinary slab E starts with R. Slab H starts with L. Integrate
+  $`\Delta E'=B`$ at R and $`\Delta H'=J`$ at L. The initial field is
+  one everywhere. Integrate the odd field from zero at the centre. Its first
+  surface value is one, and its later surface increments are zero. For later
+  even fields choose the constant so that the surface increment is zero. Use
+  $`1/R=\|E\|^2`$ and $`L=\|H\|^2`$.
+* In both shifted circuits set the surface increment of the solved primary
+  field to one at stage zero and to zero in later solves. The primary field is
+  E in Type 2 and H in Type 1. The other field then gets unit surface value
+  from the energy normalization.
+* Type 2 starts with R. Solve for $`e=\Delta E`$ and
+  $`h=\Delta\bar H`$. Then use the accumulated fields.
+
+```math
+e'=t h+B,\qquad h'=e,\qquad
+1/R=\|E\|^2+t\|\bar H\|^2,\qquad
+\Delta H=R\bar H,\qquad L=\|H\|^2.
+```
+
+* Type 1 in q starts with L. Solve for $`e=\Delta\bar E`$ and
+  $`h=\Delta H`$. Then use
+
+```math
+e'=t h,\qquad h'=e+J,\qquad
+L=\|H\|^2+\|\bar E\|^2/t,\qquad
+\Delta E=\bar E/(tL),\qquad 1/R=\|E\|^2.
+```
+
+The last two operations in each row require no differential solve.
+In the usual curl convention the electric source enters Faraday's law
+as $`-\mu H/L`$ and the current source enters Ampère's law as
+$`+\sigma RE`$. The physical auxiliary terms are
+$`s_0\int\mu\bar H^2`$ in conductance and
+$`\int\sigma\bar E^2/s_0`$ in inductance, per unit surface area.
+
+For either row set the absent source to zero. Eliminating h gives the
+electric equation $`e''-te=B'+tJ`$ (A formulation, with the electric
+field proportional to the potential after accounting for the source).
+Eliminating e gives $`h''-th=J'+B`$ (T formulation). Recover the
+missing component from the first-order equations and impose its original
+trace as a derivative condition. These operations are reversible for
+positive t. For the homogeneous difference, integrating
+$`(eh)'=e^2+t h^2`$ gives zero by the boundary conditions. Thus the
+exact solutions agree with the coupled E-H solution. Different finite
+element spaces need not preserve this elimination.
+
+### Why the energies give circuit elements
+
+Use a common pair of fields $`(f,g)=(E,\bar H)`$ for Type 2 and
+$`(H,\bar E/t)`$ for Type 1. Call the companion field w (H or E).
+Within each pair let a and c be the successive fraction coefficients,
+$`(R,1/L)`$ or $`(1/L,R)`$, respectively. Here a denotes a coefficient,
+independent of the slab thickness. With pair index i starting at zero,
+
+```math
+\Delta f_i'=t\Delta g_i+c_{i-1}w_{i-1},\quad
+\Delta g_i'= \Delta f_i,\quad
+a_i^{-1}=\|f_i\|^2+t\|g_i\|^2,\quad
+w_i=w_{i-1}+a_i g_i,\quad c_i^{-1}=\|w_i\|^2 .
+```
+
+Omit negative indices. For the first pair integrate the derivative
+of the product fg. This gives $`g_0(1)=1/a_0`$, so
+$`R_0=Z(t)`$ or $`L_0=Z(t)/t`$. For later pairs,
+$`f_i'=tg_i+\sum_{j<i}c_jw_j`$ and $`w_j'=\sum_{k\le j}a_k f_k`$.
+Integrating the derivative of $`f_i g_k`$ for k below i shows that
+the pairs are orthogonal in the energy inner product. Indeed the
+source contributes exactly the surface term, since
+$`a_k g_k=w_k-w_{k-1}`$ and earlier companions are orthogonal.
+Now integrate the derivative of $`f_k g_i`$ instead. At k zero
+orthogonality gives $`g_i(1)=0`$. Increasing k in turn gives
+$`\langle w_j,g_i\rangle=0`$ through j equal to i minus two.
+Finally integrate the derivative of $`f_i g_i`$. The last source
+term must cancel the pair energy. Thus
+$`\langle w_{i-1},a_i g_i\rangle=-1/c_{i-1}`$, proving companion
+orthogonality and unit trace by induction.
+
+To read the circuit, expand the driven primary field in
+$`a_i f_i I_i`$ and its partner in $`w_i(I_i-I_{i+1})`$.
+Here I is the current entering each pair in the fraction for f/g.
+The second field differentiates to the first by telescoping.
+In the first equation equate the coefficients of each companion.
+The remaining voltage $`V_{i+1}=\sum_{k>i}a_k I_k`$ satisfies
+$`c_i V_{i+1}=(u-t)(I_i-I_{i+1})`$. Thus the fraction has series
+a and shunt $`(u-t)/c`$. Type 2 gives Z directly. Type 1 gives
+$`u/Z`$, so inversion and scaling give a shunt $`uL`$ and series
+$`R/(1-t/u)`$. The ordinary circuit follows from the same derivative
+identities with zero shift and the initial parity chosen as above.
+
+### Reading the tiles
+
+Use unit input current. Multiply each branch current by its voltage.
+Kirchhoff's laws make the sum equal to the input impedance. Positive
+rectangles require positive real u for the ordinary ladder and u above
+t for these shifted circuits. Use limits at the shift. At fixed input
+current the derivative of impedance is the sum of squared branch
+currents times branch impedance derivatives. The current variation
+drops out because its net injection is zero and voltages are potential
+differences. Hence the magnetic share $`u Z'(u)`$ is exactly the
+shunt area for the ordinary ladder. The remaining area is dissipation.
+For the continuum the same identity follows by differentiating
+$`E'=uH`$ and $`H'=E`$ at fixed surface H and integrating
+$`(H\partial_u E-E\partial_u H)'=H^2`$. A finite circuit gives
+the shares of its own response.
+
+In Type 2 multiply shunt area by $`u/(u-t)`$ for the derivative
+share. In Type 1 subtract $`t/(u-t)`$ times series area from shunt
+area. Thus even positive shifted tiles generally mix the two shares.
+
+### Example in physical units
+
+Take half thickness 10 mm, conductivity 1 MS/m, vacuum permeability,
+expansion point $`s_0=2\pi\cdot 10`$ kHz and five elements. The impedances
+at $`s=2s_0`$, in units of $`10^{-4}`$ ohm, are:
+
+| Mode | Ordinary | Type 1 in q | Type 2 | Exact |
+| --- | --- | --- | --- | --- |
+| Slab E | 3.9678 | 3.9776 | 3.9765 | 3.9766 |
+| Slab H | 3.9799 | 3.9712 | 3.9701 | 3.9710 |
+
+The demo gives the same values. To use the normalized formulas set
+$`u=s\mu\sigma a^2`$ and divide the normalized impedance by $`\sigma a`$.
+The normalized resistance and inductance become $`R/(\sigma a)`$ and
+$`\mu a L`$. In this paragraph a is the half thickness.
+
+### A mesh can move the minimum
+
+For four equal linear elements in slab E use the full stiffness K,
+consistent mass M and unit surface load d. Solve
+$`(K+uM)y=d`$. Then $`Z_h=u d^T y`$ and symmetry gives
+$`Z_h'=d^T y-u y^T M y`$. The first two Type 2 cuts about t = 4 are the
+constant $`Z_h(4)`$ and the tangent there.
+
+| u | Mesh value | Constant cut | Tangent cut | Continuum value |
+| --- | --- | --- | --- | --- |
+| 2 | 1.58088 | 2.05020 | 1.62244 | 1.59189 |
+| 4 | 2.05020 | 2.05020 | 2.05020 | 2.07463 |
+| 8 | 2.78842 | 2.05020 | 2.90571 | 2.84826 |
+
+Above the shift the cuts enclose the mesh value. Below it both lie above the
+mesh value. At the shift the truncation error is zero and the mesh error
+remains. The constant cut crosses the continuum near u = 3.89008, where the
+truncation error cancels the mesh error. The zero there does not show that
+the ladder is accurate nearby or that other cuts are.
+This example does not predict the location for another mesh or cut.
+
+Run stages.py and stages.wls for the paired records. Each field row
+holds a, c and the midpoint values of f, g and w. Tile rows give
+series area, shunt area and derivative share at 8. Mesh rows give u,
+full response and the two cuts. Taylor shooting and a Legendre residual
+projection agree at stored double precision for both parities at shift 4.
+
+The stage construction and tile questions come from A. Kameari's
+[demo](https://kamearia.github.io/EMPY_Analysis/) (27 December 2026).
+See also [Kameari et al. (2018)](https://doi.org/10.1109/TMAG.2017.2743224).
 
 ## Independent comparison
 

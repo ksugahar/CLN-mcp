@@ -9,7 +9,7 @@ conductor systems with:
     per-element variable (DC limit alpha=0; alpha -> V at high frequency
     in the simple 3D element, see the 3D topic for the shape factor)
   - 1/D^2 (2D) or 1/(4 pi D^3) (3D, separation across the moment) coupling
-  - No phenomenological saturation factor (alpha is bounded by construction)
+  - No phenomenological saturation factor (the exact alpha is bounded)
 """
 
 BEM_CLN_OVERVIEW = """
@@ -31,7 +31,8 @@ For a system of N conductors:
 Compare with FEM-element CLN (Takahashi 2024): ~60 N_Cauer DOFs per element
 and bounded-domain only.  Compare with high-order curved FEM (p=3): ~60+
 DOFs per element plus Kelvin/PML for open boundary.  BEM-CLN delivers
-natural open boundary + exact SIBC asymptote at modest DOF cost.
+natural open boundary + the leading SIBC asymptote at modest DOF cost, if the
+rational part of each element is strictly proper (it tends to zero as 1/s).
 
 ## Mathematical structure
 
@@ -43,6 +44,11 @@ For a single isolated conductor in applied transverse B_0:
   Y_cuboid(s) = sigma * Sum_{m,n,p odd} g^2_mnp / (1 + s tau_mnp)        (3D cuboid)
   Y_cyl_S(s) = Y_CLN_N(s) + K_SIBC^(cyl) sqrt(s) / (s + d)              (Schur-F)
 
+The Schur-F form needs a strictly proper Y_CLN_N. A constant part D of the
+rational model at high frequency would stay in the sum. Near DC the term adds
+(K_SIBC/d) sqrt(s) for d > 0, which the exact response does not have: choose d by the
+error in the band used.
+
 ### Polarizability (the right BEM variable)
 
   alpha(s) = "conductor volume" - Y_cln(s) / sigma   (per-element)
@@ -53,7 +59,8 @@ Limits built in:
   alpha(0)        = 0           (no eddy current at DC)
   alpha(infinity) = a^2 (2D cylinder, exact) or V (simple 3D element,
                     which leaves out the shape factor: a sphere has 3V/2)
-  |alpha(s)|     <= a^2 or V   (bounded -> no saturation factor needed)
+  |alpha(s)|     <= a^2 or V   (exact alpha on the imaginary axis; no saturation
+                    factor needed. Check it for a truncated or augmented model.)
 
 ### Assembly (N elements)
 
@@ -78,8 +85,8 @@ System size: N x N.  Total polarizability: alpha_total = sum_n c_n / B_0.
   PEC + coupling:    solve the matrix equation with alpha = alpha(infinity)
   SIBC tail:         The K_SIBC sqrt(s) block in each per-element Schur-F
                      gives the 1/sqrt(s) approach to the PEC limit
-                     structurally; the assembled system inherits this
-                     asymptote automatically.
+                     when the rational part is strictly proper; the
+                     assembled system then has the same limit.
 
 ## Coupling models
 
@@ -125,7 +132,7 @@ A 2D dipole c cos(theta)/r at origin produces:
   m (1 - alpha(s)/D^2) = alpha(s) B_0
   alpha_total = 2 alpha(s) / (1 - alpha(s)/D^2)
 
-  Stability: alpha/D^2 < 1 for D > a (bounded by alpha <= a^2)
+  Stability: |alpha(j omega)|/D^2 <= a^2/D^2 < 1 for D > a (exact cylinder)
 
 ## N-cylinder linear chain (D_nm = |n-m| D)
 

@@ -29,7 +29,14 @@ The `solver` extra needs CPython 3.12 on Windows x64 or Linux x86-64 (glibc). Us
 
 Tools that derive formulas symbolically call Mathematica. They need `wolframscript` on PATH, or its location in `WOLFRAMSCRIPT`.
 
-Releases are on [GitHub Releases](https://github.com/ksugahar/CLN-mcp/releases), not on PyPI. Version 0.1.1 is older than this page. Its `solver` extra asks for a Radia version that PyPI no longer has, so that extra does not install. Use the checkout above.
+Releases are on [GitHub Releases](https://github.com/ksugahar/CLN-mcp/releases), not on PyPI. To install version 0.2.0 without a checkout, with or without an extra:
+
+```text
+python -m pip install "CLN-mcp @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.0/cln_mcp-0.2.0-py3-none-any.whl"
+python -m pip install "CLN-mcp[solver] @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.0/cln_mcp-0.2.0-py3-none-any.whl"
+```
+
+The `solver` extra of version 0.1.1 asks for a Radia version that PyPI no longer has, so it does not install.
 
 ## Connect an AI client
 
@@ -72,7 +79,7 @@ R, L, ratios = model.run(nmax=4)
 ```
 
 `R` and `L` are per unit length. `ratios` is the share of Joule loss in the stage energy, `Pj / (Pj + s0 Wm)`. It is 1 for every stage when `s0 = 0`, so it is not a check of the current. To keep the field modes, pass `keep_modes=True`.
-The defaults use conjugate gradient with compact AMS for T and compact AMG for the zero-shift Omega correction. Use `solver="direct"` for a small problem. Each solve checks the residual against the original operator.
+The defaults use conjugate gradient with compact AMS for T and compact AMG for the zero-shift Omega correction. Use `solver="direct"` for a small problem. Every T solve and the iterative Omega solve check their residual against the original operator. The direct Omega solve does not.
 
 More: [round-wire tutorial](docs/01_round_wire.ipynb), [diffusion tutorial](docs/02_diffusion_rc.ipynb), [LTspice and Simulink export](docs/ltspice_simulink.md), [solver selection](docs/positive_shift_backend_proposal.md), [expansion-point validation](docs/expansion_point_validation.md).
 
@@ -102,7 +109,7 @@ The [notebook reading guide](docs/README.md) lists all notebooks, with what each
 
 ## Scope and limits
 
-CLN-mcp is a formula-based repository: it states CLN theory and demonstrates it with symbolic derivations in Mathematica (`mathematica/`) and small Python/NGSolve calculations (`docs/*.ipynb`, `src/cln`). Large engineering simulations are not its purpose. The one exception is the energy-based POD study of the nonlinear H(div) magnetic moment method (`research/energy_pod_nonlinear_mmm/`), which runs full nonlinear magnet solves.
+CLN-mcp is a formula-based repository: it states CLN theory and demonstrates it with symbolic derivations in Mathematica (`mathematica/`) and small Python/NGSolve calculations (`docs/*.ipynb`, `src/cln`). Large engineering simulations are not its purpose. It covers energy-based POD only as far as it relates to CLN: when both give the same model, and how the order of snapshots and the choice of the first stage matter. For energy-based POD itself, see [radia-mcp](https://github.com/ksugahar/Radia/tree/main/packages/radia-mcp).
 
 - A finite shifted ladder is a local approximation, not an exact response at all frequencies.
 - Positive shifted elements alone do not establish passivity in the physical s.
