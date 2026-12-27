@@ -43,7 +43,7 @@ def verify(data,control,*,same_host=True):
             c=np.asarray(r['coefficients']);energies=np.asarray(r['mode_norm2'])
             assert c.shape==energies.shape==(7,) and np.all(c>0) and np.all(energies>0)
             reconstructed=np.where(np.arange(7)%2==0,1/(1e6*energies),energies/(4e-7*np.pi))
-            assert max(abs(reconstructed/c-1))<1e-10
+            assert np.max(abs(reconstructed/c-1))<1e-10
             assert np.asarray(r['mode_samples']).shape==(7,78,3) and np.isfinite(r['mode_samples']).all()
             assert len(r['solve_seconds'])==len(r['solves'])==7
             assert all(t>0 and math.isfinite(t) for t in r['solve_seconds'])
@@ -71,7 +71,7 @@ def verify(data,control,*,same_host=True):
             b=next(r for r in rows if r['route']=='original' and r['repeat']==c['repeat'])
             difference=np.asarray(a['coefficients'])/b['coefficients']-1
             assert np.allclose(difference,c['relative_coefficients'],rtol=1e-8,atol=1e-14)
-            assert max(abs(difference))<1e-6
+            assert np.max(abs(difference))<1e-6
             errors=np.asarray(c['volume_relative_field_errors'])
             assert errors.shape==(7,) and np.all((errors>=0)&(errors<1e-6))
             assert a['sample_points_m']==b['sample_points_m'] and len(a['sample_points_m'])==78

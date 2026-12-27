@@ -23,13 +23,15 @@ def check(data,timing):
         row=case['record'];assert row['status']=='pass' and row['route']==case['route']
         reference=next(r for r in cohort['repeats'] if r['route']=='original')
         a,b=np.array(row['coefficients']),np.array(reference['coefficients'])
-        assert a.shape==b.shape==(7,) and np.isfinite(a).all() and max(abs(a/b-1))<=1e-6
+        assert a.shape==b.shape==(7,) and np.isfinite(a).all() and np.max(abs(a/b-1))<=1e-6
         assert row['sample_points_m']==reference['sample_points_m']
         a,b=np.array(row['mode_samples']),np.array(reference['mode_samples'])
         assert a.shape==b.shape==(7,78,3) and np.isfinite(a).all()
         error=np.linalg.norm((a-b).reshape(7,-1),axis=1)/np.linalg.norm(b.reshape(7,-1),axis=1)
-        assert max(error)<=1e-6
-        assert max(abs(np.array(row['mode_norm2'])/reference['mode_norm2']-1))<=1e-6
+        assert np.isfinite(error).all() and np.max(error)<=1e-6
+        a,b=np.array(row['mode_norm2'],float),np.array(reference['mode_norm2'],float)
+        assert a.shape==b.shape==(7,) and (a>0).all() and (b>0).all()
+        assert np.isfinite(a).all() and np.isfinite(b).all() and np.max(abs(a/b-1))<=1e-6
         def no_time(value):
             if isinstance(value,dict):
                 assert not any(k=='seconds' or k.endswith('_seconds') for k in value)
@@ -65,11 +67,12 @@ if __name__=='__main__':
     data=json.loads((ROOT/'docs/data/whole_memory100.json').read_text())
     timing=json.loads((ROOT/'docs/data/compact_cln_timing.json').read_text())
     check(data,timing)
-    for kind in ('residual','field','memory','owner','time','source'):
+    for kind in ('residual','field','norm','memory','owner','time','source'):
         bad=copy.deepcopy(data)
         row=next(x for x in bad['cases'] if x['route']=='scalar-compact-mexcuda')
         if kind=='residual':row['record']['solves'][0]['original_scalar_residual']=1e-3
         elif kind=='field':row['record']['mode_samples'][0][0][0]+=1
+        elif kind=='norm':row['record']['mode_norm2'][1]=math.nan
         elif kind=='memory':row['family']['joint_sampled_peak_rss']=0
         elif kind=='owner':row['matlab_pid']=-1
         elif kind=='time':row['record']['seconds']=1
@@ -77,4 +80,4 @@ if __name__=='__main__':
         try:check(bad,timing)
         except AssertionError:pass
         else:raise AssertionError('Corruption accepted: '+kind)
-    print('PASS whole-memory audit, saved timing identity, full-stage checks and six corruptions')
+    print('PASS whole-memory audit, saved timing identity, full-stage checks and seven corruptions')

@@ -32,7 +32,7 @@ def accuracy(data,build):
             energy=np.asarray(r['mode_norm2']);coeff=np.asarray(r['coefficients'])
             assert energy.shape==coeff.shape==(7,) and np.all(energy>0) and np.all(coeff>0)
             reconstructed=np.where(np.arange(7)%2==0,1/(1e6*energy),energy/(4e-7*np.pi))
-            assert max(abs(reconstructed/coeff-1))<1e-10
+            assert np.max(abs(reconstructed/coeff-1))<1e-10
             for s in r['solves']:
                 if r['route'] in ('original','condensed'):
                     assert 0<=s['original_rhs_residual']<1e-6
@@ -54,7 +54,7 @@ def accuracy(data,build):
                 error=np.asarray(r['coefficients'])/reference['coefficients']-1
                 comparison=next(v for v in c['comparisons'] if v['route']==r['route'])
                 assert np.allclose(error,comparison['relative_coefficients'],rtol=1e-8,atol=1e-14)
-                assert max(abs(error))<1e-6
+                assert np.max(abs(error))<1e-6
                 assert len(comparison['volume_relative_field_errors'])==7
                 assert all(0<=v<1e-6 for v in comparison['volume_relative_field_errors'])
                 assert r['sample_points_m']==reference['sample_points_m']
@@ -73,7 +73,7 @@ def memory_check(memory,verified):
         reference=next(v for v in c['records'] if v['route']=='original')
         row=r['record'];assert row['status']=='pass'
         assert 'seconds' not in row and 'solve_seconds' not in row
-        assert max(abs(np.asarray(row['coefficients'])/reference['coefficients']-1))<1e-6
+        assert np.max(abs(np.asarray(row['coefficients'])/reference['coefficients']-1))<1e-6
         delta=np.asarray(row['mode_samples'])-reference['mode_samples']
         assert max(np.linalg.norm(delta,axis=(1,2))/np.linalg.norm(reference['mode_samples'],axis=(1,2)))<1e-6
         for key in ('import_baseline','pre_solve','post_solve','post_gc'):

@@ -114,7 +114,6 @@ MATLAB R2026a. CLN Python producers are the repository sources recorded by
 normalized SHA-256; they are not obtained from a newly released package.
 The MEX is the exact artifact previously built on the Windows reference system, with binary hash
 checked against `mexcuda_build.json`; it is not rebuilt on the compute host.
-The round-wire study does not require the separate unpublished C2 topology API.
 Repository integration and package publication remain separate operations.
 
 An isolated, job-owned environment supplies FE dependencies without changing

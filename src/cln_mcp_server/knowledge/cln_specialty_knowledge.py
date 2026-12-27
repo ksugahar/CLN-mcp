@@ -115,8 +115,8 @@ Two terminators:
 
 The inductor is a shunt, so in the H-mode terminator it is parallel to R.
 
-where R_{2N+2}, L_{2N+3} are taken from the ANALYTIC asymptotic form
-of R_n, L_n (for this sheet R_{2n} = (4n+1)/(sigma d) and
+where R_{2N}, L_{2N+1} and R_{2N+2} are taken from the ANALYTIC
+asymptotic form of R_n, L_n (for this sheet R_{2n} = (4n+1)/(sigma d) and
 L_{2n+1} = mu d/(4 (4n+3))) -- they are NOT computed by FEM.
 
 ## Empirical findings
@@ -254,14 +254,15 @@ the FOSTER (partial fraction) form of PVL.
 Restart the Krylov sequence at s0 != 0: define K_{s0} = G + s0 C,
 w_1 = K_{s0}^{-1} l, lambda_n alternating between K_{s0} and C
 inner products.  Rewriting (G + s C) x = b as (K_{s0} + (s-s0) C) x = b
-makes the truncated ladder exact at s = s0 and accurate over a wider
-band than the s0 = 0 ladder -- the algebraic counterpart of the
-Kuriyama 2019 multi-expansion-point CLN.
+makes the truncated ladder exact at s = s0 and accurate near s0 -- the
+algebraic counterpart of the Kuriyama 2019 multi-expansion-point CLN.
 
-Empirical finding: imaginary-axis shifts (s0 = j omega_target) widen
-the accurate frequency band; real-axis shifts improve the
-matched-frequency accuracy.  The algorithm also RUNS when K_{s0} is not
-SPD -- an open theoretical question.
+For SPD G and C and a real s0 > 0, K_{s0} is SPD and all elements are real
+and positive.  For s0 = j omega_target, K_{s0} is complex symmetric: the
+inner products are bilinear, not Hermitian, a norm can vanish, and the
+elements are complex.  Which shift gives the better band depends on the
+problem and on the termination; compare both with a reference.  A measured
+comparison of real shifts for a round wire is in docs/ACCURACY_REVIEW.md.
 
 ## Hiruma + unit-cell problem
 
@@ -318,7 +319,7 @@ Let the conductor occupy domain Omega_c with surface Gamma; the air
 is the unbounded exterior.
 
   FEM part   (interior, in Omega_c):
-     A_z + Robin BC on Gamma:    n . curl A = f(A|_Gamma, H_inc)
+     A_z + Robin BC on Gamma:    (1/mu) dA_z/dn = f(A|_Gamma, H_inc)
      -> for each mode H_m, one Kameari recursion -> one port
 
   BEM part   (exterior, on Gamma):
@@ -404,8 +405,9 @@ non-symmetric G at higher cost.
 Comparing FEM-computed R_n, L_n at increasing mesh quality against the
 verified exact values shows that the relative error is NOT
 monotonically decreasing in n: beyond roughly stage 8-9 the FEM values
-diverge from the exact ones for a fixed mesh.  The convergent-in-N CLN
-ladder is NOT convergent for any finite mesh.
+diverge from the exact ones for a fixed mesh.  On a finite mesh the ladder
+converges to the response of the discrete problem (exactly, once the
+Krylov space is exhausted), not to the continuum elements.
 
 The reason: each stage's static FEM solve depends on the previous
 stage's basis functions, so FEM error in A_n is amplified through the
@@ -490,16 +492,15 @@ LAB_LESSONS = """
    a PEEC exporter), the algebraic Lanczos produces the Cauer
    ladder without re-deriving Kameari's PDE recursion per cell shape.
 
-3. HIRUMA EXPANSION-POINT shifts: imaginary-axis first.
-   Real-axis s0 improves accuracy at the matched relaxation frequency
-   but degrades it on the imaginary (physical omega) axis.
-   Imaginary-axis s0 = j omega_target widens accuracy over a band of
-   physical frequencies -- the default choice.
+3. HIRUMA EXPANSION-POINT shifts: choose by the reference error.
+   Both match the response at s0.  Real s0 > 0 keeps positive real
+   elements; s0 = j omega_target puts the matched point on the physical
+   axis at the price of complex elements.
 
-4. Non-SPD shifted system "just works" for Hiruma -- empirically.
-   K_{s0} = G + s0 C may not be SPD for s0 != 0, yet the
-   Lanczos still converges.  Open theoretical question; treat as a
-   useful surprise, not a guarantee.
+4. A non-SPD shifted system has no breakdown guarantee.
+   K_{s0} = G + s0 C is SPD for SPD G, C and real s0 > 0.  For
+   complex or negative s0 it may not be.  The recursion often still runs;
+   check every norm and the residual at a test frequency.
 
 5. BEM+FEM needs Robin BC, not Dirichlet.
    Canonical Kameari assumes closed Dirichlet A=0.  BEM coupling
@@ -515,8 +516,8 @@ LAB_LESSONS = """
    (Foster cut-off).  Do NOT trust the first n stages just because
    they look converged.
 
-8. CLN ladder is NOT monotone-convergent in n for a finite mesh.
-   Both R and L can grow in error vs n for fixed Delta_x.  Do NOT use
+8. Element errors are NOT monotone in n for a finite mesh.
+   Errors of both R and L against the continuum can grow with n for fixed Delta_x.  Do NOT use
    "the error stopped decreasing" as a stopping criterion; use
    delta_n >= 10 * Delta_x.
 

@@ -46,7 +46,7 @@ def main():
             for row in r['frequency']:
                 assert min(row['magnetic_regions'])>=0
                 assert abs(sum(row['magnetic_regions'])/row['full_magnetic_energy_form']-1)<1e-9
-                assert max(abs(np.array(row['magnetic_region_integrals'])/row['magnetic_regions']-1))<1e-9
+                assert np.max(abs(np.array(row['magnetic_region_integrals'])/row['magnetic_regions']-1))<1e-9
                 expected=row['skin_depth_m']>=2*m['region_max_chord_m']['conductor']/m['order']
                 assert row['mesh_resolution_screen']==expected
                 if m['geometry']=='coax':

@@ -87,7 +87,7 @@ def verify(data,diagnosis):
             b=next(r for r in runs if r['route']=='original' and r['repeat']==c['repeat'])
             relative=np.asarray(a['coefficients'])/b['coefficients']-1
             assert np.allclose(relative,c['relative_coefficients'],rtol=1e-8,atol=1e-14)
-            assert max(abs(relative))<1e-6
+            assert np.max(abs(relative))<1e-6
             errors=np.asarray(c['volume_relative_field_errors'])
             assert errors.shape==(7,) and np.all((0<=errors)&(errors<1e-6))
             assert a['sample_points_m']==b['sample_points_m'] and len(a['sample_points_m'])==78

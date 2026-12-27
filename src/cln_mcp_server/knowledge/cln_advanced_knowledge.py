@@ -57,9 +57,21 @@ for a 1 mm conductor in copper) the displacement current term
    epsilon * d^2 A / dt^2
 is no longer negligible.  The PDE becomes the Helmholtz equation
    curl(nu curl A) + sigma dA/dt + epsilon d2A/dt2 = J_s
-and the Cauer recursion changes: each "magnetic step" now uses the
-Helmholtz Green's function (Bessel J_0, J_1 of a complex argument)
-instead of the Laplace Green's function used in MQS-CLN.
+in which the current density becomes the total current (sigma + s epsilon) E.
+
+For the internal impedance of a homogeneous conductor with the same port and
+boundary conditions this needs no new recursion.  The impedance is the MQS
+one with sigma replaced by sigma + s epsilon, and in the ladder
+only the resistors contain sigma.  So
+    each series resistor R_n  ->  R_n in parallel with C_n = epsilon / (sigma R_n)
+    each shunt inductor L_n   ->  unchanged
+is the ladder with displacement current.  For a round wire it reproduces
+Z(s) = k I_0(k a) / (2 pi a (sigma + s epsilon) I_1(k a)),
+k^2 = s mu (sigma + s epsilon).  With sigma = 0 only the capacitors remain
+and the ladder is a lossless L-C ladder.
+If epsilon/sigma differs between regions, sigma and epsilon are two
+different matrices and this substitution does not hold.  It also does not
+describe the field outside the conductor.
 
 HF-CLN is a research / benchmarking layer; MQS/Darwin solvers with a
 Laplace kernel do not cover it.
@@ -70,13 +82,17 @@ Laplace kernel do not cover it.
     (radius a), explicit up to order r^20.
   - Alternative power-series recursion with two boundary treatments
     (nType = 1 no gauge fix, nType = 2 A(a) = 0).
-  - Taylor expansion of (a k J_0(kr)) / (2 J_1(ka)) -- the Bessel ground
-    truth that R_n, L_n converge to.
+  - Taylor expansion of (a k J_0(k r)) / (2 J_1(k a)), the current density
+    over its mean, with k^2 = -s mu (sigma + s epsilon).  At r = a it is the
+    impedance over R_dc sigma/(sigma + s epsilon), the reference for the
+    ladder.
   - Symbolic Cauer R_n, L_n recursion for small N = 3 and the Taylor
     expansion of the input admittance; the boundary trimming ('H' or 'E'
     set to zero at the surface) gives different L_n tails.
 
 ## High-frequency lossless ring
+
+Lossless: sigma = 0, so the pencil is in s^2 and the ladder is L-C.
 
 SYMBOLIC solution of the Helmholtz equation on a coaxial ring
 (radii a, b):
@@ -87,9 +103,11 @@ two BC sets:
 
 J_{n+1} update uses epsilon (displacement) instead of sigma (eddy):
    J_{n+1} = J_n - epsilon * A_n / L_n
-That is the LITERAL switch from MQS-CLN to Helmholtz-CLN.  Cross-
-coupling matrices C_{n1,n2}, L_{n1,n2} are integrated symbolically.
-The same recursion applies in the b -> infinity limit (radiating mode).
+with the stage elements 1/C in place of R.  This is only the lossless case:
+with sigma kept, use the parallel R-C elements above.  Cross-coupling
+matrices C_{n1,n2}, L_{n1,n2} are integrated symbolically.  The ring is
+closed.  An open radiating exterior (b -> infinity) needs an outgoing-wave
+condition, and this recursion does not provide it.
 
 ## Findings (what worked, what did not)
 
@@ -140,7 +158,7 @@ A new J_n(r; sigma, mu) rebuilt at every step from local mu(B):
 precompute ~8 R_n, L_n and basis tables H, E, then time-step a Cauer
 ODE with either
   case 1: linear mu (B/mu -> H), or
-  case 2: tanh saturation (H = atanh(B/2)/mu, synthetic BH curve
+  case 2: tanh saturation (H = 2 atanh(B/2)/mu, synthetic BH curve
           B = 2 tanh(mu H / 2))
 and compare the J(r,t) reconstruction with the Bessel reference.
 
@@ -200,8 +218,11 @@ for freq in logspace(...)
     omega = 2*pi*freq
     h(n)   = sum_j Y(n,j) * V_coil          # per-stage current
     Force  = sum_n dF(n) * h(n)             # combined force
-    ForceI = Force * (V_dc / sum h)         # current-input variant
+    ForceI = Force * (I_ref / sum h)        # same field at coil current I_ref
 ```
+
+I_ref is a current in amperes; the force here is linear in the current
+(linearised about the static bias).
 
 ## Why this is the "electrodynamic / circuit" CLN
 
@@ -252,15 +273,15 @@ code, no validation and no publication.
 The Bloch equation
     dM/dt = gamma * M x B - (1/T1)(M_z - M_eq) e_z - (1/T2)(M_x e_x + M_y e_y)
 governs nuclear magnetization in an NMR / MRI experiment.  It is a
-*first-order ODE in time* with a NONLINEAR coupling term (M x B)
-between the magnetization vector M and an externally controlled RF
-field B.
+*first-order ODE in time*. For a prescribed B(t) it is affine in M, with
+time-varying coefficients from M x B. It is nonlinear only if B depends
+on M.
 
 There is a natural mathematical analogy between (a) the Bloch
 relaxation operator with T1, T2 time constants and (b) a CLN ladder
-where each stage has its own R_n / L_n time constant tau_n = L_n /
-R_n.  A multi-tau Bloch model can be viewed as a CLN ladder driven
-by an RF field.
+whose relaxation times are -1/p for the poles p of the whole ladder. The ratio
+L_n / R_n of one stage is a time scale, not a relaxation time (see the
+formulas topic of the 3d area).
 
 ## Status -- speculative
 
@@ -294,7 +315,7 @@ The reluctivity nu(B) is the problem -- it makes the LHS operator
 time-varying.
 
 Fixed-Point split with a *virtual* constant reluctivity nu^FP:
-    curl( nu^FP curl A^(k) ) + sigma dA^(k)/dt
+    curl( nu^FP curl A^(k+1) ) + sigma dA^(k+1)/dt
       = J_s
       - curl( H(B^(k)) - nu^FP B^(k) )                  (*)
 
@@ -309,8 +330,8 @@ Fixed-Point split with a *virtual* constant reluctivity nu^FP:
 
   - The fixed-point iteration loop is:
        (1) solve the linear CLN system
-              (R + d/dt L) * i^(k) = v - zeta^(k)
-       (2) reconstruct B^(k+1) from i^(k) via the (linear) basis
+              (R + d/dt L) * i^(k+1) = v - zeta^(k)
+       (2) reconstruct B^(k+1) from i^(k+1) via the (linear) basis
        (3) update zeta^(k+1) by integrating (H(B^(k+1)) - nu^FP B^(k+1))
            against the test functions j_{2n}
        (4) repeat until ||zeta^(k+1) - zeta^(k)|| < tol
@@ -445,12 +466,13 @@ LAB_LESSONS = """
    solution.  When porting to a new geometry, ALWAYS
    include a round-wire regression test first.
 
-8) **For HF, switch sigma -> epsilon in the J update.**  This is
-   the *only* structural change needed to convert the MQS recursion
-   to the Helmholtz recursion:
+8) **For HF, put C_n = epsilon/(sigma R_n) in parallel with each R_n.**
+   This is exact for a homogeneous conductor (see HIGH_FREQUENCY).
+   Replacing sigma by epsilon in the J update,
      J(n+1) = J(n) - ep0 * A(n) / L(n)
-   vs the MQS form:
+   in place of
      J(n+1) = J(n) - sig * A(n) / L(n)
+   drops the conduction term and holds only for a lossless medium.
 
 9) **Store the precomputed Cauer matrices per (mu_FP, geometry) pair.**
    Keep the field snapshots and R, L matrices (B components, R matrix,

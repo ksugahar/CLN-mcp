@@ -71,7 +71,7 @@ model = TOmegaCLN(cylinder_mesh(a, h), sigma, mu, a, h,
 R, L, ratios = model.run(nmax=4)
 ```
 
-`R` and `L` are per unit length. `ratios` is a check of the current of each stage. To keep the field modes, pass `keep_modes=True`.
+`R` and `L` are per unit length. `ratios` is the share of Joule loss in the stage energy, `Pj / (Pj + s0 Wm)`. It is 1 for every stage when `s0 = 0`, so it is not a check of the current. To keep the field modes, pass `keep_modes=True`.
 The defaults use conjugate gradient with compact AMS for T and compact AMG for the zero-shift Omega correction. Use `solver="direct"` for a small problem. Each solve checks the residual against the original operator.
 
 More: [round-wire tutorial](docs/01_round_wire.ipynb), [diffusion tutorial](docs/02_diffusion_rc.ipynb), [LTspice and Simulink export](docs/ltspice_simulink.md), [solver selection](docs/positive_shift_backend_proposal.md), [expansion-point validation](docs/expansion_point_validation.md).

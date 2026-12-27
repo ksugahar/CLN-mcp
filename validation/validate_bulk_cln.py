@@ -61,7 +61,7 @@ def check(cpu,gpu,memory,controls):
         c=next(c for c in cpu['cohorts'] if (c['maxh'],c['order'])==(case['maxh'],case['order']))
         ref=next(r for r in c['repeats'] if r['route']=='original')
         row=case['record']
-        assert max(abs(np.asarray(row['coefficients'])/ref['coefficients']-1))<1e-6
+        assert np.max(abs(np.asarray(row['coefficients'])/ref['coefficients']-1))<1e-6
         delta=np.asarray(row['mode_samples'])-ref['mode_samples']
         assert max(np.linalg.norm(delta,axis=(1,2))/np.linalg.norm(ref['mode_samples'],axis=(1,2)))<1e-6
 

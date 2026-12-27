@@ -1,11 +1,11 @@
 """
 Sphere DD (double-double) VIM Cauer Ladder Network extraction pipeline.
 
-Knowledge module for the verified-arithmetic CLN extractor demonstrated on
+Knowledge module for the high-precision CLN extractor demonstrated on
 the canonical Cu sphere benchmark (radius 10 mm, sigma = 5.8e7 S/m, uniform
 B_z = 1 T applied field).
 
-Cross-references verified-interval Hankel-Pade arithmetic and the
+Cross-references interval Hankel-Pade arithmetic and the
 analytical Bessel-series chi-Foster representation of the conducting
 sphere (Stoll 1974).  The analytic ladder for a sphere in a uniform field is
 in research/cln_sphere_field/README.md.
@@ -24,8 +24,8 @@ square prism, cuboid 5x2x1).
 The DD (double-double) pipeline pushes the precision wall back by
 recomputing the entire VIM-CLN chain — kernel evaluation, K/M/b
 assembly, generalized eigh, Cauer extraction — in ~32 decimal-digit
-arithmetic so that the limiting factor becomes the physical Foster
-spectrum truncation rather than the floating-point arithmetic itself.
+arithmetic so that the limiting factor becomes the discretisation rather
+than the floating-point arithmetic.
 
 ## Pipeline Structure
 
@@ -50,14 +50,23 @@ spectrum truncation rather than the floating-point arithmetic itself.
    with m = 4 r r' / ((r+r')^2 + (z-z')^2), k = sqrt(m).
    K(m), E(m) are evaluated via mpmath.ellipk/ellipe at 40-digit;
    each pair is one mpmath call (~1 ms CPU).
+   For coincident points m = 1 and K(m) is infinite, so this product rule
+   does not apply to a cell with itself. The singularity is logarithmic and
+   integrable: use a singular rule there (for example Duffy or a different
+   set of source points) and check it by refinement.
 6. mpmath Cholesky-based generalized eigh K v = lambda M v at
    dps=35..50 (FP64 floor 1e-16 leaves ample margin in either case).
 7. Foster spectrum: tau_k = sigma * lambda_k,
    g_k^2 = (v_k . b)^2 / (v_k . M . v_k), Kameari moments
    alpha_n = (-1)^n sum_k g_k^2 tau_k^n at 80-digit mpmath.
-8. Verified-interval Hankel-Pade inversion:
-     alphas_iv = mpmath.iv.mpf(alphas) * mpmath.iv.mpf(1 +/- 1e-30)
-     -> Cauer-I rungs {R_2k, L_2k+1} with rigorous interval bounds.
+8. Interval Hankel-Pade inversion, each moment padded to
+     alpha_n * [1 - 1e-30, 1 + 1e-30]   (endpoints formed in interval
+                                         arithmetic, not in binary64)
+     -> Cauer-I rungs {R_2k, L_2k+1} with conditional interval bounds.
+   The bounds hold for moments inside the padded intervals. They do not
+   enclose the errors of the quadrature, of the K entries or of the
+   eigenpairs. The padding alone gives R_0 = 1/alpha_0 a relative full width
+   of 2e-30.
 
 ## Canonical Normalization (sigma-rescaling)
 
@@ -98,22 +107,16 @@ gives 40 reliable Cauer-I rungs.
 |   2   | 91.59     | 77.79     | 64.07      | +21%          |
 |   3   | 62.81     | 49.34     | 34.47      | +43%          |
 |   4   | 49.38     | 36.56     | 21.40      | +71%          |
-|   5   | 164.49(*) | 28.93     | ---        | (*) inflated  |
+|   5   | 164.49(*) | 28.93     | 14.54      | +99%          |
 
 N_rho=15, N_theta=18 = 270 reduced demo cells vs N_rho=20,
 N_theta=27 = 540 production-grade cells. Doubling the cell count
-roughly halves the gap at every stage and extends the reliable
-Cauer ladder from k <= 4 (270) to k <= 5 (540): DD 270 stage 5 is
-already at 164 us (inflated by an order of magnitude), while DD
-540 stage 5 stays in the same ballpark as the lower rungs and
-shifts the sign-flip breakdown to stage 6. This is consistent
-with the cells-limited (not precision-limited) regime --
-verified-interval relative width is below 1e-30 across ALL the
-extracted stages in both runs.
-
-Verified-interval relative width is below 1e-30 across all extracted
-stages, confirming that the DD precision floor (K_lo/K_hi = 1.10e-16)
-fully eliminates the Hankel-Pade conditioning amplification.
+roughly halves the gap at stages 0 to 4, which is consistent with a
+cells-limited regime. At stage 5 the 270-cell value (*) is eleven times the
+reference and the 540-cell value twice the reference. The 540-cell rungs
+stay positive up to stage 5 and change sign at stage 6. A positive rung is
+not an accurate rung: use the gap column. No record of the interval widths is
+published here, so this text quotes none.
 
 At canonical R_0, L_1 (sigma-rescaled, see above) for DD 540 cells:
   - DD R_0 = 412.0 ohm vs Stoll 411.6 (+0.1%)
@@ -129,8 +132,7 @@ At canonical R_0, L_1 (sigma-rescaled, see above) for DD 540 cells:
 | 24 x 30       | 720   | ~6 min   | ~4 h        | ~4 h  |
 | 30 x 36       | 1080  | ~12 min  | ~15 h       | ~15 h |
 
-The interval width below 1e-30 applies to the ladder of the discrete
-270- or 540-cell model. The difference from the continuum sphere is the
+The difference from the continuum sphere is the
 discretisation error in the table above, +1.8 % to +71 % at 540 cells.
 More cells are needed to reduce it.
 
@@ -142,7 +144,7 @@ More cells are needed to reduce it.
   - Spherical Duffy geometry for the 3D hex variant
   - Axisymmetric Green's function via mpmath elliptic K(m), E(m)
   - DD K, M and b assembly (serial or multiprocessing)
-  - mpmath generalized eigh + verified-interval Cauer extraction
+  - mpmath generalized eigh + interval Cauer extraction
   The same chain applies to the sphere, the finite cylinder, a square
   prism and a 5x2x1 cuboid.
 

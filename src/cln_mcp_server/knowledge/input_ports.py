@@ -255,8 +255,9 @@ breakdown and floating-point limits and shifted_energy for s0>0.
     "pod_passivity": """# Passivity of energy-based POD
 Full system (K + s M) x = b u, collocated output y = b^T x, with K and M
 symmetric and nonnegative (eddy-current energy forms). The pencil must be
-regular: K + s M nonsingular for Re s > 0 (no common nullspace, or b
-orthogonal to it), V of full column rank, and the same for K_r + s M_r.
+regular: K + s M nonsingular for Re s > 0, so K and M have no common
+nullspace. If they have one and b is orthogonal to it, remove it first
+(work on the quotient, or on its complement). V must be of full column rank, and the same holds for K_r + s M_r.
 Z denotes b^T (K + s M)^-1 b; in an A-formulation with current input this is
 flux per current and the impedance is s times it. Both are positive real and
 both survive the congruence. Energy-based POD with
@@ -272,8 +273,11 @@ Conditions:
 - Collocated scalar or multiport input/output (y = b^T x).
 - Real basis: split complex frequency-domain snapshots into real and
   imaginary parts before orthogonalizing. A complex basis with a Hermitian
-  congruence still gives Re Z_r >= 0, but Z_r is then not real-rational and
-  has no real circuit or time-domain form.
+  congruence still gives Re Z_r >= 0, but the reduced matrices are complex.
+  For one port Z_r is still a sum of |c_k|^2/(kappa_k + s mu_k), real for real
+  s, with a real circuit after diagonalization. For several ports the
+  residues are Hermitian and can be complex, so a real circuit or
+  time-domain form is not guaranteed.
 - Physical s: the projection acts on the physical K and M, so the shifted
   CLN element issue ((s-s0)L negative at physical DC) does not arise.
 - Static lift / B-input: include the lift in the basis or keep the port

@@ -57,7 +57,7 @@ def check_run(run, independent_full=None):
     assert max(run["electric_orth"],run["magnetic_orth"])<=1e-8
     for rh,energy in zip(run["Rhat"],run["energy"]):
         assert abs(rh*(energy["joule"]+run["s0"]*energy["magnetic"])-1)<1e-8
-        assert max(abs(np.array(energy["field_integrals"])/[energy["joule"],energy["magnetic"]]-1))<1e-9
+        assert np.max(abs(np.array(energy["field_integrals"])/[energy["joule"],energy["magnetic"]]-1))<1e-9
     m=run["moments"]
     assert m["contact_order"]==2*n
     regenerated=series(r,l,b,run["s0"],2*n+1,m["TAU"])

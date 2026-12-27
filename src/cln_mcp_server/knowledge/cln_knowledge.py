@@ -68,9 +68,10 @@ CLN_BASIC_RECURSION = """
 
 ## Setup
 
-Eddy current problem in time-harmonic form (1 conductor + air):
-    curl(ν curl A) + jω σ A = j_0   in Ω
-with appropriate boundary conditions.
+Linear eddy-current problem (conductor Ω_c in the domain Ω) with one port:
+    curl H = J,  J = σ E in Ω_c,  curl E = −∂(μ H)/∂t
+The port prescribes the voltage. A prescribed volume source needs its own
+static source field and is not covered by the start below.
 
 Space-time separation:
     E(t, x) = Σ_n v_n(t) E_n(x)
@@ -80,19 +81,23 @@ where {E_n} and {H_n} are orthogonal basis fields:
     ∫_{Ω_c} σ E_n · E_m dx = 0   for m ≠ n
     ∫_Ω    μ H_n · H_m dx = 0   for m ≠ n
 
-The time coefficients v_n(t), i_n(t) are the node voltages and
-branch currents of a CAUER LADDER CIRCUIT (next section).
+In the CAUER LADDER CIRCUIT of the next section v_n(t) is the voltage across
+the resistor R_n and i_n(t) is the current through the shunt inductor L_n.
 
 ## Recursive computation of basis fields
 
-Starting from E_{-1} = H_{-1} = 0 and L_{-1} = 0:
+Start from the static field of the port at unit voltage:
+    curl E_0 = 0,  div(σ E_0) = 0,  unit voltage at the port,  H_{−1} = 0
 
 For n = 0, 1, 2, ...:
-    curl(E_n − E_{n−1}) = −(L_{n−1})⁻¹ B_{n−1}    (electric step)
-    curl(H_n − H_{n−1}) = R_n J_n                 (magnetic step)
-
-    R_n = [∫_Ω σ E_n · E_n dx]⁻¹
+    R_n = 1 / ∫_{Ω_c} σ E_n · E_n dx
+    curl(H_n − H_{n−1}) = R_n σ E_n                (magnetic step)
     L_n = ∫_Ω μ H_n · H_n dx
+    curl(E_{n+1} − E_n) = −μ H_n / L_n             (electric step)
+
+The increment E_{n+1} − E_n carries no port voltage and keeps div(σ E) = 0;
+the increment H_n − H_{n−1} keeps div(μ H) = 0. Stop when the next norm is
+zero: the ladder is then exact for the discrete problem.
 
 Each step is a STATIC FEM problem (no time dependence) → solvable
 fast with sparse direct solvers.
@@ -114,18 +119,27 @@ truncated ladder does not follow the sqrt(s) skin-effect limit.
 
 ## Convergence properties
 
-- Resistance R: monotonically convergent
-- Inductance L: monotonically convergent
-- For N ≥ 30-60, error < 1% over the entire eddy-current frequency
-  range (kHz to MHz for typical industrial inductors)
+- For real s > 0 a ladder that ends on a resistor gives a lower bound of the
+  exact impedance, and one that ends on an inductor gives an upper bound.
+  One of each brackets it; two ladders with the same ending do not.
+- At s = jω neither Re Z nor Im Z/ω need be monotone. With every element
+  equal to 1 and s = j, adding one pair at a time gives
+  Z = 1+1j, 1.2+0.6j, 1.3+0.6j, 1.3059+0.6235j, 1.3008+0.6260j.
+- The number of stages for a given error depends on the size over the skin
+  depth, so there is no general stage count. Example, round wire, error of
+  the complex Z with N pairs (R_0, L_0) ... (R_{N−1}, L_{N−1}):
+      radius/skin depth   N = 2     N = 5     N = 10
+              1           2.0e-5    < 1e-12   < 1e-12
+              3           2.5e-2    3.5e-9    < 1e-12
+             10           0.62      3.8e-3    1.3e-10
 
 ## Where to truncate (Köster-König-Birò 2021)
 
 Use the IMPEDANCE INCREMENT as stopping criterion:
     |Z_n(f) − Z_{n−1}(f)| / |Z_n(f)| < tolerance
 
-This does NOT need a reference FEM impedance value — purely
-internal convergence diagnostic.
+This does NOT need a reference FEM impedance value. It is an internal
+diagnostic and not a bound of the error: check it against a finer ladder.
 """
 
 CLN_MULTIPLE_EXPANSION = """
@@ -498,7 +512,8 @@ only from a run whose metric, frequency band and reference are stated.
 
 The tensor envelope psi = f(x) f(y) f(z) already has the right asymptotics
 everywhere: exp(-d t) - 1 on a face, r^2 sin(2 theta) at a 90-degree edge (the
-Wiener-Hopf wedge), and x y z ~ r^3 Y_{3,0} at an octant corner. What one
+Wiener-Hopf wedge), and x y z = r^3 sin^2(theta) cos(theta) sin(2 phi)/2
+(degree 3, azimuthal order 2) at an octant corner. What one
 tensor-product DOF cannot do is give the correct quantitative WEIGHT to all
 three boundary classes at once. A naive split into one separable DOF per face,
 edge, and corner class is asymptotically rank-deficient. Conforming local
@@ -556,12 +571,12 @@ Type1とType2の要素値そのものが同じという意味ではない。
 
 ## 検証範囲と証拠
 均質丸線・軸方向不変・正の実数展開点・各Typeの4要素。
-Type2: Wolframの記号チェック12件、数値照合4条件、独立Opusレビュー済み。
+Type2: Wolframの記号チェック12件、数値照合4条件。
 Type1: 記号チェック13件、数値照合4条件。A/T別のNGSolve有限要素計算で収束確認。
 最細メッシュの要素相対誤差はA約2.1e-6、T約1.1e-6、相互差約3.2e-6。
 radia-ngsolveのPython環境でも同じスクリプトを再実行した。
 これは別環境での再現であり、独立した別実装と呼ばない。
-Type1の新規Opusレビューは未実施。任意段数・一般3D・複素展開点・s0=0は未証明。
+任意段数・一般3D・複素展開点・s0=0は未証明。
 同じ端子伝達関数だけを根拠に、内部場が同じだと断定してはいけない。
 有限の連分数は展開点付近の近似であり、全周波数で厳密Zと一致するわけではない。
 

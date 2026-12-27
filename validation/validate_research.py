@@ -65,11 +65,11 @@ for filename in ['mesh_reference','mesh_reference_order2']:
 p2=read('mesh_reference_order2');assert p2['FE_order']==2
 assert [v['maxh'] for v in p2['meshes']]==[.004,.003,.0025]
 def susceptibility(v):return v['static_H']*(np.asarray(v['reference_real'])+1j*np.asarray(v['reference_imag']))
-pair=[max(abs(susceptibility(a)/susceptibility(b)-1)) for a,b in zip(p2['meshes'][:-1],p2['meshes'][1:])]
+pair=[np.max(abs(susceptibility(a)/susceptibility(b)-1)) for a,b in zip(p2['meshes'][:-1],p2['meshes'][1:])]
 assert pair[1]<pair[0] and pair[1]<.0015  # sampled intermesh changes only
 assert 1.25<p2['meshes'][-1]['ne']/p2['meshes'][-2]['ne']<1.27
 assert 2.98<mesh['meshes'][-1]['ne']/mesh['meshes'][-2]['ne']<3.00
-cross=max(abs(susceptibility(mesh['meshes'][-1])/susceptibility(p2['meshes'][-1])-1))
+cross=np.max(abs(susceptibility(mesh['meshes'][-1])/susceptibility(p2['meshes'][-1])-1))
 assert .017<cross<.019  # report the cross-order gap, not a continuum certificate
 fine=read('nonlinear_matched_fine')
 bulk=fine['runs']['protected bulk2 baseline 2 amplitude 1.0'];enriched=fine['runs']['protected bulk2 + auxiliary surface 9 amplitude 1.0']
@@ -81,7 +81,7 @@ assert mesh['frequency_hz']==[1000.,10000.,100000.,1000000.]
 baseline=read('same_excitation_3d_fine');coarse=mesh['meshes'][0]
 a=np.asarray(coarse['reference_real'])+1j*np.asarray(coarse['reference_imag'])
 b=(np.asarray(baseline['reference_real'])+1j*np.asarray(baseline['reference_imag']))[[75,150,225,300]]
-assert max(abs(a/b-1))<1e-8 and abs(coarse['static_H']/baseline['mesh']['static_H']-1)<1e-8
+assert np.max(abs(a/b-1))<1e-8 and abs(coarse['static_H']/baseline['mesh']['static_H']-1)<1e-8
 assert all(v['original_residual_max']<1e-6 and v['penalty_invariance_max']<1e-6 for v in mesh['meshes'])
 m=historical('research_sources.json')
 check_sources(ROOT, m, revision=ledger["historical_main"])

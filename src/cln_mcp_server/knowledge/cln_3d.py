@@ -15,15 +15,19 @@ CLN_3D_OVERVIEW = """
 
 The Cauer Ladder Network reduces a 3D eddy current problem to a series
 of (R_n, L_n) circuit elements via iterative orthogonalization in the
-σ-weighted L^2 inner product on the conductor:
+resistive inner product on the conductor (⟨a, b⟩ = ∫ a · b dx, unweighted):
 
   R_n = 1 / ⟨J_n, J_n/σ⟩_cond
   L_n = R_n × ⟨J_n, A_pot_n⟩_cond     (accumulated potential)
-  J_{n+1} = J_n - σ·A_pot_n / L_n     (Schmidt orthogonalization)
+  J_{n+1} = J_n - σ·P(A_pot_n) / L_n  (Schmidt orthogonalization)
 
-The first Cauer admittance Y_zz(s) = -μ_0·s·Σ a_n/(1+sτ_n) is
-reconstructed from the ladder; Foster modes τ_n correspond to physical
-eddy current decay times.
+P removes the gradient part, so that div J_{n+1} = 0 and J·n = 0 on the
+insulated surface (see the iterative algorithm below).
+
+The ladder gives the driving-point admittance Y(s) = Σ g_k²/(1+sτ_k), with
+Y(0) = 1/R_0. The magnetic-moment response to an applied field is another
+function: it is proportional to -s·Σ g_k²/(1+sτ_k) and is zero at DC. Foster
+modes τ_k correspond to physical eddy current decay times.
 
 ## Three Equivalent Formulations (equal in physics, differ in FE space)
 
@@ -66,7 +70,10 @@ variant (order=3) uses the mixed space `V = HCurl × H1`.
 
 ```python
 # Initial impressed J_0 from boundary E or applied A_ext
-J = sigma * A_ext         # or: J from boundary integral
+J = sigma * project(A_ext)    # or: J from boundary integral
+# project(A) = A - grad(psi) with <sigma (A - grad psi), grad psi'> = 0 in the
+# conductor and psi = 0 on the terminals: J stays divergence-free and has no
+# normal component on the insulated surface.
 Apot = 0
 for n in range(N_STAGES):
     # Solve curl-curl A_n = J_n with chosen formulation
@@ -77,7 +84,7 @@ for n in range(N_STAGES):
     # L_n = R_n × <J, Apot>
     L_n = R_n * Integrate(J * Apot * dx("conductor"), mesh)
     # Schmidt-orthogonalize J for next stage
-    J = J - sigma * Apot / L_n
+    J = J - sigma * project(Apot) / L_n
 ```
 
 ## Validation Cases (Cylinder, r×h)
@@ -86,7 +93,9 @@ For a cylindrical conductor with TM modes, analytical formulas exist:
   R_theory[n] = (2n+1) / (π·r²·σ·h)
   L_theory[n] = μ_0 / (8·(n+1)·π·h)
 
-(Continued fraction of the Bessel-function impedance, with unit axial E.)
+(Continued fraction of the Bessel-function impedance, with a unit axial E of
+1 V/m and integrals over the volume π·r²·h. Multiply R and L by h for values
+per unit length, and by h² for the terminal values of a bar of length h.)
 
 ## Constraint/Gauge Variants
 
@@ -100,7 +109,9 @@ gives same Cauer ladder values within tolerance.
 Two-step:
   1. Solve A via HCurl(nograds=True): gives A with arbitrary gradient
   2. Project to Coulomb gauge: solve H1 problem ∇²φ = ∇·A, then A := A - ∇φ
-Maintains ∇·A = 0 to machine precision but adds H1 solve per stage.
+Makes A orthogonal to the discrete gradients to solver precision. This is
+a weak divergence condition: it does not guarantee a zero pointwise
+divergence, and it does not replace the σ-weighted projection of J. Adds one H1 solve per stage.
 
 ## Solver Variants
 
@@ -297,7 +308,7 @@ Bessel Cauer-I (240-digit Hankel-Padé):
   2 │   64.075 μs   │            64.075            │ −0.000%
   4 │   21.400 μs   │            21.398            │ −0.014%
 
-Conclusion: Kameari accumulation = exact analytical Cauer-I
+Conclusion: Kameari accumulation converges to the analytical Cauer-I
 (susceptibility). Hiruma 3-term = a different Cauer-I convention
 (Krylov-Padé impedance) which is not directly comparable to
 Stoll/χ-Foster spectra. To convert Hiruma matrices to the
@@ -323,31 +334,35 @@ chooses the convention. Two distinct conventions appear in the literature:
   (Kameari / χ-Foster susceptibility):
     α_n^Kameari = (-1)^n Σ_k a_k · τ_k^(n+1)
     where a_k is the χ-susceptibility amplitude (sums to 1; for sphere
-    a_n = 6/(n²π²))
+    a_n = 6/(n²π²)). The two amplitudes differ: g_k² = const · a_k · τ_k
     matches Kameari accumulation iteration
 
 Example: cylinder R=10mm t=2mm Cu disk
   cylinder BEM-Foster (Hiruma conv, axisym moments + Hankel-Padé):
-    τ_pair = [219.3, 78.6, 40.0, 23.6, 16.8, 14.0] μs
+    τ_pair = [219.32, 78.65, 40.04, 23.74, 17.07, 14.73] μs
   cylinder NGSolve axisym Kameari accumulation:
     τ_pair = [208.4, 67.5, 32.6, 20.4, 15.7, 11.3] μs
   cylinder NGSolve 3D Kameari + snapshot fix:
     τ_pair = [208.3, 67.3, 31.8, 19.8, 15.8, 12.9] μs
 
-Cylinder axisym Kameari and 3D Kameari agree to 0.02-3 % (algorithm
-verified), both differ from BEM-Hiruma by 5-15 % (convention difference,
-not algorithm error). Confusing the two leads to phantom validation
-gaps that no h- or p-refinement can close.
+Cylinder axisym Kameari and 3D Kameari agree to 0.05-3 % for the first five
+pairs and differ by 14 % at the sixth. BEM-Hiruma differs from axisym
+Kameari by 5-30 %. The convention alone, on the same 50-mode BEM spectrum,
+changes the rungs by +4.9, +14.7, +17.3, +5.9, -7.8 and -4.4 % (Hiruma
+against Kameari, see the conversion below). No h- or p-refinement closes
+that part.
 
 **Sphere is special**: Stoll Bessel χ(s) = -1 + Σ(6/(n²π²))/(1+sτ_n) is
 a χ-susceptibility (Kameari) representation, so the Hankel-Padé extract
-from a_n = 6/(n²π²) IS the Kameari Cauer-I. This is why sphere Kameari
-NGSolve matches Stoll to 0.000 % — same convention.
+from the moments Σ a_n·τ_n^(m+1) IS the Kameari Cauer-I. With a_n in place
+of g_n² and the power m the first rung would be 485.9 μs, not 694.1 μs. This is
+why sphere Kameari NGSolve matches Stoll (0.000 % at k = 0 to 2, -0.014 % at
+k = 4) — same convention.
 
 **Lesson**: when validating a 3D Kameari implementation against an
 "axisym BEM Cauer reference", first verify the BEM extraction convention.
-If the BEM script uses g_k² · τ_k moments, expect a 5-15 % offset that
-is structural, not numerical. To get an apples-to-apples Kameari ground
+If the BEM script uses g_k² · τ_k moments, expect a structural offset (5 % at
+the first pair of the disk above, other sizes and signs later). To get an apples-to-apples Kameari ground
 truth, run Kameari accumulation on the axisym mesh.
 
 ### POLICY (CRITICAL): always compare in Cauer-rung convention
@@ -356,7 +371,7 @@ truth, run Kameari accumulation on the axisym mesh.
 When comparing CLN-related τ values across methods, always extract
 Cauer-I rungs τ_pair[k] = L_{2k+1} / R_{2k} via Hankel-Padé and compare
 those. NEVER substitute "Foster pole" τ_n (= leading eigenvalue of the
-diffusion operator, or = max|g|²·τ entry of a Foster expansion, or
+diffusion operator, = -1/pole whatever its weight, or
 = leading time-constant of a time-domain exponential fit) in place
 of the Cauer rung. They are different physical quantities.
 
@@ -367,7 +382,7 @@ They differ systematically:
   Sphere    : Foster τ_1 = 738 μs ≠ Cauer rung τ_pair[0] = 694 μs (-6%)
   Cylinder  : Foster τ_1 = 224 μs ≠ Cauer rung τ_pair[0] = 209 μs (-7%)
   Cuboid    : leading Foster pole ~10.9 μs ≠ Cauer rung ~10 μs
-              (analogous -8% offset)
+              (two separate runs; no common reference)
 
 Forbidden:
   - Comparing a volume-integral solver's "leading τ" (a Foster pole)
@@ -387,9 +402,9 @@ Required:
 
 Failure mode: a cuboid 5×2×1 NGSolve 3D Kameari run with the snapshot
 fix gave τ_pair[0] = 9.95 μs (Cauer rung); comparing it with
-Foster-pole references (~10.9-11.5 μs) produces a phantom -10..-14 %
-gap.  After the -8 % Foster→Cauer offset the 3D Kameari result is
-consistent with the Foster-pole references.
+Foster-pole references (~10.9-11.5 μs) gives a gap of -9 to -13 % that says
+nothing about the solver.  There is no universal Foster→Cauer factor:
+compute the rung from the reference spectrum of the same shape.
 
 ### CONVERSION: derive Kameari Cauer-I from BEM-Foster {τ_k, g_k}
 
@@ -418,8 +433,9 @@ mpmath 60 digit Hankel-Padé):
   NGSolve axisym Kameari accumulation: [208.4, 67.5, 32.6, 20.4, 15.7, 11.3]
   NGSolve 3D Kameari + snapshot     : [208.3, 67.3, 31.8, 19.8, 15.8, 12.9]
 
-BEM Kameari leading τ matches NGSolve axisym/3D Kameari to 0.4 %
-(remaining gap = BEM mode-count truncation, axisym/3D agree to 0.02 %).
+BEM Kameari matches NGSolve axisym Kameari to 0.4 % at the first pair. The
+gap grows to 1.6, 4.7, 9.9, 18 and 36 % at the next five. Its cause was not
+separated: no study of the BEM mode count is recorded here.
 Any BEM-Foster benchmark for a Kameari iteration code MUST drop the
 τ_k power by 1.
 
@@ -427,7 +443,6 @@ Any BEM-Foster benchmark for a Kameari iteration code MUST drop the
 
 ```python
 import mpmath as mp
-mp.mp.dps = 60   # 60 decimal digits sufficient for ~12 stages
 
 def hankel_pade_cauer(alphas, max_stages):
     '''Continued-fraction inversion: Cauer-I rungs from Taylor moments.
@@ -448,35 +463,60 @@ def hankel_pade_cauer(alphas, max_stages):
         c = e[1:]
     return p_list
 
-def kameari_cauer_from_bem(g_squared_list, tau_list_seconds, max_pairs=12):
+def kameari_cauer_from_bem(g_squared_list, tau_list_seconds, max_pairs=12, dps=60):
     '''Extract Kameari Cauer-I from BEM-Foster spectrum {τ_k, g_k²}.
     Power of τ in moment formula is n (NOT n+1) - that's the conversion.
+    The given numbers are taken as exact. Errors in them are amplified, more so
+    for close time constants: for weights 1, 1 at 1-d and 1+d the second
+    resistance is 1/(2 d^2). Vary the input within its error to see the effect.
     '''
-    n_moments = 2 * max_pairs + 4
-    alphas = []
-    for n in range(n_moments):
-        a = sum(X * t ** n for X, t in zip(g_squared_list, tau_list_seconds))
-        alphas.append((mp.mpf(-1)) ** n * a)
-    p = hankel_pade_cauer(alphas, 2 * max_pairs)
-    rungs = []
-    for k in range(len(p) // 2):
-        R = p[2*k]; Linv = p[2*k + 1]
-        if abs(Linv) < mp.mpf(10) ** (-50): break
-        L = 1 / Linv
-        rungs.append({'k': k, 'R_2k': float(R), 'L_2k+1': float(L),
-                      'tau_pair_us': float(L / R * mp.mpf('1e6'))})
-    return rungs
+    if len(g_squared_list) != len(tau_list_seconds):
+        raise ValueError('need one weight per time constant')
+    if not isinstance(max_pairs, int) or max_pairs < 1:
+        raise ValueError('max_pairs must be a positive integer')
+
+    def rungs(digits):
+        with mp.workdps(digits):
+            weights = {}
+            for X, t in zip(g_squared_list, tau_list_seconds):
+                X, t = mp.mpf(X), mp.mpf(t)      # before any power or sum
+                if not (0 <= X < mp.inf and 0 < t < mp.inf):
+                    raise ValueError('need finite g_k^2 >= 0 and tau_k > 0')
+                if X:
+                    weights[t] = weights.get(t, 0) + X
+            if not weights:
+                raise ValueError('empty spectrum')
+            pairs = min(max_pairs, len(weights))     # M poles give M pairs
+            g0, t0 = mp.fsum(weights.values()), max(weights)
+            alphas = [(-1) ** n * mp.fsum(X / g0 * (t / t0) ** n for t, X in weights.items())
+                      for n in range(2 * pairs + 2)]
+            p = hankel_pade_cauer(alphas, 2 * pairs)
+            if len(p) < 2 * pairs or min(p) <= 0:
+                raise ArithmeticError('not enough digits: increase dps')
+            return [(p[2*k] / g0, t0 / g0 / p[2*k + 1]) for k in range(pairs)]
+
+    result, check = rungs(dps), rungs(dps + 30)
+    with mp.workdps(dps + 30):
+        for a, b in zip(result, check, strict=True):
+            if any(abs(x / y - 1) > mp.mpf('1e-12') for x, y in zip(a, b, strict=True)):
+                raise ArithmeticError('not enough digits: increase dps')
+        rows = [{'k': k, 'R_2k': float(R), 'L_2k+1': float(L),
+                 'tau_pair_us': float(L / R * 1000000)} for k, (R, L) in enumerate(check)]
+    for row in rows:
+        if not all(0 < row[key] < float('inf') for key in ('R_2k', 'L_2k+1', 'tau_pair_us')):
+            raise OverflowError('result outside the float range: rescale the input')
+    return rows
 
 # Hiruma extraction (for reference):
-# replace "X * t ** n" with "X * t ** (n+1)" in the moment formula.
+# multiply each weight X by its τ_k before the call.
 ```
 
 Results (Cu, B0 = 1 T uniform):
-  Sphere R=10mm (Stoll spectrum, both Hiruma and Kameari work; Kameari
-    matches NGSolve to 0.000% for 6 stages):
+  Sphere R=10mm (Stoll spectrum, both Hiruma and Kameari work; NGSolve
+    Kameari differs by 0.000% at k = 0 to 2 and by -0.014% at k = 4):
       Hiruma  τ_pair = [728.85, 171.51, 71.68, 38.41, 23.68, 15.96] μs
       Kameari τ_pair = [694.14, 154.60, 64.08, 34.47, 21.40, 14.54] μs
-  Cylinder R=10mm t=2mm (50 BEM modes; Kameari matches NGSolve to 0.4%):
+  Cylinder R=10mm t=2mm (50 BEM modes; first Kameari pair matches NGSolve to 0.4%):
       Hiruma  τ_pair = [219.32, 78.65, 40.04, 23.74, 17.07, 14.73] μs
       Kameari τ_pair = [209.14, 68.59, 34.14, 22.41, 18.52, 15.41] μs
 

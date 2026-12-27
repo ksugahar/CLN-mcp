@@ -28,6 +28,7 @@ T-Omega method, conductor-only domain, T = H inside the conductor.
 
   a(u,v) = (1/sigma curl u, curl v) + s0 (mu u, v)
   m(u,v) = (mu u, v)
+  Both are volume integrals divided by the axial length. H_{-1} = 0.
 
  1: T0 : a(T0, N) = <drive, N>          (unit voltage; see boundary_conditions)
  2: for n = 0, 2, 4, ...
