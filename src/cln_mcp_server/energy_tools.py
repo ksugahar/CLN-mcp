@@ -78,6 +78,8 @@ def physical_model(stiffness, capacity, load, nstages=6, physics="heat",
     """Return a JSON energy model for a bounded dense assembled diffusion system."""
     if physics not in ANALOGIES:
         raise ValueError("physics must be one of " + ", ".join(ANALOGIES))
+    if nodes is None and drive != 0:
+        raise ValueError("a nonzero drive requires nodes for balance evaluation")
     if not 1 <= len(load) <= 256:
         raise ValueError("MCP supports 1..256 full-order DOFs; use the Python/NGSolve API for larger models")
     n = len(load)
@@ -89,7 +91,7 @@ def physical_model(stiffness, capacity, load, nstages=6, physics="heat",
     try:
         from cln.energy import physical_cln
     except ImportError as exc:
-        raise RuntimeError('Install the numerical tool dependency with pip install "CLN-mcp[energy]"') from exc
+        raise ImportError('Install the numerical tool dependency with pip install "CLN-mcp[energy]"') from exc
     model = physical_cln(stiffness, capacity, load, nstages, storage_integral=storage_integral)
     out = model.to_dict()
     out["summary"] = {

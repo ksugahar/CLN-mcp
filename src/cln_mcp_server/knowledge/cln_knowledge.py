@@ -505,8 +505,15 @@ The code does not need this: the block system is small (its size is the number
 of bulk modes plus the number of surface modes), so solve it directly.
 Write it down for three reasons instead:
   1. admittance is a PORT quantity, so writing it explicitly means eliminating
-     the interior. S(s) is a projected Dirichlet-to-Neumann (Steklov-Poincare)
-     map; it equals the port admittance up to the scaling of the port;
+     the interior. With b the load and the same b as observation,
+         b^T K^-1 b = b_b^T K_bb^-1 b_b + g^T S^-1 g,
+         g = b_s - K_sb K_bb^-1 b_b
+     (symmetric K, plain transpose). S alone is not the port quantity:
+     K = diag(1+s, 2+s) with b = (1, 1) has S = 2+s, but the port gives
+     1/(1+s) + 1/(2+s). S is a projected Dirichlet-to-Neumann
+     (Steklov-Poincare) map, and with that an admittance, only when the
+     surface amplitudes are prescribed trace values and the reactions
+     conjugate to them are observed;
   2. it exhibits the surface amplitude as computed rather than fitted, which is
      what removes the hand-chosen crossover of a Warburg termination;
   3. for a real symmetric positive definite K, S is the Gram matrix of the
@@ -541,8 +548,11 @@ imported into this trial space.
 
 ## Time domain
 
-The Senior tower is half-integer powers of s, i.e. fractional integrals, each
-realisable as a finite RC ladder. Re-entrant edges give an angle-dependent
+The Senior tower is half-integer powers of s, i.e. fractional integrals. A finite
+RC ladder is rational in s, so it can only approximate them over a finite band.
+Fit the combined response, not each power: (j omega)^(-3/2) has a negative real
+part and is not a passive impedance by itself. State the band, the fit error and
+the passivity check. Re-entrant edges give an angle-dependent
 non-half-integer exponent instead. The production realization uses a passive
 real-pole Foster fit seeded by AAA and completed with diffusive poles and
 non-negative least squares. Direct use of the one-sided complex AAA poles is a

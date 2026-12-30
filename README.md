@@ -29,11 +29,11 @@ The `solver` extra needs CPython 3.12 on Windows x64 or Linux x86-64 (glibc). Us
 
 Tools that derive formulas symbolically call Mathematica. They need `wolframscript` on PATH, or its location in `WOLFRAMSCRIPT`.
 
-Releases are on [GitHub Releases](https://github.com/ksugahar/CLN-mcp/releases), not on PyPI. To install version 0.2.1 without a checkout, with or without an extra:
+Releases are on [GitHub Releases](https://github.com/ksugahar/CLN-mcp/releases), not on PyPI. To install version 0.2.2 without a checkout, with or without an extra:
 
 ```text
-python -m pip install "CLN-mcp @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.1/cln_mcp-0.2.1-py3-none-any.whl"
-python -m pip install "CLN-mcp[solver] @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.1/cln_mcp-0.2.1-py3-none-any.whl"
+python -m pip install "CLN-mcp @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.2/cln_mcp-0.2.2-py3-none-any.whl"
+python -m pip install "CLN-mcp[solver] @ https://github.com/ksugahar/CLN-mcp/releases/download/v0.2.2/cln_mcp-0.2.2-py3-none-any.whl"
 ```
 
 The `solver` extra of version 0.1.1 asks for a Radia version that PyPI no longer has, so it does not install.

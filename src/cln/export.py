@@ -130,6 +130,9 @@ class CLNLTI:
         No base-workspace mutation, model edits, discretization or minreal.
         """
         name = _name(name)
+        # The generated function calls these; its own name would shadow them.
+        if name.lower() in {"ss", "pole", "isstable", "zeros"}:
+            raise ValueError("name must not be a function that the generated MATLAB file calls")
         lines = [f"function [sys, data] = {name}()",
                  "% CLN continuous-time LTI model (requires Control System Toolbox).",
                  f"% Simulink: [cln_sys, cln_data] = {name}();",

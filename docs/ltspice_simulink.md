@@ -34,6 +34,12 @@ and L** by `length` exactly once. Diffusion R/C arrays already include their
 extrusion scaling and must not be scaled again. Specify the same `nmax` if
 exporting only a prefix of an RL result.
 
+The state-space model forms the DC value of an RL ladder as a difference of
+terms of the size of the later resistances. If R0 is many orders of magnitude
+smaller, digits are lost: with R0 = 1e-16 and R2 = 1 ohm the exported DC value
+is 0. Compare `lti.response(0)` with R0 when the elements differ this much
+(zero shift, `quantity="impedance"`).
+
 The bundle contains:
 
 | File | Purpose |

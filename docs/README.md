@@ -10,7 +10,7 @@ If CLN is new to you, read [What is CLN?](00_what_is_cln.ipynb) before them.
 
 The [accuracy evidence guide](ACCURACY_REVIEW.md) explains how to read the accuracy plots and formulation comparisons. For energy-based POD itself, see [radia-mcp](https://github.com/ksugahar/Radia/tree/main/packages/radia-mcp).
 
-Saved notebook outputs are available for reading. The table lists what is needed to rerun the examples or regenerate their evidence. Historical ICCG results use the source revision recorded with the evidence.
+Saved notebook outputs are available for reading. To run a notebook, use a checkout with the CLN package, NumPy, Matplotlib and IPython; the last column lists what else is needed. Notebooks 06–08 and 10–27 read saved records. For them the column names what is needed to compute these records again. Historical ICCG results use the source revision recorded with the evidence.
 
 ## Introduction and tutorials
 
@@ -47,7 +47,7 @@ Saved notebook outputs are available for reading. The table lists what is needed
 | [General 3D terminal-port CLN](12_general_3d_cln.ipynb) | Check notched-conductor terminal recursions and h/p effects. | NGSolve, Radia, SciPy |
 | [Physical 3D CLN including air and a defined return](13_general_3d_air.ipynb) | Test an enclosed port, air refinement and a coaxial oracle. | NGSolve, Radia, SciPy, Mathematica |
 | [Surface modes inside the physical CLN](14_surface_modes_cln.ipynb) | Test physical air condensation with nested Steklov traces. | NGSolve, Radia, SciPy |
-| [Air topology in a physical T–Ω CLN](15_air_cohomology_cln.ipynb) | Check air generators and changed cohomology representatives. | NGSolve, Radia, NumPy |
+| [Air topology in a physical T–Ω CLN](15_air_cohomology_cln.ipynb) | Check air generators and changed cohomology representatives. | NGSolve, Radia, NumPy; mpmath also to run the notebook |
 | [Coil-driven Type1 CLN on a conducting washer](16_coil_washer_type1.ipynb) | Test the washer on the same mesh. The high-order result differs from refined 2D by −5.62% in inductance and +24.0% in 1 MHz loss. | NGSolve, Radia, SciPy |
 | [Initial finite-element fields and CLN states](initial_fields.md) | Explain how boundary conditions define initial fields. | Derivation |
 | [Physical excitation, field recursion, and circuit elements](CLN_FIELD_RECURSION.md) | Explain field normalization, storage and diagnostics. | Derivation |
@@ -68,7 +68,7 @@ Saved notebook outputs are available for reading. The table lists what is needed
 
 | Page | What it answers | Needs to rerun |
 |---|---|---|
-| [First stage and heat transfer](34_first_stage_and_heat_transfer.ipynb) | Choose the first-stage inner product and model convection and radiation. | NumPy, Matplotlib |
+| [First stage and heat transfer](34_first_stage_and_heat_transfer.ipynb) | Choose the first-stage inner product and model convection and radiation. | NumPy, SciPy, Matplotlib |
 | [First stage and inner product](../research/cln_first_stage/README.md) | Derive physical heat conduction circuits from energy products. | See research commands |
 | [Energy-based physical CLN for diffusion](physical_diffusion_cln.md) | Derive ladders from the physical diffusion equation. | Derivation |
 | [Analytic Cauer ladders for slabs, cylinders and spheres](31_mode_ladders.ipynb) | Compare analytic slab, cylinder and sphere ladders and FE errors. | NumPy, SciPy, mpmath, Matplotlib |
@@ -110,4 +110,4 @@ Saved notebook outputs are available for reading. The table lists what is needed
 | [Reciprocal review status](REVIEW_STATUS.md) | Find accepted scope, open work and dated review evidence. | Linked records |
 | [Repository policy (CLN-mcp)](REPOSITORY_POLICY.md) | Check source, evidence and publication rules. | Policy lint |
 | [P10 status](P10_STATUS.md) | Find paired implementations and their acceptance evidence. | Linked paired validators |
-| [P10 paired implementations](29_p10_paired_implementations.ipynb) | Read the paired implementation results and mutation checks. | Stored Python and Mathematica records |
+| [P10 paired implementations](29_p10_paired_implementations.ipynb) | Read the paired implementation results and mutation checks. | pytest; stored Python and Mathematica records |

@@ -26,7 +26,12 @@ def reference_impedance(mesh, sigma, mu, radius, length, s, bc="Neumann",
     """Z(s) [Ohm/m] of the conductor at one Laplace variable s (s != 0)."""
     if bc not in ("Neumann", "Dirichlet"):
         raise ValueError("bc must be 'Neumann' or 'Dirichlet'")
+    for label, value in (("sigma", sigma), ("mu", mu), ("radius", radius), ("length", length)):
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{label} must be finite and positive")
     s = complex(s)
+    if not np.isfinite(s):
+        raise ValueError("s must be finite")
     if s == 0:
         raise ValueError("s = 0 is the static limit; use R0 of a ladder expanded at s0 = 0 instead")
     cplx = s.imag != 0.0

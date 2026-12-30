@@ -6,7 +6,7 @@
 |---|---|
 | [Input ports and passivity](INPUT_PORTS_AND_PASSIVITY.md) | Exact matched-port identities, boundary lifts and finite scalar synthesis with the stated passivity limits. |
 | [Expansion points](expansion_point_validation.md) | Real nonnegative shifts on the tested round-wire cases. The historical backend review covers four FE cases. |
-| [Research follow-up](10_research_followup.ipynb) | Same-grid linear comparisons and the tested nonlinear 2D held-out amplitudes. |
+| [Research follow-up](10_research_followup.ipynb) | Seven elements of the zero-shift round wire within 0.2% of analytic values for three formulations (order 3, extra quadrature 8, mesh 1.5 mm). Same-grid linear comparisons and the tested nonlinear 2D held-out amplitudes. |
 | [TEAM 28](11_team28_force.ipynb) | Physical Type1 recursion, conjugate force lift and tested same-mesh FEM comparisons. |
 | [Terminal CLN](12_general_3d_cln.ipynb) | Tested notched conductor, matched terminal lifts and real shifts. |
 | [Surrounding air](13_general_3d_air.ipynb) | Tested enclosed port and coaxial oracle, with the documented shared operators and mesh limits. |
@@ -33,6 +33,7 @@ the notebooks and in the tests of the same subjects.
 - Replacement of the temporary topology helpers of the washer study by a published Radia API, with tests against that version.
 - A generally compatible one-pass local recovery algorithm and recovery
   validation for positive shifts, air and material interfaces, and nontrivial topology.
+- The source of the claim that one-pass local recovery is exact only for p=1.
 
 ## Log
 

@@ -63,6 +63,12 @@ def formulation(physics: str = "heat") -> str:
     return FORMULATION + "\n\nQuantities for '" + physics + "':\n" + json.dumps(ANALOGIES[physics], indent=1)
 
 
+class WolframError(subprocess.CalledProcessError):
+    """Nonzero exit of wolframscript; the message keeps its output."""
+    def __str__(self):
+        return f"derivation failed (exit code {self.returncode}):\n{self.output or ''}{self.stderr or ''}"
+
+
 def derive(geometry: str = "cylinder", nstages: int = 5) -> str:
     """Closed forms via Mathematica; at most eight symbolic stages per call."""
     d = {"slab": 1, "cylinder": 2, "disk": 2, "sphere": 3}.get(geometry)
@@ -72,7 +78,7 @@ def derive(geometry: str = "cylinder", nstages: int = 5) -> str:
         raise ValueError(f"nstages must be an integer from 1 to {MAX_SYMBOLIC_STAGES} for symbolic derivation")
     exe = shutil.which("wolframscript")
     if exe is None:
-        raise RuntimeError("Mathematica wolframscript is not available")
+        raise FileNotFoundError("Mathematica wolframscript is not available")
     if not _PKG.is_file():
         raise FileNotFoundError("DiffusionCLN.wl package is not available")
     package_literal = _PKG.as_posix().replace('\\', '\\\\').replace('"', '\\"')
@@ -80,7 +86,9 @@ def derive(geometry: str = "cylinder", nstages: int = 5) -> str:
             'Print[ToString[Simplify[r["R"]], InputForm]]; Print[ToString[Simplify[r["C"]], InputForm]];')
     out = subprocess.run([exe, "-code", code], capture_output=True, text=True, timeout=600)
     lines = [ln.strip() for ln in out.stdout.splitlines() if ln.strip().startswith("{")]
-    if out.returncode or len(lines) < 2:
+    if out.returncode:
+        raise WolframError(out.returncode, "wolframscript", out.stdout, out.stderr)
+    if len(lines) < 2:
         raise RuntimeError("derivation failed:\n" + out.stdout + out.stderr)
     return json.dumps({"geometry": geometry, "R_2n": lines[0], "C_2n+1": lines[1],
                        "units": "a, b, L symbolic; slab per unit face area (both halves), "

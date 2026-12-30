@@ -226,10 +226,27 @@ def rc_ladder_impedance(R, C, s, nstages=None, termination="resistance"):
     nc = n if termination == "capacitance" else n - 1
     if n > len(R) or len(C) < nc:
         raise ValueError("not enough resistance/capacity elements for the requested termination")
+    from .ladder import _constant, _frequency, _where
+    s = _frequency(s)
     z = R[n - 1]
+    opened = False
     if termination == "capacitance":
-        z = z/(1 + s*C[n-1]*z)
+        den = 1 + s*C[n-1]*z
+        opened = den == 0
+        z = z/_where(opened if n > 1 else False, 1, den)
+    elif n == 1:
+        return _constant(z, s)
     for i in range(n - 2, -1, -1):
+        if R[i] == 0:
+            z, opened = _constant(R[i], s), False
+            continue
+        # An open tail draws no current. A zero series impedance shorts R[i].
         sc = s*C[i]
-        z = 1/(1/R[i] + sc/(1 + sc*z))
+        sc = _where(opened, 0*sc, sc)
+        den = 1 + sc*z
+        short = den == 0
+        admittance = 1/R[i] + sc/_where(short, 1, den)
+        opened = _where(short, False, admittance == 0)
+        safe = short | (opened if i else False)
+        z = _where(safe, 0*R[i], 1/_where(safe, 1, admittance))
     return z

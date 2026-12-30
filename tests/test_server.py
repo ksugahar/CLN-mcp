@@ -105,10 +105,13 @@ def test_symbolic_missing_runtime_and_failed_derivation_raise(monkeypatch):
     from types import SimpleNamespace
     from cln_mcp_server import diffusion_tools as dt
     monkeypatch.setattr(dt.shutil, "which", lambda _: None)
-    with pytest.raises(RuntimeError, match="wolframscript"):
+    with pytest.raises(FileNotFoundError, match="wolframscript"):
         dt.derive()
     monkeypatch.setattr(dt.shutil, "which", lambda _: "fake-wolframscript")
     monkeypatch.setattr(dt.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=1, stdout="", stderr="failed"))
+    with pytest.raises(dt.subprocess.CalledProcessError, match="derivation failed.*\nfailed"):
+        dt.derive()
+    monkeypatch.setattr(dt.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout="", stderr=""))
     with pytest.raises(RuntimeError, match="derivation failed"):
         dt.derive()
 

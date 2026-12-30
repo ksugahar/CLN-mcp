@@ -26,7 +26,7 @@ READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False,
 # "<id>: <reason>"; any other exception stays a generic server-side crash.
 ERROR_IDS = (
     ("cln.dependency_missing", (ModuleNotFoundError, ImportError),
-     "an optional extra (NumPy, NGSolve) or Mathematica is not installed"),
+     "an optional extra (NumPy, NGSolve) is not installed"),
     ("cln.backend_failed", (FileNotFoundError, subprocess.TimeoutExpired, subprocess.CalledProcessError),
      "an external program (Mathematica) was missing, failed or timed out"),
     ("cln.invalid_argument", (ValueError, TypeError, KeyError),
@@ -200,7 +200,7 @@ def cln_diffusion_physical_model(stiffness: list[list[float]], capacity: list[li
     positive R/C, full capacitor-terminated circuit matrices/netlist, even/odd
     reconstruction bases and measured material-weighted certificates. Supply
     int(b*phi_j) as storage_integral for actual reconstructed heat content.
-    Optional node coordinates and drive evaluate dynamics and energy balances.
+    Supply nodes to evaluate dynamics and energy balances with a drive.
     initial_field is in original free-DOF coordinates. Returns its capacity-metric
     projection, lost storage, and a MATLAB ss factory carrying projected x0.
     Requires CLN-mcp[energy] (NumPy), not NGSolve or Mathematica.
@@ -222,7 +222,7 @@ def cln_export_lti(resistance: list[float], storage: list[float], kind: str = "r
     quantity='impedance' maps current/flux to voltage/potential; RL admittance
     is voltage to current and is required for inductance-terminated RL ladders.
     Returns A/B/C/D, pole/stability diagnostics and .m/.lib file CONTENTS.
-    No file writing, MATLAB launch or polynomial fit. Up to 64 R/L/C elements.
+    No file writing, MATLAB launch or polynomial fit. Up to 64 resistances and 64 storage elements.
     """
     from .export_tools import export_model
     return export_model(resistance, storage, kind, termination, s0, length, quantity, name)
@@ -243,10 +243,13 @@ def cln_tiles(resistance: list[float] = (), inductance: list[float] = (), s: flo
     Returns {"svg", "impedance", "tiles"} as JSON.  At most 64 elements.
     """
     import json
+    import math
     from cln.tiles import ladder_network, euclid_network, svg, impedance, layout
     if ladder not in ("type2", "type1"):
         raise ValueError("ladder must be 'type2' or 'type1'")
     if euclid:
+        if resistance or inductance:
+            raise ValueError("euclid and ladder elements are mutually exclusive")
         if len(euclid) != 2 or any(isinstance(v, bool) or int(v) != v for v in euclid):
             raise ValueError("euclid needs exactly two positive integers [p, q]")
         p, q = (int(v) for v in euclid)
@@ -267,7 +270,9 @@ def cln_tiles(resistance: list[float] = (), inductance: list[float] = (), s: flo
     z = impedance(net)
     tiles = [dict(label=leaf.label, kind=leaf.kind, x=x, y=y, width=w, height=h)
              for x, y, w, h, leaf in layout(net, current=1.0 if cur is None else cur)]
-    return json.dumps(dict(svg=svg(net, title=title, current=cur), impedance=z, tiles=tiles))
+    if not all(math.isfinite(v) for v in [z] + [t[k] for t in tiles for k in ("x", "y", "width", "height")]):
+        raise OverflowError("the element values are too large or too small for floating-point arithmetic")
+    return json.dumps(dict(svg=svg(net, title=title, current=cur), impedance=z, tiles=tiles), allow_nan=False)
 
 
 def main():
