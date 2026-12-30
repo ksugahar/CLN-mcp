@@ -234,9 +234,11 @@ def cln_tiles(resistance: list[float] = (), inductance: list[float] = (), s: flo
     """Tile picture (SVG text) of a ladder or of Euclid's algorithm (EMT2017-65).
 
     Each resistor is a rectangle of width = current, height = voltage (aspect R : 1); series stacks,
-    parallel sits side by side.  Orange = resistive (Joule), blue = inductive ((s - s0) L at real s > s0).
-      type2: resistance = [R0, R2, ...], inductance = [L1, L3, ...]
-      type1: resistance = [L-1, R0, L1, R2, ...] (the Type1 element list), inductance unused
+    parallel sits side by side.  Orange = resistor elements, blue = inductor elements, at a real s > s0.
+      type2: resistance = [R0, R2, ...], inductance = [L1, L3, ...]; branches R and (s - s0) L.
+             For s0 > 0 an R tile holds Joule loss and s0-weighted magnetic energy, not loss alone.
+      type1: resistance = [L-1, R0, L1, R2, ...] (the Type1 element list), inductance unused;
+             branches s L and R s/(s - s0)
       euclid = [p, q]: unit-resistor network of p/q ohm; its tiles are Euclid's squares.
     Returns {"svg", "impedance", "tiles"} as JSON.  At most 64 elements.
     """

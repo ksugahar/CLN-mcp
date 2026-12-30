@@ -36,4 +36,4 @@ NGSolve uses four threads, dense BLAS and MATLAB compute use one each. Runtime m
 
 All values are warmed complete-run medians on NGSolve. First observations, warmed ranges, per-operator setup times and partial native memory observations are retained in notebook 26 and the four adjacent JSON evidence files. Lower-order GPU overhead can outweigh the saved assembly; memory reduction is not a universal speedup. Original and condensed A-T remain explicit controls.
 
-Measured tradeoff: p=3/4 setup and full recursion improve, but p=2 mexcuda is 10.6% slower and CPU nearly unchanged. Both A-T controls remain faster throughout. Additional CSR storage falls 55.8–57.0%; complete process-memory superiority remains unverified after the interrupted audit.
+Measured tradeoff: p=3/4 setup and full recursion improve, but p=2 mexcuda is 10.6% slower and CPU nearly unchanged. Both A-T controls remain faster throughout. Additional CSR storage falls 55.8–57.0%; the audit of the complete process memory for this case was interrupted. A later run sampled the process memory of the same four cohorts: [WHOLE_MEMORY100](WHOLE_MEMORY100.md).

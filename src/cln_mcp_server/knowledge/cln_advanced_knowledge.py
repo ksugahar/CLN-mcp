@@ -332,8 +332,8 @@ Fixed-Point split with a *virtual* constant reluctivity nu^FP:
        (1) solve the linear CLN system
               (R + d/dt L) * i^(k+1) = v - zeta^(k)
        (2) reconstruct B^(k+1) from i^(k+1) via the (linear) basis
-       (3) update zeta^(k+1) by integrating (H(B^(k+1)) - nu^FP B^(k+1))
-           against the test functions j_{2n}
+       (3) update zeta^(k+1) with the formula for zeta_{2n} above, that is,
+           with the curl, the factor 1/sigma and the factor R_{2n}
        (4) repeat until ||zeta^(k+1) - zeta^(k)|| < tol
 
 The mu^FP value is a tuning parameter -- the paper demonstrates

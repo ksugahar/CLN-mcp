@@ -92,6 +92,8 @@ def run(maxh=1e-3, order=1, stages=2, curve=3, solver="ams"):
 
         if nStage == 0:
             Apotential = R * (gfA)
+            # grad(A) stands in for B = (dA/dy, -dA/dx): B is grad(A) turned by
+            # -90 degrees, so magnitudes and inner products are the same.
             B = R * grad(gfA)
             fields["A1"], fields["B1"] = Apotential, B
         else:

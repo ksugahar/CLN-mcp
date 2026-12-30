@@ -36,8 +36,17 @@ def _spd(value, name):
         raise ValueError(f"{name} must be a nonempty square matrix")
     if not np.all(np.isfinite(a)):
         raise ValueError(f"{name} must be finite")
-    scale = np.max(np.abs(a))
-    if np.max(np.abs(a - a.T)) > 1e-12*scale:
+    diagonal = np.diag(a)
+    if np.min(diagonal) <= 0:
+        raise ValueError(f"{name} must be positive definite; a diagonal entry is not positive")
+    # Compare in coordinates with unit diagonal. A tolerance relative to the
+    # largest entry would hide the asymmetry of a block with small entries.
+    root = np.sqrt(diagonal)
+    with np.errstate(over="ignore"):
+        unit = a/root[:, None]/root[None, :]
+    if not np.all(np.isfinite(unit)):                    # SPD needs |a_ij| <= root_i root_j
+        raise ValueError(f"{name} must be positive definite; an off-diagonal entry exceeds its diagonal bound")
+    if not np.max(np.abs(unit - unit.T)) <= 1e-12*max(1., np.max(np.abs(unit))):
         raise ValueError(f"{name} must be symmetric; advection/nonreciprocal systems are unsupported")
     a = a/2 + a.T/2
     try:

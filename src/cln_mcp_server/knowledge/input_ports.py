@@ -167,7 +167,9 @@ actual constrained/gauged operators satisfy the stated hypotheses.
 Distinguish Type1 expansion of Z/s from Type2 expansion of Z and state the
 port and normalization. For a positive real shift s0, q=s-s0: a branch q*L
 is s*L-s0*L in physical s. Positive q-elements therefore do not alone certify
-a passive physical circuit. s0=L=1 gives a negative physical DC branch.
+a passive physical circuit. In Type2 s0=L=1 gives a negative physical DC
+branch. In Type1 (Z/s expanded in q, then multiplied by s) the inductors are
+s*L and the resistors R*s/q, which have a pole at real s=s0 and change sign there.
 An energy quantity involving division by s must be tied to the declared
 analytic transfer. Complex average power contains conjugates and must not
 be substituted blindly into analytic continuation in s. Dividing an arbitrary
@@ -194,8 +196,14 @@ Type1 read as a flux port (unshifted s0=0 ladder, or the B-input port with
 Y_B = c/s + Y_response): the ladder starts with a parallel L_-1, so Z(0)=0 and a constant terminal voltage makes the current grow without bound.
 Drive it by flux instead, V=s*Phi (Phi-dot = s*Phi): then I/Phi = s/Z, finite
 at DC with value 1/L_-1 because the rest of the ladder tends to R_0. With a
-shift s0>0 the first branch is (s-s0)*L_-1, which is -s0*L_-1 at physical DC,
-so this reading does not carry over unchanged. An H-type current port on a
+shift s0>0 write q=s-s0. This repository expands Z/s in q and multiplies by s:
+  Z = s * parallel(L_-1, R_0/q + parallel(L_1, R_2/q + ...)).
+The first branch is still s*L_-1, every other inductor is s*L and every
+resistor is R*s/q. So I/Phi = s/Z = 1/L_-1 + 1/(R_0/q + ...), and its DC value
+is no longer 1/L_-1 alone. A branch q*L belongs to Type2, which expands Z
+itself; at physical DC it is -s0*L. The two forms differ: L_-1=1, R_0=2, s=3,
+s0=1 gives Z=1.5, while the parallel connection of q*L_-1 and R_0 gives 1.
+An H-type current port on a
 conductor has Z(0)=R_dc and is not of this form. Expanding Z/s is the same as using a Phi-input
 circuit whose transfer has no zeroth moment of Z. This is the scalar form of
 the B-input port with its parallel excitation admittance c/s (topic ports:

@@ -206,18 +206,23 @@ elements give
 In floating point add reorthogonalisation for many stages, see
 research/cln_reorthogonalization/README.md.
 
-The non-symmetric form (l != r) handles input-different-from-output
-transfer functions; the same Krylov subspace K(A, u_0) is generated
-twice as K(A, u_0), K(A^T, v_0), but this SHORTENS back to one
-Krylov subspace K(A, u_0) when G is SPD by using G-orthogonality:
+This short form needs a symmetric C besides the SPD G, and one port for input
+and output: c = k b with a number k != 0. Then the left start vector l = c
+is k G times the right start vector r = G^{-1} b, and one Krylov sequence
+serves both sides. Run the recursion with b and multiply the resulting H(s) by
+k at the output. The vectors satisfy
 
-   (u_i, v_j)_G = u_i^T G v_j = 0   for  0 <= i < j <= N-1.
+   (u_i, u_j)_G = u_i^T G u_j = 0   for i != j.
 
-This is the key insight: the symmetric inner product (.,.)_G replaces
-the two-sided non-symmetric inner product of vanilla non-symmetric
-Lanczos.  The result is equivalent to SyPVL (Symmetric Pade via
-Lanczos) but generates the CAUER (continued fraction) form instead of
-the FOSTER (partial fraction) form of PVL.
+This is a symmetric Lanczos process in the G inner product (compare SyPVL).
+It gives the Cauer (continued fraction) form where PVL gives poles and residues.
+
+If the output differs from the input, G SPD is not enough. Example: G = I,
+C = diag(1, 2), b = (1, 0), c = (0, 1). The transfer function is zero for all
+s, while the ladder of b alone is not. For such an output use one of these:
+  * the two-sided Lanczos process with both sequences (it can break down), or
+  * a projection onto the Krylov space of b, with c projected separately, or
+    onto a space that contains the Krylov vectors of b and of c.
 
 ## What Hiruma's method gains over canonical CLN
 
@@ -242,7 +247,7 @@ the FOSTER (partial fraction) form of PVL.
     interpretation -- they are abstract Krylov vectors.  Visualising
     the eddy-current modal pattern is harder.
 
-  * The algorithm is conditional on a starting vector w_1 = G^{-1} l.
+  * The algorithm is conditional on a starting vector w_1 = G^{-1} b.
     Different starting vectors give different ladder constants;
     this is the "expansion point" question (next section).
 
@@ -252,9 +257,10 @@ the FOSTER (partial fraction) form of PVL.
 ## Hiruma + expansion point
 
 Restart the Krylov sequence at s0 != 0: define K_{s0} = G + s0 C,
-w_1 = K_{s0}^{-1} l, lambda_n alternating between K_{s0} and C
+w_1 = K_{s0}^{-1} b, lambda_n alternating between K_{s0} and C
 inner products.  Rewriting (G + s C) x = b as (K_{s0} + (s-s0) C) x = b
-makes the truncated ladder exact at s = s0 and accurate near s0 -- the
+makes the truncated ladder of b^T x exact at s = s0 and accurate near s0; for an
+output c = k b multiply it by k once -- the
 algebraic counterpart of the Kuriyama 2019 multi-expansion-point CLN.
 
 For SPD G and C and a real s0 > 0, K_{s0} is SPD and all elements are real
@@ -404,9 +410,9 @@ non-symmetric G at higher cost.
 
 Comparing FEM-computed R_n, L_n at increasing mesh quality against the
 verified exact values shows that the relative error is NOT
-monotonically decreasing in n: beyond roughly stage 8-9 the FEM values
-diverge from the exact ones for a fixed mesh.  On a finite mesh the ladder
-converges to the response of the discrete problem (exactly, once the
+monotonically decreasing in n. In that study the FEM values left the exact
+ones beyond roughly stage 8-9; the stage depends on the mesh and the order.
+On a finite mesh the ladder converges to the response of the discrete problem (exactly, once the
 Krylov space is exhausted), not to the continuum elements.
 
 The reason: each stage's static FEM solve depends on the previous
@@ -440,11 +446,13 @@ ratio delta_n / Delta_x (mesh size):
    delta_n / Delta_x =  10  ->  relative error ~0.1 %
    delta_n / Delta_x =   1  ->  relative error several %
 
-i.e. delta_n shrinks 10x -> relative error grows 100x.  The same scaling
-holds for the cylindrical conductor (R_{2n} = (2n+1)/(sigma pi a^2),
+Between the first two rows delta_n shrinks 10x and the error grows 100x; the
+last row is outside this scaling.  The same scaling was seen for the cylindrical conductor (R_{2n} = (2n+1)/(sigma pi a^2),
 L_{2n+1} = mu/(8(n+1)pi)).
 
-PRACTICAL RULE: trust only stages with Delta_x <= delta_n / 10.
+Rule of thumb from these data: about 0.1 % error for Delta_x = delta_n / 10.
+The mesh and the element order of that study are not recorded here, so check
+other shapes and orders separately.
 
 Anomaly: for very small Delta_x (around 1 um) the scaling breaks down --
 relative error grows without delta_n shrinking, probably from

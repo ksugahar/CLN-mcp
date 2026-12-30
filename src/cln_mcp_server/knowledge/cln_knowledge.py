@@ -21,9 +21,10 @@ Cauer ladder circuit (N stages, e.g. N=10-60)
 Time-domain response (transient simulation in real time)
 ```
 
-A finite-element transient eddy-current simulation that takes ~1-7 HOURS
-for a single frequency point becomes a Cauer network simulation that
-takes ~MILLISECONDS for any input waveform.
+A finite-element transient eddy-current simulation can take hours. The Cauer
+network has a few states per port, so its time stepping is short. The basis
+fields must be computed first, and the input must stay inside the frequency
+range in which the truncated network was checked.
 
 This is essential for:
 - Real-time control of converters/inverters
@@ -114,7 +115,8 @@ Resistors are in series and inductors are shunts, so the impedance is
     Z(s) = R_0 + 1/(1/(sL_0) + 1/(R_1 + 1/(1/(sL_1) + ...))),  s = jω
 
 The N-stage ladder matches the first Taylor coefficients of the impedance at
-the expansion point (here s = 0). Away from it the error grows, and the
+the expansion point (here s = 0). Away from it the error is not controlled by
+these coefficients and usually grows, not always monotonically. The
 truncated ladder does not follow the sqrt(s) skin-effect limit.
 
 ## Convergence properties
@@ -166,6 +168,9 @@ the basis structure:
 
 And one additional inductor L* appears in the circuit:
     L* = -λ_{2M-1} / [(s_1 - s_0) λ_{2M-2} (λ_{2M-1} + p_{2M-3}λ_{2M-3})]
+The formula holds for s_1 != s_0, a nonzero denominator and the normalization
+of the paper. For
+s_1 = s_0 there is no switch and no L*: use the single-point recursion.
 
 ## Results (Kuriyama 2019)
 
@@ -276,30 +281,31 @@ provides the physics-based skeleton; ML corrects the residual.
 ## 4. TEAM 28 levitation force (reproduction of a published result)
 
 An NGSolve reproduction of the PUBLISHED CLN-on-TEAM-28 levitation (NOT a
-first -- see prior art below), compared with the PUBLISHED measured
+first -- see the paper below), compared with the PUBLISHED measured
 levitation height.
 
 Setup (axisymmetric): Al disk R=65mm, t=3mm, sigma=3.4e7; two counter-wound
 coils (960 turns / +20 A at r=41mm, 576 turns / -20 A at r=87.5mm) at 50 Hz.
-The coil-driven eddy problem is `(K + s*N) X = F` (K = s-independent
-magnetostatic mixed phi-B operator, N = conductivity term `v*sigma*u/r`,
-F = coil source `v*Jz`).  The CLN / Cauer reduction is the Krylov subspace
-generated from the COIL SOURCE:
-    V_0     = K^{-1} F
-    V_{k+1} = orthonormalise( K^{-1} (N V_k) )
-and the levitation Lorentz force is evaluated from the N-stage reduced field.
+The unknown is w = A_theta/r (second-order elements), which stays finite on the
+axis. The coil-driven problem is `(K + s*N) X = I f`, with K the magnetostatic
+operator, N the conductivity term of the disk, I the peak current of the series
+coils and f the load of their windings per ampere. The ladder comes from the Type1 energy recursion (first element L) expanded at
+s0 = 0, and the force from the field reconstructed with six stages.
 
-Result: a 6-stage CLN reproduces the full-FEM levitation force vs height to
-max |CLN-full| = 5e-4 N (stage 1 = 97.8% err DC, stage 3 = 0.14%, stage 5 =
-0.000%).  The PHYSICAL levitation equilibrium (lift == disk weight 1.055 N,
-using F_z/2 -- the verbatim TEAM 28 surface integral Re[B_r J_t] is exactly 2x
-the physical time-averaged force) lands at absolute disk-bottom z = 11.0 mm,
-against the PUBLISHED measured steady-state levitation height z = 11.3 mm
-(Karl-Fetzer-Kurz-Lehner-Rucker, official TEAM 28 definition), 3% lower.
-(Pitfall: balancing the 2x integral against the 1x weight gives a spurious
-14.9 mm; comparing with the published 11.3 mm exposes it.)
+Result (docs/data/team28_cln.json, docs/data/team28_equilibrium.json):
+- 25 fixed heights: the six-stage CLN (12 elements) and the full FE solution on
+  the same mesh differ by at most 2.55e-7 N in the time-averaged lift.
+- The lift equals the disk weight 0.107 kg * 9.80665 m/s^2 = 1.0493 N at a height
+  of 11.11 mm (bottom of the disk). The PUBLISHED measured stationary height is
+  11.3 mm (Karl-Fetzer-Kurz-Lehner-Rucker, official TEAM 28 definition), so the
+  computed height is 1.7 % lower.
+- Time-averaged lift: F_z = -1/2 Re integral J_theta conj(B_r) dV with peak
+  phasors. Without the factor 1/2 the force is twice the physical one.
+The first number is the reduction error on one mesh. It does not include the
+mesh error, and fixed heights do not reproduce the motion transient.
 
-Prior art (this REPRODUCES it, NOT a first): K. Sugahara, N. Tanimoto,
+Published before this example, with the motion transient that is not repeated
+here: K. Sugahara, N. Tanimoto,
 Y. Takahashi, T. Matsuo, "Cauer Ladder Network Representation with Constant
 Basis Functions for Eddy Current Problems Involving Conductor Movement",
 COMPUMAG 2023 (Paper ID 324) -- the full motion-coupled transient levitation
@@ -353,7 +359,7 @@ distinctive Cauer-circuit realization.
 
 PGD-class MOR methods are defined by separated representations
     u(x_1, ..., x_M) ≈ Σ_{i=1}^{Q} F_i^1(x_1) ··· F_i^M(x_M),
-with orthogonal function sets {F_i^k} and recursions for each
+with recursions for each
 factor F_i^k (the factor recursions may be coupled).
 
 CLN realizes this with M=2, variables (t, x), as
@@ -495,15 +501,18 @@ Eliminating the bulk block gives
 
     S(s) = K_ss(s) - K_sb(s) K_bb(s)^-1 K_bs(s)
 
-The CODE DOES NOT NEED THIS -- the block system is at most 6x6, solve it and
-stop. Write it down for three reasons instead:
+The code does not need this: the block system is small (its size is the number
+of bulk modes plus the number of surface modes), so solve it directly.
+Write it down for three reasons instead:
   1. admittance is a PORT quantity, so writing it explicitly means eliminating
-     the interior; S(s) is the discrete Steklov-Poincare (DtN) map and the
-     surface-port admittance, three names for one object;
+     the interior. S(s) is a projected Dirichlet-to-Neumann (Steklov-Poincare)
+     map; it equals the port admittance up to the scaling of the port;
   2. it exhibits the surface amplitude as computed rather than fitted, which is
      what removes the hand-chosen crossover of a Warburg termination;
-  3. -K_sb K_bb^-1 K_bs IS Gram-Schmidt in the K inner product, so its size
-     measures how much the two families overlap in the finite space.
+  3. for a real symmetric positive definite K, S is the Gram matrix of the
+     surface modes after Gram-Schmidt against the bulk modes in the K inner
+     product. The size of K_sb K_bb^-1 K_bs relative to K_ss then measures
+     how much the two families overlap in the finite space.
 
 ## Measured, with the metric stated
 

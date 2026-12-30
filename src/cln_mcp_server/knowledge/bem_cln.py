@@ -125,30 +125,38 @@ applied uniform transverse B_0 in y direction.
 
 A 2D dipole c cos(theta)/r at origin produces:
 
-  Delta B_y(D, 0) = c / D^2     (perpendicular to applied field direction)
+  Delta B_y(D, 0) = c / D^2     (along the applied field, for a separation
+                                 perpendicular to it)
 
 ## 2-cylinder system (by symmetry m_1 = m_2 = m)
 
   m (1 - alpha(s)/D^2) = alpha(s) B_0
-  alpha_total = 2 alpha(s) / (1 - alpha(s)/D^2)
+  alpha_total = 2 m / B_0 = 2 alpha(s) / (1 - alpha(s)/D^2)
 
-  Stability: |alpha(j omega)|/D^2 <= a^2/D^2 < 1 for D > a (exact cylinder)
+  Solvability: |alpha(j omega)|/D^2 <= a^2/D^2 < 1 for D > a (exact alpha).
+  Separate cylinders need D > 2a, which gives a^2/D^2 < 1/4.
+
+  This is the dipole approximation. A neighbour's field is not uniform over a
+  cylinder and also excites the higher multipoles, which are left out. The
+  error grows as D approaches 2a: compare with a field solution there.
 
 ## N-cylinder linear chain (D_nm = |n-m| D)
 
   (I - alpha(s) G_2D) c = alpha(s) B_0 1
   (G_2D)_ij = 1 / (|i-j| D)^2 for i != j
 
-  Solve N x N system at each frequency s, compute alpha_total = sum c.
+  Solve N x N system at each frequency s, compute
+  alpha_total = sum c / B_0.
 
-## Verified properties (5 x 2 mm Cu, basis-4 Schur-F per cylinder)
+## Limits to check (exact alpha, cylinders of radius a)
 
-  - DC:           alpha_total(0) = 3 x 10^-16        (machine zero)
-  - Far field:    alpha_total/(N alpha) = 1.0 + 10^-15  at D = 200 m
-  - Stability:    a^2 lambda_max(G) = 0.235 < 1      (well-conditioned)
-  - PEC + coupling: alpha_total -> N a^2 (1 + coupling enhancement)
-  - Schur/Bessel ratio at f=10^6 Hz: 0.998-0.999  across N=2,3,5,10
-    (consistent 0.13% undershoot, no N-amplification)
+  - DC:           alpha_total(0) = 0
+  - Far field:    alpha_total/(N alpha) - 1 = O(alpha/D^2), s != 0. For N = 2 it is
+                  alpha/D^2 / (1 - alpha/D^2), about 2.5e-11 in the PEC limit
+                  for a = 1 mm and D = 200 m. A smaller deviation at that distance needs a
+                  smaller |alpha|, that is, a lower frequency.
+  - Solvability:  a^2 lambda_max(G) < 1
+  - PEC limit:    solve the N x N system with alpha = a^2
 
 The rigorous 1/D^2 coupling on alpha (which has DC limit alpha=0 built
 in) requires no phenomenological saturation factor: the earlier

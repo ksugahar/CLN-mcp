@@ -24,7 +24,12 @@ def ladder_netlist(R, L, s0=0.0, nmax=None, length=1.0, style="rl", name="CLN", 
                                   ("n", n, r"[A-Za-z0-9_]{1,48}")):
         if not isinstance(value, str) or not re.fullmatch(pattern, value):
             raise ValueError(f"{label} must be a simple SPICE identifier (1..48 characters)")
-    if p == n:
+    def node_key(node):
+        """SPICE node names ignore case, and gnd is another name of node 0."""
+        node = node.lower()
+        return "0" if node == "gnd" else node
+
+    if node_key(p) == node_key(n):
         raise ValueError("p and n must be different nodes")
     if style not in ("rl", "laplace"):
         raise ValueError("style must be 'rl' or 'laplace'")
@@ -59,6 +64,13 @@ def ladder_netlist(R, L, s0=0.0, nmax=None, length=1.0, style="rl", name="CLN", 
         return "\n".join(lines) + "\n"
     if style != "rl":
         raise ValueError("style must be 'rl' or 'laplace'")
+    internal = {f"{name}_{i}".lower() for i in range(0, nmax, 2)}
+    if s0 > 0:
+        internal |= {f"{name}_{i}m".lower() for i in range(1, nmax + 1, 2)}
+    for label, terminal in (("p", p), ("n", n)):
+        if node_key(terminal) in internal:
+            raise ValueError(f"{label}={terminal!r} is also an internal node of this netlist; "
+                             "choose another terminal or ladder name")
     node = p
     for i in range(0, nmax + 1):
         if i % 2 == 0:                                   # series resistor to the next node

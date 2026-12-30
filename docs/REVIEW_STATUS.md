@@ -1,5 +1,8 @@
 # Reciprocal review status
 
+This page is a log. Each section describes the state when it was written; "open" and
+"not included" refer to that time, and a later section or notebook may have closed the point.
+
 ## Input-port and passivity clarification
 
 The addition in notebook 16 and `INPUT_PORTS_AND_PASSIVITY.md` is an

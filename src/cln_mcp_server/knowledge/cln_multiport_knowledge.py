@@ -196,14 +196,15 @@ Two-port, parallel round-trip conductors:
     for each turn i:
         E[n+1] -= A[n] / lambda[n] * indicator(turn i)
         h       = integral_{turn i} sigma E[n+1] E[0] / r  / norm[i]
-        E[n+1] -= h * E[0] * indicator(turn i)   # per-turn Gram-Schmidt
+        E[n+1] -= h * E[0] * indicator(turn i)   # zero added net current per turn
     lambda[n+1] = 2 pi * integral sigma E[n+1]^2 / r
 
 Notes:
 - The `2*pi` factor and division by r are the axisymmetric volume
   integration measure dV = 2*pi*r*dr*dz.
-- The Gram-Schmidt step `E -= h * E[0] * (turn indicator)`
-  preserves per-conductor orthogonality of the electric modes.
+- The step `E -= h * E[0] * (turn indicator)` makes the correction orthogonal
+  to E[0] in every turn, so the turn currents stay as prescribed. It does not
+  enforce orthogonality to the later modes: check those products separately.
 - The lambda alternation (even = R-stage, odd = L-stage) is the
   same as the single-port recursion.
 
@@ -274,9 +275,9 @@ and keep the recursion structure intact:
 
 K is invertible when s_0 is not a pole of the discrete problem.  The
 poles are real and negative, so s_0 > 0 and s_0 = j omega_0 are safe on a
-gauged space.  K^{-1} replaces (C^T nu C)^{-1} -- exactly the same one-time LU
-factorization cost.  Boundary conditions and forcing terms are
-absorbed into a_0 / e_0 (the static seed) and the recursion ignores
+gauged space.  K^{-1} replaces (C^T nu C)^{-1}: one factorization for a
+fixed shift, reused by every stage. A complex shift costs more arithmetic
+per entry.  Boundary conditions and forcing terms are absorbed into a_0 / e_0 (the static seed) and the recursion ignores
 them after stage 0.
 
 The price: a_n and e_n become COMPLEX vectors (since K is complex),
@@ -417,8 +418,9 @@ Compute and print
     e_{2k}^T sigma e_{2n+2}    for all k <= n         (should be 0)
     a_{k+1}^T K a_{n+2}        for all k <= n         (should be 0)
 
-at the end of the recursion -- non-zero values (above floating
-roundoff ~ 1e-12) flag a bug in the K^{-1} sparse-solve precision,
+at the end of the recursion, each divided by the norms of its two vectors.
+Without this division a change of units changes the number. Normalized
+magnitudes well above roundoff (about 1e-12) are a warning of a bug in the K^{-1} sparse-solve precision,
 a Dirichlet BC leak, or a numerical instability in the
 Gram-Schmidt step.
 """
@@ -433,7 +435,7 @@ becomes a rectangle whose
 
   - horizontal extent represents current,
   - vertical extent represents voltage,
-  - aspect ratio = impedance,
+  - aspect ratio (height/width) = impedance,
   - area = power.
 
 A pure RESISTOR is a fixed-aspect-ratio tile (Ohm's law independent
@@ -448,7 +450,7 @@ SERIES connection of two elements = stack the tiles vertically.
 PARALLEL connection = lay them side by side.  Total impedance =
 aspect ratio of the assembled rectangle.
 
-For a ladder
+For an unshifted ladder that starts with R_0
 
     R_0 - L_0 - R_1 - L_1 - ... - termination (R_n or L_n)
 
@@ -466,8 +468,8 @@ The tile picture makes three things instantly visible:
      area -- this is the visual analog of the
      |Z_n - Z_{n-1}|/|Z_n| < tol termination criterion.
 
-  2. TERMINATION choice (R vs L):  every shunt inductor is a short at
-     DC, so Z(0) = R_0 for both choices.  They differ at high frequency:
+  2. TERMINATION choice (R vs L):  in this unshifted ladder every shunt
+     inductor is a short at DC, so Z(0) = R_0 for both choices.  They differ at high frequency:
      a final R gives a finite limit, a final L grows as s L.
 
   3. MODE INSPECTION:  in multi-port plots each ladder stage is drawn
@@ -494,19 +496,32 @@ of a multi-conductor structure (e.g. a Litz wire bundle) is solved
 ONCE with a Biot-Savart-derived boundary A condition, replacing
 the full air-region mesh:
 
-  - B_1 = 1 T uniform inside the cell (no mesh needed for L_1).
-  - L_1 = (1/mu_0) * V_cell.
-  - E_2 = electric mode satisfying sigma E_2 = curl H boundary,
-    solved on conductors only.
+  - B_1 = 1 T uniform inside the cell (no mesh needed for L_1). With the
+    average flux density as the coordinate its energy form is
+    integral B_1^2/mu_0 = V_cell/mu_0, which is 1/L_1, not L_1. With the
+    flux through an area S as the coordinate, divide it by S^2.
+  - E_2 = electric mode induced by B_1, solved on the conductors only:
+    curl E_2 = -B_1 (per unit s), div(sigma E_2) = 0, no normal current through
+    the conductor surface, and zero net current in each isolated conductor.
+    A conductor that continues into the next cell needs its own current
+    condition on the cut faces. curl H is zero for the uniform B_1, so it
+    cannot serve as the source.
   - B_3 (next magnetic mode) requires A_3 on a surface surrounding
     the conductors; A_3 from Biot-Savart over the known J_2 = sigma E_2:
 
-        A_3(r) = (mu_0 / 4*pi) integral over conductors of
+        A_3(r) = mu_0/(4 pi) * integral over conductors of
                  J_2(r') / |r - r'| dV'                          (eq. 7)
 
-    The k-periodic repetition of the cell is handled by SUMMING
-    Biot-Savart contributions from periodic images at
-    d_k = (kx*dx, ky*dy, kz*dz) with k in a finite Brillouin set.
+    The periodic repetition of the cell is handled by SUMMING the
+    Biot-Savart contributions of images displaced by lattice vectors
+    d_k = (kx*dx, ky*dy, kz*dz), kx, ky, kz integers. Equal images mean zero
+    phase shift between the cells. A finite set of images is a truncation.
+    For closed currents with a net magnetic moment the B of a cell decays as
+    1/r^3, so the 3-D sum of B converges only conditionally: its value depends
+    on the shape of the summed region. Prescribe the average field, sum
+    symmetric shells and check the cutoff. A decays more slowly and also needs
+    a fixed gauge. A net current in a cell makes A decay only as 1/r, and this
+    summation does not apply.
 
 This is a path to "homogenized periodic CLN" -- a cousin to but not
 the same as the graphical tiles (cf. Hiruma-Igarashi 2017, macroscopic
@@ -592,40 +607,52 @@ LAB_LESSONS = """
 
 After the recursion, compute the matrix
 
-    M_ik = e_{2i}^T sigma e_{2k}    for all i <= k
+    M_ik = e_{2i}^T sigma e_{2k} / sqrt(m_i m_k),   m_i = e_{2i}^T sigma e_{2i}
 
-and print it.  Off-diagonal entries above 1e-10 indicate that the
+for all i <= k (real fields with nonzero m_i) and print it.  Off-diagonal
+entries with a magnitude above about 1e-10 are a warning that the
 Gram-Schmidt step lost orthogonality -- usually a sign that K^{-1}
 was solved with insufficient precision (single-precision direct
-solver, or an iterative tolerance > 1e-12).  Single-precision K^{-1}
-is enough for N <= 5 stages; for N > 20 use double precision.
+solver, or an iterative tolerance > 1e-12).  The stage count alone does
+not decide the precision: let the measured M_ik and the solve residual decide.
 
 ## L2. Port-current normalization matters for multi-conductor series
 
 In a multi-turn coil where all turns are connected in series
-externally, `vn[i]` is the per-turn voltage that ensures TOTAL
-current = 1 A in the series circuit:
+externally, `vn[i]` is, before the last line, the voltage that drives 1 A
+through turn i:
 
     for each turn i:
         j0n   = integral_{turn i} e0 * sigma / r
         vn[i] = 1 / j0n          # per-turn unit-current voltage
     V = sum_i vn[i]              # sum of per-turn voltages = port V
-    vn[i] /= V                   # normalize series
+    vn[i] /= V   for every i     # port voltage 1, current 1/V in every turn
 
-Forgetting the normalization produces an N-conductor PARALLEL
-two-port instead of an N-conductor SERIES winding -- impedance
-off by ~N^2.
+The last line only scales the excitation to a port voltage of 1; leaving it out
+changes the scale, not the connection. The per-turn voltages make the series
+connection: they give every turn the same current, and the port voltage is
+their sum. In the PARALLEL connection all turns share the two terminals, so
+the voltage is common and the currents add. For N equal turns without mutual coupling
+the two impedances differ by the factor N^2.
 
-## L3. Matrix-form lambda is symmetric but NOT necessarily positive
+## L3. Matrix-form lambda is symmetric and never negative
 
-In the matrix form, the per-stage lambda is an N_port x N_port
-symmetric matrix.  It is GUARANTEED symmetric (by the
-integration-by-parts identity) but can have negative eigenvalues if
-the chosen ports do not span an admissible N-port (e.g. two ports
-that physically short each other through a perfectly-coupled
-magnetic core).  Fix: check `eig(lambda)` at every stage; if any
-eigenvalue < 0, the port definition is degenerate and must be
-re-specified.
+In the matrix form the per-stage lambda is an N_port x N_port Gram matrix,
+U^T W U, of real fields U with a positive material weight W. Then
+x^T lambda x = (U x)^T W (U x) >= 0 for every x. Dependent ports make it
+singular, not negative: two equal unit ports give the eigenvalues 2 and 0.
+
+  - A small eigenvalue alone does not show dependence: with W = I the
+    independent fields (1, 0) and (0, 1e-8) give 1 and 1e-16. Scale every
+    nonzero column u by 1/sqrt(u^T W u) first, then compare the eigenvalues with a stated tolerance. Combine
+    columns only if the kept ones reproduce the others, and keep the map from
+    the kept columns to the original ports.
+  - An eigenvalue that is negative beyond roundoff: an error in the assembly,
+    the weight or the quadrature. Lost orthogonality cannot cause it, because
+    x^T lambda x is a squared norm for any U, and changing the ports does not
+    cure it.
+  - Complex fields (s_0 = j omega_0) with a plain transpose: lambda is complex
+    symmetric and this statement does not apply.
 
 ## L4. Termination parity changes the high-frequency limit, not DC
 

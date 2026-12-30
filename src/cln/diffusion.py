@@ -65,8 +65,31 @@ class DiffusionCLN:
         k += a*grad(u)*grad(v)*self._dx
         with TaskManager():
             k.Assemble()
+        self._require_fixed_components()
         self._inv = k.mat.Inverse(self.fes.FreeDofs(), "sparsecholesky")
         self.f = source*(1.0/total)
+
+    def _require_fixed_components(self):
+        """Every connected part of the mesh needs a Dirichlet node of its own."""
+        from ngsolve import VOL
+
+        parent = list(range(self.mesh.nv))
+
+        def root(i):
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+
+        for element in self.mesh.Elements(VOL):
+            first, *others = [root(v.nr) for v in element.vertices]
+            for other in others:
+                parent[root(other)] = root(first)
+        free = self.fes.FreeDofs()
+        fixed = {root(v.nr) for v in self.mesh.vertices if not free[self.fes.GetDofNrs(v)[0]]}
+        if any(root(v) not in fixed for v in range(self.mesh.nv)):
+            raise ValueError("every connected part of the mesh needs a Dirichlet boundary; "
+                             "an insulated part has a constant null mode")
 
     def _integrate(self, coefficient):
         from ngsolve import Integrate

@@ -16,9 +16,10 @@ ANALOGIES = {
                     "b": "specific storage S_s [1/m]", "F": "injected flow [m^3/s]",
                     "R": "flow resistance [s/m^2]", "C": "storage [m^2]"},
     "magnetic_diffusion": {"u": "vector potential A_z [Wb/m]", "a": "reluctivity 1/mu [m/H]",
-                           "b": "conductivity sigma [S/m]", "F": "impressed current [A]",
-                           "R": "inductance-like [H]", "C": "conductance-like [S]",
-                           "note": "2-D eddy currents with an impressed current; the classic CLN of "
+                           "b": "conductivity sigma [S/m]", "F": "impressed current [A]", "u_port": "A_z averaged with the source [Wb/m]",
+                           "R": "inductance per unit length [H/m]", "C": "conductivity times area [S m]",
+                           "note": "Per unit length of the third direction, so R*C is in seconds. The other "
+                                   "physics use totals of the whole body. 2-D eddy currents with an impressed current; the classic CLN of "
                                    "the field is the voltage-driven RL ladder (cln_algorithm)."},
 }
 

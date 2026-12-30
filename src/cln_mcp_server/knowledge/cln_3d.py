@@ -263,7 +263,9 @@ the CF expression:
     Apot_acc.vec.data += R_n * gfAphi.vec
     snap_acc = GridFunction(fesA, name=f"snap_acc_{nStage}")
     snap_acc.vec.data = Apot_acc.vec       # explicit copy
-    A_acc_proj_cf = snap_acc - grad(gf_phi_acc)   # frozen refs
+    snap_phi = GridFunction(fesPhi, name=f"snap_phi_{nStage}")   # space of gf_phi_acc
+    snap_phi.vec.data = gf_phi_acc.vec     # the scalar changes each stage too
+    A_acc_proj_cf = snap_acc - grad(snap_phi)     # frozen refs
     J_n_cf = J_n_cf - sigma_cf * A_acc_proj_cf / L_n
 
 After this fix the sphere 3D Kameari + Kelvin gives stage 0/1/2/3 with

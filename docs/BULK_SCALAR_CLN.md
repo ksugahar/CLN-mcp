@@ -86,8 +86,9 @@ link it to the native MEX build and ten rejection/lifecycle controls.
 See [MathWorks mexcuda](https://www.mathworks.com/help/parallel-computing/mexcuda.html).
 
 Formal performance comparisons require an otherwise idle GPU reference system.
-None was available for this study. Therefore
-**mexcuda full-CLN speed is unverified**, not inferred from the CuPy experiment.
+None was available for this study, so it makes no statement about mexcuda speed.
+The later timing on such a system is in [MEXCUDA_TIMING](MEXCUDA_TIMING.md): the
+mexcuda scalar route was slower than the existing A-T route in all four cohorts.
 Timing on the Windows reference system is not used as performance acceptance.
 
 Memory validation includes the separately owned MATLAB process. Each

@@ -110,11 +110,21 @@ WIRE_BENCHMARK = {
     "exact_s0_zero": "R_{2k} = (2k+1)/(pi a^2 sigma),  L_{2k+1} = mu/(8 pi (k+1))   (per unit length)",
     "exact_impedance": "Z(s) = k/(2 pi a sigma) J0(ka)/J1(ka),  k^2 = -s mu sigma",
     "reference_results": {
-        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10; default: compact AMS for T, compact AMG for the zero-shift Omega correction",
+        "note": "cln.TOmegaCLN, order 3, maxh a/2, conductor maxh a/10, solver='direct'. Record: docs/data/wire_benchmark.json, script: validation/wire_benchmark.py",
         "s0=0 Neumann": {"R2/R0": 3.0000, "L3*8pi/mu": 0.5000, "R4/R0": 5.0000,
-                         "L5*8pi/mu": 0.3333, "R6/R0": 7.0011, "L7*8pi/mu": 0.2501, "R8/R0": 9.0226},
-        "s0=2pi*1e5 Neumann, n=8, |Z_ladder/Z_exact-1|": {"1e3 Hz": 5.9e-3, "1e5 Hz": 6e-6, "1e6 Hz": 2.8e-3},
-        "s0=0 Neumann, n=8, |Z_ladder/Z_exact-1|": {"1e3 Hz": 0.0, "1e5 Hz": 6.2e-5, "1e6 Hz": 5.8e-2},
+                         "L5*8pi/mu": 0.3333, "R6/R0": 7.0012, "L7*8pi/mu": 0.2502, "R8/R0": 9.0252},
+    },
+    "finite_element_error": {
+        "note": "|Z_ladder/Z_exact - 1| of the finite-element ladder in the same record, last index 8, "
+                "s = j 2 pi f. It contains the truncation error below and the mesh error.",
+        "s0=0": {"1e3 Hz": 9.38e-08, "1e5 Hz": 0.000452, "1e6 Hz": 0.17},
+        "s0=2pi*1e5": {"1e3 Hz": 0.00747, "1e5 Hz": 0.000368, "1e6 Hz": 0.0336},
+    },
+    "ladder_truncation_error": {
+        "note": "Analytic ladder of the wire cut after R8 (last index 8), against exact_impedance: "
+                "|Z_ladder/Z_exact - 1| with complex values at s = j 2 pi f. No finite-element error is included.",
+        "s0=0": {"1e3 Hz": 3.4e-19, "1e5 Hz": 4.46e-4, "1e6 Hz": 0.170},
+        "s0=2pi*1e5": {"1e3 Hz": 7.35e-3, "1e5 Hz": 3.58e-4, "1e6 Hz": 3.35e-2},
     },
 }
 

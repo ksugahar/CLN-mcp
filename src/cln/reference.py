@@ -6,7 +6,8 @@ conductor-only T problem that the CLN reduces,
     (1/sigma curl T, curl N) + s (mu T, N) = <drive, N>,
 
 and return the impedance per unit length. With the same mesh, order and
-boundary condition this is the exact reference the ladder converges to, so it
+boundary condition, and the same boundary values and quadrature, this is the
+reference the ladder converges to, so it
 replaces external 2-D codes for geometries without an analytic solution.
 
 Impedance (non-conjugated bilinear power, valid for complex s):
@@ -27,7 +28,7 @@ def reference_impedance(mesh, sigma, mu, radius, length, s, bc="Neumann",
         raise ValueError("bc must be 'Neumann' or 'Dirichlet'")
     s = complex(s)
     if s == 0:
-        raise ValueError("s = 0 is the static limit; use the CLN element R0 instead")
+        raise ValueError("s = 0 is the static limit; use R0 of a ladder expanded at s0 = 0 instead")
     cplx = s.imag != 0.0
     sv = s if cplx else s.real
     volume, surface, _ = electromagnetic_measures(order, integration_order)

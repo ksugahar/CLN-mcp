@@ -21,8 +21,10 @@ def _positive(values, label):
     return values
 
 
-def _name(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,47}", value):
+def _name(value, suffix=""):
+    """Check a base name of at most 48 characters; a generated suffix is not counted."""
+    base = value.removesuffix(suffix) if isinstance(value, str) else value
+    if not isinstance(base, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,47}", base):
         raise ValueError("name must start with a letter and contain only letters, digits, underscores (max 48)")
     # Used as a MATLAB function name as well as a SPICE identifier.
     if value.lower() in {"end", "if", "else", "elseif", "for", "while", "function", "classdef",
@@ -103,7 +105,7 @@ class CLNLTI:
         """
         if np.any(self.initial_state):
             raise ValueError("LTspice Laplace export cannot encode nonzero initial state; use MATLAB/Simulink")
-        name = _name(name)
+        name = _name(name, suffix="_signal" if interface == "signal" else "")
         header = ["* CLN Laplace export; s in 1/second; zero internal initial state",
                   "* Continuous-time rational model; verify transient accuracy over the intended bandwidth"]
         if interface == "signal":
