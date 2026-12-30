@@ -81,7 +81,7 @@ R, L, ratios = model.run(nmax=4)
 `R` and `L` are per unit length. `ratios` is the share of Joule loss in the stage energy, `Pj / (Pj + s0 Wm)`. It is 1 for every stage when `s0 = 0`, so it is not a check of the current. To keep the field modes, pass `keep_modes=True`.
 The defaults use conjugate gradient with compact AMS for T and compact AMG for the zero-shift Omega correction. Use `solver="direct"` for a small problem. Every T solve and the iterative Omega solve check their residual against the original operator. The direct Omega solve does not.
 
-More: [round-wire tutorial](docs/01_round_wire.ipynb), [diffusion tutorial](docs/02_diffusion_rc.ipynb), [LTspice and Simulink export](docs/ltspice_simulink.md), [solver selection](docs/positive_shift_backend_proposal.md), [expansion-point validation](docs/expansion_point_validation.md).
+More: [reading guide](docs/README.md), [round-wire tutorial](docs/01_round_wire.ipynb), [diffusion tutorial](docs/02_diffusion_rc.ipynb), [circuit export](docs/ltspice_simulink.md), [expansion-point verification and solver selection](docs/expansion_point_validation.md).
 
 ## Read these three first
 

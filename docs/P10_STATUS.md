@@ -158,3 +158,18 @@ Inventory of revision `43a796fc13098e895b5e9a2595ef783f019662a2` against [P10](R
 | validation/validate_tomega_air.py | Check stored evidence for tomega air | `validation/validate_tomega_air.py` | — | — | `docs/data/tomega_air.json` | — | — | — | — | `out of scope` | Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels. |
 | validation/validate_whole_memory100.py | Check stored evidence for whole memory100 | `validation/validate_whole_memory100.py` | — | — | `docs/data/whole_memory100.json` | — | — | — | — | `out of scope` | Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels. |
 | validation/whole_memory100.py | whole memory100 | `validation/whole_memory100.py` | — | — | `docs/data/whole_memory100.json` | — | — | — | — | `out of scope` | Supporting experiment, evidence check or infrastructure. See adjacent core rows for shared numerical kernels. |
+
+## Symbolic references
+
+Mathematica maintains the exact derivations and synthesis. Portable checks
+read [source-bound records](data/reference_migration.json) and use independent
+Python circuit, rational Bessel-series and small-matrix moment oracles.
+Fresh CAS regeneration is explicit. The symbolic producer passed 39 checks
+and detected four negative controls for finite scalar synthesis and illustrative
+identities. Gauge identities do not independently test a shared curl sign.
+
+Conversion requires exact rational input. Positive shifted coefficients
+alone do not certify physical-axis passivity. See [input ports and passivity](INPUT_PORTS_AND_PASSIVITY.md)
+and the [round-wire field checks](round_wire_maxwell.md) for the physical
+boundary and normalization caveats. Existing FE evidence retains its original
+producer identity and numerical criteria.

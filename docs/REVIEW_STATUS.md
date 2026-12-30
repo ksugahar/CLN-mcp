@@ -1,5 +1,43 @@
 # Reciprocal review status
 
+## Current acceptance
+
+| Subject | Accepted scope |
+|---|---|
+| [Input ports and passivity](INPUT_PORTS_AND_PASSIVITY.md) | Exact matched-port identities, boundary lifts and finite scalar synthesis with the stated passivity limits. |
+| [Expansion points](expansion_point_validation.md) | Real nonnegative shifts on the tested round-wire cases. The historical backend review covers four FE cases. |
+| [Research follow-up](10_research_followup.ipynb) | Same-grid linear comparisons and the tested nonlinear 2D held-out amplitudes. |
+| [TEAM 28](11_team28_force.ipynb) | Physical Type1 recursion, conjugate force lift and tested same-mesh FEM comparisons. |
+| [Terminal CLN](12_general_3d_cln.ipynb) | Tested notched conductor, matched terminal lifts and real shifts. |
+| [Surrounding air](13_general_3d_air.ipynb) | Tested enclosed port and coaxial oracle, with the documented shared operators and mesh limits. |
+| [Surface modes](14_surface_modes_cln.ipynb) | Tested physical air condensation and matched-mesh trace-space convergence. |
+| [Air cohomology](15_air_cohomology_cln.ipynb) | Tested cocycle and eight-element Type2 cases. |
+| [Conducting washer](16_coil_washer_type1.ipynb) | Same-mesh reduction of the coil-driven washer. The error against a refined 2D reference is reported separately. |
+| [Python/MCP and analytic additions](#reviewed-pythonmcp-and-analytic-additions) | The checks and scope recorded for each reviewed revision. |
+| [Symbolic references](P10_STATUS.md#symbolic-references) | Tested exact scalar identities and independent circuit and moment checks. |
+
+The [scalar performance studies](SCALAR_CLN_PERFORMANCE.md) report portable
+validation and self-review for the internal wire. The [accuracy guide](ACCURACY_REVIEW.md)
+identifies which comparisons support coefficient, field and terminal claims.
+
+Continuum accuracy, general topology, general 3D nonlinear behavior and
+passivity outside the stated assumptions need separate evidence. Same-mesh
+agreement alone does not resolve skin-layer discretization or loss error.
+
+This log has no entry for notebooks 28 and 30–34. Their scope and checks are in
+the notebooks and in the tests of the same subjects.
+
+## Open work
+
+- Independent full T–Omega comparison and loss FEM convergence for the washer.
+- Replacement of the temporary topology helpers of the washer study by a published Radia API, with tests against that version.
+- A generally compatible one-pass local recovery algorithm and recovery
+  validation for positive shifts, air and material interfaces, and nontrivial topology.
+
+## Log
+
+In the entries, C2 is the conducting-washer study.
+
 This page is a log. Each section describes the state when it was written; "open" and
 "not included" refer to that time, and a later section or notebook may have closed the point.
 
@@ -445,7 +483,7 @@ are Codex self-review, not a new independent scientific-review acceptance.
 
 ### Colored scalar CLN recovery (2026-10-11)
 
-[Notebook 22](22_batched_scalar_cln.ipynb) and [the implementation note](BATCHED_SCALAR_CLN.md) retain the original scalar physics and replace element-by-element Python dispatch with colored batched projections. Each color has disjoint free global HCurl coefficients, so its updates commute. NGSolve's curved geometry, orientation and boundary constraints are preserved. Setup, all residual checks and complete recursion are included.
+[Notebook 22](22_batched_scalar_cln.ipynb) and [the implementation note](SCALAR_CLN_PERFORMANCE.md#colored-recovery) retain the original scalar physics and replace element-by-element Python dispatch with colored batched projections. Each color has disjoint free global HCurl coefficients, so its updates commute. NGSolve's curved geometry, orientation and boundary constraints are preserved. Setup, all residual checks and complete recursion are included.
 
 All 64 matched complete runs pass across four cohorts, with 112 optimized scalar/local steps and 112 old scalar/local steps. Maximum optimized/original differences are 1.2117e-10 for coefficients and 5.3505e-09 for volume vector fields; maximum recovered original physical residual is 4.1997e-10. Six native capped/incompatible controls reject, a standalone guarded fast entrypoint completes seven steps, and five new evidence corruptions are rejected.
 
